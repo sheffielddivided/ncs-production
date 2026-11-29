@@ -3899,6 +3899,35 @@ opprinnelige fallet og kurven løftes. Nye felt får høyere platånivå
 (`cfNewField` tar nå platåraten som valgfritt argument). Feltene merkes * i
 felttabellen, og horisonten er 2050.
 
+## Companies → News: resultatkalender (Quartr)
+
+Kortet «Reporting calendar» (`companyEventsCard`) øverst i Companies → News viser
+de neste fem hendelsene og de seks siste for selskapsgruppens børsnoterte
+eier(e). Det gjelder kvartalsrapporter, kapitalmarkedsdager og
+generalforsamlinger. Hendelser som har vært, har lenke til dokumentene
+(rapport, presentasjon, transkripsjon), sortert med `CE_DOC_ORDER`, og ubekreftede
+datoer merkes. Gruppen slås opp som `VAL_TICKERS`: companies.json `group` →
+`groups` i `data/company_events.json` → Quartr-id-er. Grupper uten børsnotert
+eier får ikke kortet. Filen lastes først når News åpnes (`loadCompanyEvents`).
+
+`fetch_quartr_events.py` bruker Quartrs REST-API v3 (`https://api.quartr.com/public/v3`,
+header `x-api-key`, nøkkel i repo-secret `QUARTR_API_KEY`):
+- `/companies?ids=` kontrollerer id-ene i `data/quartr_companies.json` og logger dem.
+- `/events?companyIds=&startDate=&endDate=&sortBy=date` henter hendelser fra 400
+  dager bakover til 400 dager fram. Hendelsen har `typeId`, `confirmed`,
+  `backlinkUrl`, men ingen «upcoming»-flagg, så kommende hendelser er de med
+  dato etter nå.
+- `/event-types` og `/document-types` slår opp typenavnene. Typen lagres som
+  slug (`earnings_call`, `annual_general_meeting` …), som `CE_TYPE` oversetter til
+  merkelappen.
+- `/documents?eventIds=` henter dokumentene til hendelser som har vært, i bolker
+  på 100, med `fileUrl` som lenke.
+
+Paginering med `cursor`/`nextCursor` og `limit` 500. Feiler `/events`, skrives
+ingenting (exit 1). Feiler typer eller dokumenter, skrives hendelsene uten dem.
+Filen skrives bare når innholdet er endret. Quartrs offentlige API har ikke
+regnskapstall; de kommer fra Quartr-koblingen i Claude (se Valuation BETA).
+
 ## Valuation BETA: glideskala for oljepris og WACC
 
 Prisknappene (USD 60/80/100) er erstattet av to glideskalaer (`cfControls`) i

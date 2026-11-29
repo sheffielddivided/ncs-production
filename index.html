@@ -474,6 +474,7 @@
     .nw-result{background:#fbe0ee;color:#8e0a48;border-color:#eeabcb;}
     .nw-sodir{background:#e2ecf6;color:#24557d;border-color:#b8cde2;}
     .nw-press{background:#fff1d6;color:#7a5200;border-color:#f1d394;}
+    .nw-ev{background:#f3e6ee;color:#7d2248;border-color:#e2c2d4;}
     .nw-deal{background:#e4ecf7;color:#2a5a8a;border-color:#bccde3;}
     .nw-sum{display:block;color:#44505f;font-size:0.72rem;margin-top:2px;}
     .nw-why{display:block;color:var(--muted);font-size:0.66rem;margin-top:1px;}
@@ -15907,6 +15908,58 @@ function loadCompanyNews() {
   return companyNewsLoading;
 }
 
+// ── Resultatkalender (Quartr) ──
+// Kommende og nylige hendelser (kvartalsrapporter, kapitalmarkedsdager,
+// generalforsamlinger …) for selskapsgruppens børsnoterte eier(e), fra
+// data/company_events.json (fetch_quartr_events.py, daglig). Gruppen slås opp
+// som VAL_TICKERS: companies.json «group» → groups i filen → Quartr-id-er.
+let cnEvents, cnEventsLoading = null;
+function loadCompanyEvents() {
+  return cnEventsLoading = cnEventsLoading || fetchBundle('company_events').then(d => {
+    cnEvents = d && d.companies ? d : null;
+    if (topMode === 'companies' && companySubView === 'news') drawChart();
+  });
+}
+const CE_TYPE = {earnings_call: 'Results', capital_markets_day: 'CMD', cmd: 'CMD', investor_day: 'Investor day',
+  analyst_day: 'Analyst day', annual_general_meeting: 'AGM', agm: 'AGM', extraordinary_general_meeting: 'EGM', egm: 'EGM',
+  trading_update: 'Trading update', update_and_briefing: 'Update', status_update: 'Update', conference: 'Conference',
+  m_and_a: 'M&A', guidance: 'Guidance', annual_report: 'Annual report', esg_update: 'ESG', esg_report: 'ESG'};
+// Dokumenttypene har navnene Quartr gir dem (/document-types); de vanligste
+// sorteres først, og hver type vises én gang.
+const CE_DOC_ORDER = ['interim_report', 'quarterly_report', 'annual_report', 'slides', 'presentation', 'transcript', 'earnings_release', 'press_release'];
+const ceType = e => CE_TYPE[e.type] || CE_TYPE[e.parent] || e.typeName || 'Event';
+function ceDocs(e) {
+  const rank = d => { const i = CE_DOC_ORDER.findIndex(t => d.type.startsWith(t)); return i < 0 ? 99 : i; };
+  const seen = new Set();
+  return (e.docs || []).slice().sort((a, b) => rank(a) - rank(b))
+    .filter(d => !seen.has(d.label) && seen.add(d.label)).slice(0, 5);
+}
+function companyEventsCard(name) {
+  if (cnEvents === undefined) { loadCompanyEvents(); return ''; }
+  const g = (companyRow(name) || {}).group, owners = cnEvents && g && cnEvents.groups[g];
+  if (!owners) return '';
+  const many = owners.length > 1;
+  const evs = owners.flatMap(o => ((cnEvents.companies[o.id] || {}).events || []).map(e => ({...e, owner: o.name})));
+  if (!evs.length) return '';
+  const now = new Date().toISOString();
+  const up = evs.filter(e => e.date > now).sort((a, b) => a.date < b.date ? -1 : 1).slice(0, 5);
+  const past = evs.filter(e => e.date <= now).sort((a, b) => a.date < b.date ? 1 : -1).slice(0, 6);
+  const when = d => new Date(d).toLocaleString('en-GB', {weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Oslo'});
+  const days = d => Math.ceil((new Date(d) - new Date()) / 864e5);
+  const link = (u, t) => httpUrl(u) ? `<a href="${esc(u)}" rel="noopener" target="_blank">${esc(t)}</a>` : esc(t);
+  const docs = e => ceDocs(e).map(d => link(d.url, d.label)).join(' · ');
+  const row = (e, fut) => `<div class="nw-row"><span class="nw-t nw-ev">${esc(ceType(e))}</span><span class="nw-txt">
+      <strong>${link(e.url, (many ? e.owner + ' · ' : '') + e.title)}</strong> · ${when(e.date)}
+      ${fut ? `<span class="nw-why">${days(e.date) <= 1 ? 'Today or tomorrow' : `In ${days(e.date)} days`}${e.confirmed === false ? ' · date not confirmed' : ''}</span>`
+            : (docs(e) ? `<span class="nw-sum">${docs(e)}</span>` : '')}</span></div>`;
+  return `<div class="pf-card pf-wide"><h3>Reporting calendar</h3>
+      ${up.length ? `<div class="nw-day">Upcoming</div>${up.map(e => row(e, true)).join('')}` : ''}
+      ${past.length ? `<div class="nw-day">Recent</div>${past.map(e => row(e, false)).join('')}` : ''}
+      <div class="pf-map-note">Events for the listed ${many ? 'owners' : 'company'} (${owners.map(o => esc(o.name)).join(' and ')}) as a whole, from
+        ${link('https://quartr.com/', 'Quartr')}, updated daily${cnEvents.updated ? ` (last ${fmtShort(cnEvents.updated.slice(0, 10))})` : ''}.
+        Dates of upcoming events are as announced by the company and may change. Times are Norwegian time.</div></div>`;
+}
+
 const CN_KIND = {permit: 'Permit', result: 'Drilling result', news: 'Sodir'};
 const CN_CLASS = {permit: 'permit', result: 'result', news: 'sodir'};
 const httpUrl = u => /^https?:\/\//i.test(u || '');
@@ -16078,7 +16131,7 @@ function drawCompanyNews() {
     ? `<div class="pf-map-note">No feeds for this company yet. <a href="#" onclick="openFeedSettings();return false">Add the company's RSS feed →</a></div>`
     : '<div class="pf-map-note">Nothing here yet.</div>';
 
-  setProfile(`
+  setProfile(companyEventsCard(name) + `
     <div class="pf-card pf-wide">
       <h3 class="cn-head"><span>Latest news</span></h3>
       <div class="grp-row">${chip('all', 'All', all.length)}${chip('company', 'Company', n('company'))}${chip('sodir', 'Sodir', n('sodir'))}${chip('wells', 'Wells', n('wells'))}${chip('rigs', 'Rigs', n('rigs'))}${chip('deals', 'Deals', n('deals'))}${chip('havtil', 'Havtil', n('havtil'))}</div>
