@@ -1,0 +1,57 @@
+name: Oppdater resultatkalender (Quartr)
+
+# Kommende og nylige hendelser (kvartalsrapporter, kapitalmarkedsdager,
+# generalforsamlinger) for de børsnoterte eierne av NCS-selskapene, fra Quartrs
+# API (fetch_quartr_events.py) til Companies → News. Krever repo-secret
+# QUARTR_API_KEY. Selskapene står i data/quartr_companies.json.
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - data/quartr_companies.json
+      - fetch_quartr_events.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: quartr-events
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installer avhengigheter
+        run: pip install requests
+
+      - name: Hent hendelser
+        env:
+          QUARTR_API_KEY: ${{ secrets.QUARTR_API_KEY }}
+        run: python fetch_quartr_events.py
+
+      - name: Commit hvis dataene er endret
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/company_events.json
+          if git diff --staged --quiet; then
+            echo "Ingen endringer - hopper over commit."
+            exit 0
+          fi
+          git commit -m "Oppdater resultatkalender (Quartr) ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push && exit 0
+            sleep $((2 ** i))
+          done
+          exit 1
