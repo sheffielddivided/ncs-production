@@ -15956,8 +15956,9 @@ function companyEventsCard(name) {
       ${up.length ? `<div class="nw-day">Upcoming</div>${up.map(e => row(e, true)).join('')}` : ''}
       ${past.length ? `<div class="nw-day">Recent</div>${past.map(e => row(e, false)).join('')}` : ''}
       <div class="pf-map-note">Events for the listed ${many ? 'owners' : 'company'} (${owners.map(o => esc(o.name)).join(' and ')}) as a whole, from
-        ${link('https://quartr.com/', 'Quartr')}, updated daily${cnEvents.updated ? ` (last ${fmtShort(cnEvents.updated.slice(0, 10))})` : ''}.
-        Dates of upcoming events are as announced by the company and may change. Times are Norwegian time.</div></div>`;
+        ${link('https://quartr.com/', 'Quartr')}${cnEvents.updated ? `, updated ${fmtShort(cnEvents.updated.slice(0, 10))}` : ''}.
+        Dates of upcoming events are as announced by the company and may change. Times are Norwegian time. Links open in Quartr,
+        which may ask you to sign in.</div></div>`;
 }
 
 const CN_KIND = {permit: 'Permit', result: 'Drilling result', news: 'Sodir'};

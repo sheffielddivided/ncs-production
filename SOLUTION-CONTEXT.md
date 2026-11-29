@@ -3910,6 +3910,16 @@ datoer merkes. Gruppen slås opp som `VAL_TICKERS`: companies.json `group` →
 `groups` i `data/company_events.json` → Quartr-id-er. Grupper uten børsnotert
 eier får ikke kortet. Filen lastes først når News åpnes (`loadCompanyEvents`).
 
+**Status (2026-11-29):** nøkkelen i `QUARTR_API_KEY` gjelder Quartrs Management API,
+ikke data-API-et. `/companies` og `/events` svarer derfor 401. Workflowen
+`update-quartr-events.yml` kjøres bare manuelt til en data-nøkkel er på plass.
+Da legges den daglige kjøringen og push-triggeren inn igjen. Inntil da fylles
+`data/company_events.json` for hånd fra Quartr-koblingen i Claude
+(`list_events` med `documents`), med samme format og utvalg som skriptet.
+Lenkene går da til web.quartr.com/m/events/… og /documents/…, som kan kreve
+innlogging. Utvalg (`skip_event`): rene presentasjoner (forelder `slides`)
+og medie- og Q&A-sendinger («(Media)», «(Q&A)») tas ikke med.
+
 `fetch_quartr_events.py` bruker Quartrs REST-API v3 (`https://api.quartr.com/public/v3`,
 header `x-api-key`, nøkkel i repo-secret `QUARTR_API_KEY`):
 - `/companies?ids=` kontrollerer id-ene i `data/quartr_companies.json` og logger dem.

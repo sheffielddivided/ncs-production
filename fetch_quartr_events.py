@@ -41,6 +41,12 @@ PAGE = 500
 PAUSE = 0.2
 
 
+# Rene presentasjoner (konferanser, investorpresentasjoner) og medie- og
+# Q&A-sendinger som dupliserer resultatpresentasjonen, tas ikke med.
+def skip_event(title, parent):
+    return parent == 'slides' or bool(re.search(r'\((Media|Q&A)\)\s*$', title))
+
+
 def slug(s):
     return re.sub(r'[^a-z0-9]+', '_', (s or '').lower()).strip('_')
 
@@ -147,6 +153,8 @@ def main():
     out = {}
     for e in sorted(events, key=lambda x: (x['date'], x['id'])):
         n, p = etypes.get(e.get('typeId'), ('', ''))
+        if skip_event(e.get('title') or '', slug(p)):
+            continue
         c = comp.get(e['companyId'], {})
         entry = out.setdefault(str(e['companyId']), {
             'name': names.get(e['companyId']) or c.get('displayName') or c.get('name'),
