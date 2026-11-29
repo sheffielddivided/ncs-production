@@ -4,15 +4,14 @@ name: Oppdater resultatkalender (Quartr)
 # generalforsamlinger) for de børsnoterte eierne av NCS-selskapene, fra Quartrs
 # API (fetch_quartr_events.py) til Companies → News. Krever repo-secret
 # QUARTR_API_KEY. Selskapene står i data/quartr_companies.json.
+#
+# Bare manuell foreløpig: nøkkelen vi har er til Quartrs Management API, som
+# ikke gir data (HTTP 401 mot /public/v3/events). Til data-API-et er på plass,
+# fylles data/company_events.json fra Quartr-koblingen i Claude. Når en
+# data-nøkkel finnes, legges schedule (daglig, f.eks. '41 5 * * *') og
+# push-triggeren for data/quartr_companies.json og skriptet inn igjen.
 on:
-  schedule:
-    - cron: '41 5 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - data/quartr_companies.json
-      - fetch_quartr_events.py
 
 permissions:
   contents: write
