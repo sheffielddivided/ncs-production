@@ -2270,10 +2270,12 @@ const pillRow = (opts, cur, call) => `<div class="pill-group" style="margin-bott
 const prodPills = () => pillRow(prodViews().map(x => [x.id, x.label]), currentSubView(), v => `setSubView('${v}')`);
 const RES_METRICS = [['volume', 'Volumes'], ['life', 'Reserve life']];
 const resMetricPills = () => pillRow(RES_METRICS, resMetric, v => `resSetMetric('${v}')`);
-// Av/på for endringsmarkøren (første til siste søyle) i felt- og hub-reservene.
+// Av/på for endringsmarkøren (første til siste søyle) i volumvisningen av
+// felt- og hub-reservene, og når den er på: endringen i prosent eller som multiplikator.
 const resChangePill = () => `<div class="pill-group" style="margin-bottom:10px;width:max-content;max-width:100%">` +
   `<button class="pill-btn${resChange ? ' active' : ''}" aria-pressed="${resChange}" title="Show the change from the first to the last bar"` +
-  ` onclick="resSetChange(${!resChange})">Change</button></div>`;
+  ` onclick="resSetChange(${!resChange})">Change</button></div>` +
+  (resChange ? pillRow([['pct', '%'], ['x', 'Multiple']], resChangeUnit, v => `resSetChangeUnit('${v}')`) : '');
 const COMPANY_TABS = [
   {id:'production',    label:'Production'},
   {id:'reserves',      label:'Reserves'},
@@ -3277,8 +3279,8 @@ function stateToHash() {
   if (resMetric === 'life' && ((topMode === 'fields' && fieldSubView === 'reserves')
                   || (topMode === 'hubs' && hubSubView === 'reserves')
                   || (topMode === 'companies' && companySubView === 'reserves'))) q.set('rm', 'life');
-  if (resChange && ((topMode === 'fields' && fieldSubView === 'reserves')
-                  || (topMode === 'hubs' && hubSubView === 'reserves'))) q.set('rc', '1');
+  if (resChange && resMetric !== 'life' && ((topMode === 'fields' && fieldSubView === 'reserves')
+                  || (topMode === 'hubs' && hubSubView === 'reserves'))) q.set('rc', resChangeUnit === 'x' ? 'x' : '1');
   if (topMode === 'ncs') {
     const dflt = ncsDefaults();
     NCS_PARAMS.forEach(([k, p]) => { if (ncsF[k] !== dflt[k]) q.set(p, ncsF[k] === true ? '1' : ncsF[k]); });
@@ -3665,7 +3667,8 @@ function applyHash() {
   if (q.get('g') === 'company') hubReserveGrouping = 'company';
   resFrom = /^\d{4}$/.test(q.get('ry') || '') ? q.get('ry') : '';
   resMetric = q.get('rm') === 'life' ? 'life' : 'volume';
-  resChange = q.get('rc') === '1';
+  resChange = ['1', 'x'].includes(q.get('rc'));
+  resChangeUnit = q.get('rc') === 'x' ? 'x' : 'pct';
   anF = anDefaults();
   AN_PARAMS.forEach(([k, p]) => { if (q.has(p)) anF[k] = q.get(p) === '-' ? '' : q.get(p); });
   explF.open = +q.get('xw') > 0 ? +q.get('xw') : null;
@@ -14096,11 +14099,13 @@ function resSetMetric(v) { resMetric = v; syncUrl(); drawChart(); }
 // Endringsmarkør fra første til siste søyle, samme mønster som fra–til-grafene
 // i Company → Analytics (anBridgeSvg): en knekt pil fra toppen av første søyle,
 // over de mellomliggende, ned til siste søyle, med endringen i prosent i en
-// boks midt på. Søylehøyden er summen av de synlige seriene i stabelen.
-let resChange = false;
+// boks midt på — i prosent eller som multiplikator med én desimal (+140 % = 2.4x).
+// Søylehøyden er summen av de synlige seriene i stabelen. Bare i volumvisningen.
+let resChange = false, resChangeUnit = 'pct';
 function resSetChange(on) { resChange = !!on; syncUrl(); drawChart(); }
+function resSetChangeUnit(u) { resChangeUnit = u === 'x' ? 'x' : 'pct'; syncUrl(); drawChart(); }
 const RES_CHANGE_PAD = 44;   // luft over grafen til pilen og boksen
-function changeMarkerPlugin(fmt) {
+function changeMarkerPlugin(fmt, unit = 'pct') {
   return {id: 'resChange', afterDatasetsDraw(ch) {
     const n = ch.data.labels.length;
     if (n < 2) return;
@@ -14122,7 +14127,8 @@ function changeMarkerPlugin(fmt) {
     for (let i = 1; i < n - 1; i++) minTop = Math.min(minTop, at(i).top);
     const by = Math.max(12, minTop - 30);
     const pct = a.v > 0 ? (b.v - a.v) / a.v * 100 : null;
-    const txt = pct == null ? '—' : `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(0)}%`;
+    const txt = pct == null ? '—' : unit === 'x' ? `${(b.v / a.v).toFixed(1)}x`
+      : `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(0)}%`;
     const c = ch.ctx;
     c.save();
     // Verdiene over første og siste søyle.
@@ -14206,8 +14212,10 @@ function drawFieldsReserves(opts = {}) {
     produced.push(+prod.toFixed(1));
   });
 
-  const metricToggle = `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start">${resMetricPills()}${resChangePill()}</div>`;
-  const chgOpts = dec => resChange ? {plugins: [changeMarkerPlugin(v => v.toLocaleString('en', {minimumFractionDigits: dec, maximumFractionDigits: dec}))], padTop: RES_CHANGE_PAD} : {};
+  // Endringsmarkøren hører bare til volumvisningen, ikke reservelivet.
+  const metricToggle = resMetric === 'life' ? resMetricPills()
+    : `<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start">${resMetricPills()}${resChangePill()}</div>`;
+  const chgOpts = resChange ? {plugins: [changeMarkerPlugin(v => v.toLocaleString('en', {maximumFractionDigits: 0}), resChangeUnit)], padTop: RES_CHANGE_PAD} : {};
   const fromSelect = `<div style="margin-bottom:10px"><select class="year-select" onchange="resSetFrom(this.value)" aria-label="Start year">
     <option value=""${base ? '' : ' selected'}>From ${allYears[0]} (all years)</option>${allYears.slice(1).map(y =>
       `<option value="${y}"${y === base ? ' selected' : ''}>From ${y}</option>`).join('')}</select></div>`;
@@ -14254,7 +14262,7 @@ function drawFieldsReserves(opts = {}) {
         backgroundColor: ctx => carriedLife.has(ctx.chart?.data.labels[ctx.dataIndex]) ? fadedLife : REMAINING_COLOR}],
       [{label:'Reserve life (years)', color:REMAINING_COLOR}].concat(carriedLife.size
         ? [{label:'No estimate that year (previous carried forward)', color:fadedLife}] : []), 'years',
-      {xTitle:'Year', allTicks:true, dec:1, noFooter:true, ...chgOpts(1)});
+      {xTitle:'Year', allTicks:true, dec:1, noFooter:true});
     ncsToggleAbove(metricToggle + fromSelect);
     if (scope) renderReserveTableByFieldPartner(series, last);
     else       renderReserveTableByPartner(series, last);
@@ -14287,7 +14295,7 @@ function drawFieldsReserves(opts = {}) {
     ? `Remaining, Produced since ${base} (cumulative production after the ${base} estimate; the ${base} bar shows remaining reserves only)`
     : 'Remaining, Produced (recoverable − remaining)';
   setInfo(`<strong>${scope ? scope.noun : 'Fields'}:</strong> ${scope ? `${scope.label} (${fnames})` : fnames} &nbsp;|&nbsp; <strong>Series:</strong> ${seriesNote} &nbsp;|&nbsp; <strong>Unit:</strong> million boe &nbsp;|&nbsp; <strong>Basis:</strong> Sodir annual reserve estimates ${years[0]}–${years[years.length-1]}${carried ? ' · fields without an estimate in a given year carry forward their previous one' : ''}${hasHist ? ` &nbsp;|&nbsp; ${RES_HIST_NOTE}` : ''}`);
-  renderChart(labels, datasets, legend, 'million boe', {xTitle:'Year', allTicks:true, ...chgOpts(0)});
+  renderChart(labels, datasets, legend, 'million boe', {xTitle:'Year', allTicks:true, ...chgOpts});
   ncsToggleAbove(metricToggle + fromSelect);
   // Hub-modus bryter ned på felt og partner; feltmodus summerer per partner.
   if (scope) renderReserveTableByFieldPartner(series, last);
