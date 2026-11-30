@@ -1367,7 +1367,8 @@
     as a call (default 3 km); changing it collects the field again from the start. <strong>Storage</strong> is the oil
     storage on each loading installation, in barrels: no lift is estimated larger than the storage.
     <strong>Excluded ships</strong> (storage vessels lying on the field, vessels wrongly classed as tankers) are left out
-    on all fields. Saving uses your GitHub token (the same as for hub settings); the job then updates the shipping data,
+    on all fields. <strong>AIS destinations</strong> that are not recognised can be given a translation, shared by everyone.
+    Saving uses your GitHub token (the same as for hub settings); the job then updates the shipping data,
     usually within a few minutes.
   </div>
   <div class="settings-list" id="shipSetList"></div>
@@ -15119,8 +15120,8 @@ function dataTabVisible(tab, cur) {
 }
 function loadShipping() {
   if (shippingData) return Promise.resolve();
-  if (!shippingLoading) shippingLoading = fetchBundle('shipping')
-    .then(b => { shippingData = b || {fields: {}}; })
+  if (!shippingLoading) shippingLoading = Promise.all([fetchBundle('shipping'), loadAisUser()])
+    .then(([b]) => { shippingData = b || {fields: {}}; })
     .catch(() => { shippingLoading = null; shippingData = {fields: {}}; });
   return shippingLoading;
 }
@@ -15206,28 +15207,44 @@ const AIS_ALIAS = {
   'GOTHENBURG': 'Gothenburg', 'GOTEBORG': 'Gothenburg', 'ROTTERDAM': 'Rotterdam',
   'FOR ORDERS': 'For orders', 'FOR ORDER': 'For orders', 'ORDERS': 'For orders',
 };
-function aisDestLeg(raw) {
-  const s = raw.toUpperCase().replace(/\s+/g, ' ').trim();
-  if (AIS_ALIAS[s]) return AIS_ALIAS[s];
+// Egne oversettelser fra data/ais_destinations.json (redigeres i
+// shipping-innstillingene). De gjelder foran ordlisten over.
+let AIS_USER = {}, aisUserLoading = null;
+const aisNorm = t => String(t || '').toUpperCase().replace(/\s+/g, ' ').trim();
+function loadAisUser() {
+  if (!aisUserLoading) aisUserLoading = fetchBundle('ais_destinations')
+    .then(b => { setAisUser((b && b.destinations) || {}); })
+    .catch(() => {});
+  return aisUserLoading;
+}
+function setAisUser(map) {
+  AIS_USER = {};
+  Object.entries(map || {}).forEach(([k, v]) => { if (k && v) AIS_USER[aisNorm(k)] = String(v); });
+}
+// Klartekst for ett ledd, eller null når det ikke er gjenkjent.
+function aisLegLookup(leg) {
+  const s = aisNorm(leg);
   const m = s.match(/^([A-Z]{2}) ?([A-Z2-9]{3})$/);
-  if (m) {
-    const code = m[1] + m[2];
-    if (AIS_PORT[code]) return AIS_PORT[code];
-    if (AIS_COUNTRY[m[1]]) return `${AIS_COUNTRY[m[1]]} (${code})`;
-  }
+  const code = m ? m[1] + m[2] : null;
+  if (AIS_USER[s]) return AIS_USER[s];
+  if (code && AIS_USER[code]) return AIS_USER[code];
+  if (AIS_ALIAS[s]) return AIS_ALIAS[s];
+  if (code && AIS_PORT[code]) return AIS_PORT[code];
+  if (code && AIS_COUNTRY[m[1]]) return `${AIS_COUNTRY[m[1]]} (${code})`;
+  return null;
+}
+function aisDestLeg(raw) {
+  const hit = aisLegLookup(raw);
+  if (hit) return hit;
   // Offshorekode med navn (XZ JOHAN CASTBERG): feltet.
-  const xz = s.match(/^XZ ([A-Z].{3,})$/);
+  const xz = aisNorm(raw).match(/^XZ ([A-Z].{3,})$/);
   if (xz) return tc(xz[1]);
   return raw.trim();
 }
-// Er destinasjonen gjenkjent (havn, kjent fritekst eller landkode i alle ledd)?
-// Fritekst som feltnavn regnes ikke.
+// Er destinasjonen gjenkjent (egen oversettelse, havn, kjent fritekst eller
+// landkode i alle ledd)? Fritekst som feltnavn regnes ikke.
 function aisDestKnown(raw) {
-  return !!raw && String(raw).split('>').every(leg => {
-    const s = leg.toUpperCase().replace(/\s+/g, ' ').trim();
-    const m = s.match(/^([A-Z]{2}) ?([A-Z2-9]{3})$/);
-    return !!(AIS_ALIAS[s] || (m && (AIS_PORT[m[1] + m[2]] || AIS_COUNTRY[m[1]])));
-  });
+  return !!raw && String(raw).split('>').every(leg => !!aisLegLookup(leg));
 }
 // Destinasjonen i klartekst; den opprinnelige AIS-teksten i title.
 function aisDest(raw) {
@@ -20664,7 +20681,9 @@ async function saveHubs() {
 // bevares. Lagringen starter update-shipping.yml, som kjører fetch_shipping.py
 // og committer shipping.json; appen følger med og tegner grafen på nytt.
 const SHIPCFG_PATH = 'data/shipping_fields.json';
-let shipSet = null;   // {cfg, ids, title, touched:Set(navn), exSet:{mmsi: grunn}, exDel:Set, dirty}
+const AISDEST_PATH = 'data/ais_destinations.json';
+let shipSet = null;   // {cfg, ids, title, touched:Set(navn), exSet:{mmsi: grunn}, exDel:Set, dirty,
+                      //  dest:{tekst: klartekst}, destSet, destDel:Set, destDirty}
 
 const shipKey = n => String(n || '').toUpperCase().trim();
 function shipCfgField(name) { return (shipSet.cfg.fields || []).find(f => shipKey(f.name) === shipKey(name)); }
@@ -20672,23 +20691,28 @@ function shipCfgField(name) { return (shipSet.cfg.fields || []).find(f => shipKe
 async function openShipSettings() {
   const ids = topMode === 'hubs' ? hubFieldIds([...selectedHubNames]) : [...selectedFieldIds];
   const title = topMode === 'hubs' ? [...selectedHubNames].join(', ') : ids.map(fieldNameOf).join(', ');
-  shipSet = {cfg: null, ids, title, touched: new Set(), exSet: {}, exDel: new Set(), dirty: false};
+  shipSet = {cfg: null, ids, title, touched: new Set(), exSet: {}, exDel: new Set(), dirty: false,
+             dest: {}, destSet: {}, destDel: new Set(), destDirty: false};
   document.getElementById('shipSetTitle').textContent = `Shipping settings${title ? ' · ' + tc(title) : ''}`;
   document.getElementById('shipSaveBtn').disabled = true;
   setShipStatus('');
   document.getElementById('shipSetList').innerHTML = '<div class="fd-other">Loading…</div>';
   document.getElementById('shipPanel').classList.add('open');
   document.body.style.overflow = 'hidden';
-  // Fila leses fra repoet (nyeste versjon); den publiserte kopien er reserve.
-  let cfg = null;
-  try {
-    const token = lsGet(GH_TOKEN_KEY);
-    const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${SHIPCFG_PATH}?ref=${GH_BRANCH}`,
-      {headers: {Accept: 'application/vnd.github.raw+json', ...(token ? {Authorization: `Bearer ${token}`} : {})}, cache: 'no-store'});
-    if (res.ok) cfg = await res.json();
-  } catch (e) { /* reserve under */ }
-  if (!cfg) cfg = await fetchBundle('shipping_fields');
+  // Filene leses fra repoet (nyeste versjon); den publiserte kopien er reserve.
+  const token = lsGet(GH_TOKEN_KEY);
+  const fromRepo = async path => {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}?ref=${GH_BRANCH}`,
+        {headers: {Accept: 'application/vnd.github.raw+json', ...(token ? {Authorization: `Bearer ${token}`} : {})}, cache: 'no-store'});
+      if (res.ok) return await res.json();
+    } catch (e) { /* reserve under */ }
+    return fetchBundle(path.replace(/^data\//, '').replace(/\.json$/, ''));
+  };
+  const [cfg, dest] = await Promise.all([fromRepo(SHIPCFG_PATH), fromRepo(AISDEST_PATH), loadShipping()]);
   if (!shipSet) return;
+  shipSet.dest = {...((dest && dest.destinations) || {})};
+  setAisUser(shipSet.dest);
   shipSet.cfg = cfg || {fields: [], excludeShips: {}};
   shipSet.cfg.fields = shipSet.cfg.fields || [];
   shipSet.cfg.excludeShips = shipSet.cfg.excludeShips || {};
@@ -20696,7 +20720,7 @@ async function openShipSettings() {
 }
 
 function closeShipSettings() {
-  if (shipSet && shipSet.dirty && !confirm('You have unsaved changes. Close anyway?')) return;
+  if (shipSet && (shipSet.dirty || shipSet.destDirty) && !confirm('You have unsaved changes. Close anyway?')) return;
   document.getElementById('shipPanel').classList.remove('open');
   document.body.style.overflow = '';
 }
@@ -20707,9 +20731,9 @@ function setShipStatus(msg, kind) {
   el.className = 'save-status' + (kind ? ' ' + kind : '');
 }
 
-function markShipDirty(name) {
+function markShipDirty(name, cfg = true) {
   if (name) shipSet.touched.add(shipKey(name));
-  shipSet.dirty = true;
+  if (cfg) shipSet.dirty = true;
   document.getElementById('shipSaveBtn').disabled = false;
   setShipStatus('Unsaved changes');
 }
@@ -20799,7 +20823,67 @@ function renderShipSettings() {
        <div class="ss-row">
          <input class="ss-in" id="shipExMmsi" inputmode="numeric" placeholder="MMSI" style="width:120px">
          <input class="ss-in" id="shipExWhy" placeholder="Reason, e.g. storage vessel on the field" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')shipExAddManual()">
-         <button class="ss-btn del" onclick="shipExAddManual()">Exclude</button></div></div>`;
+         <button class="ss-btn del" onclick="shipExAddManual()">Exclude</button></div></div>` +
+    shipDestSection(a, js);
+}
+
+// AIS-destinasjoner: uttrykk i dataene som ikke gjenkjennes (alle felt), og
+// egne oversettelser. Nøkkelen er ett ledd (det mellom «>»), i store bokstaver.
+function shipDestSection(a, js) {
+  const unknown = {};
+  Object.values((shippingData && shippingData.fields) || {}).forEach(F => {
+    const id = (F.columns || []).indexOf('dest');
+    if (id < 0) return;
+    (F.visits || []).forEach(r => {
+      String(r[id] || '').split('>').forEach(leg => {
+        const k = aisNorm(leg).replace(/^([A-Z]{2}) ([A-Z2-9]{3})$/, '$1$2');
+        if (k && !(k in shipSet.dest) && (!aisLegLookup(k) || shipSet.destDel.has(k))) unknown[k] = (unknown[k] || 0) + 1;
+      });
+    });
+  });
+  const unRows = Object.entries(unknown).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([k, n]) => `
+    <div class="ss-row"><span class="ss-name" style="font-weight:600;flex:0 1 220px;font-family:monospace">${esc(k)}
+      <span class="ss-muted" style="font-family:inherit">· ${n} call${n === 1 ? '' : 's'}</span></span>
+      <input class="ss-in" style="flex:1;min-width:160px" placeholder="Translate to…, e.g. Rotterdam" onchange="shipDestSet(${js(k)}, this.value)" aria-label="Translation of ${a(k)}"></div>`).join('');
+  const own = Object.entries(shipSet.dest).sort((x, y) => x[0].localeCompare(y[0])).map(([k, v]) => `
+    <div class="ss-row"><span class="ss-name" style="font-weight:600;flex:0 1 220px;font-family:monospace">${esc(k)}</span>
+      <input class="ss-in" style="flex:1;min-width:160px" value="${a(v)}" onchange="shipDestSet(${js(k)}, this.value)" aria-label="Translation of ${a(k)}">
+      <button class="ss-btn del" onclick="shipDestDel(${js(k)})">Remove</button></div>`).join('');
+  return `<div class="ss-sec">AIS destinations: not recognised (all fields)</div>
+     <div class="ss-field">${unRows || '<div class="ss-row ss-muted">All destinations in the data are recognised.</div>'}</div>
+     <div class="ss-sec">AIS destinations: your translations</div>
+     <div class="ss-field">${own || '<div class="ss-row ss-muted">None yet.</div>'}
+       <div class="ss-row">
+         <input class="ss-in" id="shipDestRaw" placeholder="AIS text, e.g. NL RTM or SKAW ROADS" style="width:220px">
+         <input class="ss-in" id="shipDestTo" placeholder="Shown as, e.g. Rotterdam" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')shipDestAdd()">
+         <button class="ss-btn" onclick="shipDestAdd()">Add</button></div>
+       <div class="ss-row ss-muted">A code like NLRTM matches both «NLRTM» and «NL RTM». Your translations take precedence over the built-in list,
+         and a translated destination is shown on its own in the «To» column. Destinations a tanker sends on its way to load
+         (field names) are not used for the calls.</div></div>`;
+}
+
+function shipDestSet(k, v) {
+  v = String(v).trim();
+  k = aisNorm(k);
+  if (!v) return shipDestDel(k);
+  shipSet.dest[k] = v; shipSet.destSet[k] = v; shipSet.destDel.delete(k);
+  shipSet.destDirty = true;
+  markShipDirty(null, false);
+  renderShipSettings();
+}
+
+function shipDestDel(k) {
+  delete shipSet.dest[k]; delete shipSet.destSet[k]; shipSet.destDel.add(k);
+  shipSet.destDirty = true;
+  markShipDirty(null, false);
+  renderShipSettings();
+}
+
+function shipDestAdd() {
+  const k = aisNorm(document.getElementById('shipDestRaw').value).replace(/^([A-Z]{2}) ([A-Z2-9]{3})$/, '$1$2');
+  const v = document.getElementById('shipDestTo').value.trim();
+  if (!k || !v) { setShipStatus('Fill in both the AIS text and what it should be shown as.', 'err'); return; }
+  shipDestSet(k, v);
 }
 
 function shipTrack(name, on) {
@@ -20892,6 +20976,33 @@ function shipExAddManual() {
   shipExclude(m, document.getElementById('shipExWhy').value);
 }
 
+// Leser en JSON-fil fra repoet, lar merge() bygge ny versjon av innholdet og
+// skriver den tilbake. sha er den optimistiske låsen. Gir {ok, out} eller
+// {err: melding}; token: null betyr at tokenet ble avvist.
+async function ghMergeJson(path, token, empty, merge, message, indent) {
+  const api = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}`;
+  const headers = {Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json'};
+  let sha, cur = empty;
+  const res0 = await fetch(`${api}?ref=${GH_BRANCH}`, {headers, cache: 'no-store'});
+  if (res0.status === 401 || res0.status === 403) return {err: 'The token was rejected. Save again and paste a new one.', token: null};
+  if (res0.ok) {
+    const j = await res0.json();
+    sha = j.sha;
+    try { cur = JSON.parse(base64ToUtf8(j.content)); } catch (e) { /* skadet fil: skrives på nytt */ }
+  }
+  const out = merge(cur);
+  const res = await fetch(api, {
+    method: 'PUT', headers: {...headers, 'Content-Type': 'application/json'},
+    body: JSON.stringify({message, content: utf8ToBase64(JSON.stringify(out, null, indent) + '\n'), branch: GH_BRANCH, ...(sha ? {sha} : {})}),
+  });
+  if (res.status === 409 || res.status === 422) return {err: 'Someone else changed the file just now. Try saving again.'};
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}));
+    return {err: `Saving failed: ${d.message || res.status}`};
+  }
+  return {ok: true, out};
+}
+
 async function saveShipSettings() {
   let token = lsGet(GH_TOKEN_KEY);
   if (!token) {
@@ -20910,60 +21021,53 @@ async function saveShipSettings() {
   const btn = document.getElementById('shipSaveBtn');
   btn.disabled = true;
   setShipStatus('Saving…');
-  const api = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${SHIPCFG_PATH}`;
-  const headers = {Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json'};
+  const what = shipSet.title ? ' for ' + tc(shipSet.title) : '';
+  const fail = r => {
+    if (r.token === null) lsDel(GH_TOKEN_KEY);
+    setShipStatus(r.err, 'err');
+    btn.disabled = false;
+  };
   try {
-    let sha, cur = {fields: [], excludeShips: {}};
-    const res0 = await fetch(`${api}?ref=${GH_BRANCH}`, {headers, cache: 'no-store'});
-    if (res0.status === 401 || res0.status === 403) {
-      lsDel(GH_TOKEN_KEY);
-      setShipStatus('The token was rejected. Save again and paste a new one.', 'err');
-      btn.disabled = false;
+    // Oversettelsene først: de trenger ingen jobb og vises med en gang.
+    if (shipSet.destDirty) {
+      const r = await ghMergeJson(AISDEST_PATH, token, {destinations: {}}, cur => {
+        const d = {...(cur.destinations || {})};
+        shipSet.destDel.forEach(k => { delete d[k]; });
+        Object.assign(d, shipSet.destSet);
+        const sorted = Object.fromEntries(Object.keys(d).sort().map(k => [k, d[k]]));
+        return {...cur, destinations: sorted};
+      }, `AIS-destinasjoner fra appen`, 1);
+      if (!r.ok) return fail(r);
+      shipSet.dest = {...r.out.destinations};
+      setAisUser(shipSet.dest);
+      shipSet.destSet = {}; shipSet.destDel.clear(); shipSet.destDirty = false;
+      if (currentSubView() === 'shipping') drawChart();
+    }
+    if (shipSet.dirty) {
+      // Bare feltene og skipene som er endret her, byttes ut i fila slik den er nå.
+      const r = await ghMergeJson(SHIPCFG_PATH, token, {fields: [], excludeShips: {}}, cur => {
+        const fields = (cur.fields || []).slice();
+        shipSet.touched.forEach(name => {
+          const mine = shipCfgField(name), at = fields.findIndex(f => shipKey(f.name) === name);
+          if (mine && at >= 0) fields[at] = mine;
+          else if (mine) fields.push(mine);
+          else if (at >= 0) fields.splice(at, 1);
+        });
+        const ex = {...(cur.excludeShips || {})};
+        shipSet.exDel.forEach(m => { delete ex[m]; });
+        Object.assign(ex, shipSet.exSet);
+        return {...cur, fields, excludeShips: ex};
+      }, `Shipping-innstillinger${what} fra appen`, 1);
+      if (!r.ok) return fail(r);
+      shipSet.cfg = r.out;
+      shipSet.touched.clear(); shipSet.exSet = {}; shipSet.exDel.clear();
+      shipSet.dirty = false;
+      renderShipSettings();
+      watchShipJob(token, shippingData && shippingData.updated);
       return;
     }
-    if (res0.ok) {
-      const j = await res0.json();
-      sha = j.sha;
-      try { cur = JSON.parse(base64ToUtf8(j.content)); } catch (e) { /* skadet fil: skrives på nytt */ }
-    }
-    // Bare feltene og skipene som er endret her, byttes ut i fila slik den er nå.
-    const fields = (cur.fields || []).slice();
-    shipSet.touched.forEach(name => {
-      const mine = shipCfgField(name), at = fields.findIndex(f => shipKey(f.name) === name);
-      if (mine && at >= 0) fields[at] = mine;
-      else if (mine) fields.push(mine);
-      else if (at >= 0) fields.splice(at, 1);
-    });
-    const ex = {...(cur.excludeShips || {})};
-    shipSet.exDel.forEach(m => { delete ex[m]; });
-    Object.assign(ex, shipSet.exSet);
-    const out = {...cur, fields, excludeShips: ex};
-    const text = JSON.stringify(out, null, 1) + '\n';
-    const res = await fetch(api, {
-      method: 'PUT', headers: {...headers, 'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        message: `Shipping-innstillinger${shipSet.title ? ' for ' + tc(shipSet.title) : ''} fra appen`,
-        content: utf8ToBase64(text),
-        branch: GH_BRANCH,
-        ...(sha ? {sha} : {}),
-      }),
-    });
-    if (res.status === 409 || res.status === 422) {
-      setShipStatus('Someone else changed the file just now. Try saving again.', 'err');
-      btn.disabled = false;
-      return;
-    }
-    if (!res.ok) {
-      const d = await res.json().catch(() => ({}));
-      setShipStatus(`Saving failed: ${d.message || res.status}`, 'err');
-      btn.disabled = false;
-      return;
-    }
-    shipSet.cfg = out;
-    shipSet.touched.clear(); shipSet.exSet = {}; shipSet.exDel.clear();
-    shipSet.dirty = false;
     renderShipSettings();
-    watchShipJob(token, shippingData && shippingData.updated);
+    setShipStatus('Saved. The translations apply now; the public site updates in a few minutes.', 'ok');
   } catch (e) {
     setShipStatus(`Saving failed: ${e.message}`, 'err');
     btn.disabled = false;
@@ -24350,7 +24454,7 @@ let rigAis = null, rigAisLoading = null;
 function loadRigAis() {
   if (rigAis) return Promise.resolve();
   if (rigAisLoading) return rigAisLoading;
-  rigAisLoading = Promise.all([fetchBundle('rig_tracks'), fetchBundle('rig_now'), fetchBundle('rig_health')]).then(([tracks, now, health]) => {
+  rigAisLoading = Promise.all([fetchBundle('rig_tracks'), fetchBundle('rig_now'), fetchBundle('rig_health'), loadAisUser()]).then(([tracks, now, health]) => {
     rigAis = {tracks: tracks || {rigs: {}}, now: now || {rigs: {}, asOf: 0}, health};
   });
   return rigAisLoading;
