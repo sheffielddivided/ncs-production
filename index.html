@@ -15106,6 +15106,77 @@ function shipPlace(p) {
 }
 const shipName = (m, sh) => sh && sh.name ? tc(sh.name) : `MMSI ${m}`;
 
+// ── AIS-destinasjoner ────────────────────────────────────────────────────────
+// Skipene skriver destinasjonen fritt, ofte som UN/LOCODE: landkode + tre tegn,
+// med eller uten mellomrom (NLRTM, NL RTM = Rotterdam). Flere ledd skilles med
+// «>» (NL RTM>DK SKA). Ordlisten dekker havnene og terminalene som er aktuelle
+// for oljelaster fra sokkelen; ukjente koder vises som land + kode, og fritekst
+// (feltnavn o.l.) vises som før. Utvid listen etter hvert som nye koder dukker opp.
+const AIS_COUNTRY = {
+  NO: 'Norway', NL: 'Netherlands', GB: 'UK', DK: 'Denmark', SE: 'Sweden', FI: 'Finland',
+  DE: 'Germany', FR: 'France', BE: 'Belgium', PL: 'Poland', LT: 'Lithuania', LV: 'Latvia',
+  EE: 'Estonia', IE: 'Ireland', ES: 'Spain', PT: 'Portugal', IT: 'Italy', GR: 'Greece',
+  TR: 'Turkey', GI: 'Gibraltar', MT: 'Malta', IS: 'Iceland', US: 'USA', CA: 'Canada',
+  CN: 'China', KR: 'South Korea', JP: 'Japan', IN: 'India', SG: 'Singapore', AE: 'UAE', EG: 'Egypt',
+};
+const AIS_PORT = {
+  // Norge
+  NOMON: 'Mongstad', NOHVG: 'Honningsvåg', NOHFT: 'Hammerfest', NOBGO: 'Bergen', NOSVG: 'Stavanger',
+  NOKRS: 'Kristiansand', NOOSL: 'Oslo', NOKSU: 'Kristiansund', NOTRD: 'Trondheim', NOHAU: 'Haugesund',
+  NOAES: 'Ålesund', NOFRO: 'Florø', NOMOL: 'Molde', NOBOO: 'Bodø', NOTOS: 'Tromsø',
+  // Nederland, Belgia, Tyskland
+  NLRTM: 'Rotterdam', NLAMS: 'Amsterdam', NLVLI: 'Vlissingen', NLMOE: 'Moerdijk', NLEEM: 'Eemshaven',
+  BEANR: 'Antwerp', BEZEE: 'Zeebrugge', BEGNE: 'Ghent',
+  DEWVN: 'Wilhelmshaven', DEHAM: 'Hamburg', DEBRV: 'Bremerhaven', DEBRE: 'Bremen', DEBRB: 'Brunsbüttel',
+  DERSK: 'Rostock', DEKEL: 'Kiel',
+  // Frankrike, Storbritannia, Irland
+  FRLEH: 'Le Havre', FRDKK: 'Dunkirk', FRDON: 'Donges', FRFOS: 'Fos-sur-Mer', FRLAV: 'Lavéra',
+  GBIMM: 'Immingham', GBHUL: 'Hull', GBTEE: 'Teesport', GBGRG: 'Grangemouth', GBSUL: 'Sullom Voe',
+  GBMLF: 'Milford Haven', GBFAW: 'Fawley', GBSOU: 'Southampton', GBLON: 'London', GBABD: 'Aberdeen',
+  GBLER: 'Lerwick',
+  // Skandinavia og Østersjøen
+  DKSKA: 'Skagen', DKKAL: 'Kalundborg', DKFRC: 'Fredericia', DKAAR: 'Aarhus', DKCPH: 'Copenhagen',
+  DKEBJ: 'Esbjerg',
+  SEGOT: 'Gothenburg', SELYS: 'Lysekil', SESTO: 'Stockholm', SENYN: 'Nynäshamn', SEMMA: 'Malmö',
+  FIPRV: 'Porvoo', FINLI: 'Naantali', FIHEL: 'Helsinki',
+  PLGDN: 'Gdańsk', PLGDY: 'Gdynia', LTKLJ: 'Klaipėda',
+  // Sør-Europa
+  ESBIO: 'Bilbao', ESALG: 'Algeciras', ESTAR: 'Tarragona', ESCAR: 'Cartagena', PTSIE: 'Sines',
+  ITTRS: 'Trieste', ITAUG: 'Augusta', ITGOA: 'Genoa', GIGIB: 'Gibraltar',
+  // Utenfor Europa
+  USHOU: 'Houston', USNYC: 'New York', CNNGB: 'Ningbo', CNQDG: 'Qingdao', CNSHA: 'Shanghai',
+  KRUSN: 'Ulsan', KRYOS: 'Yeosu', SGSIN: 'Singapore', INSIK: 'Sikka',
+  // XZ = offshore-installasjoner
+  XZBAL: 'Balder',
+};
+// Fritekst som betyr en havn eller ankerplass.
+const AIS_ALIAS = {
+  'SKAW': 'Skagen', 'SKAW ROADS': 'Skagen (anchorage)', 'SKAGEN': 'Skagen',
+  'GOTHENBURG': 'Gothenburg', 'GOTEBORG': 'Gothenburg', 'ROTTERDAM': 'Rotterdam',
+  'FOR ORDERS': 'For orders', 'FOR ORDER': 'For orders', 'ORDERS': 'For orders',
+};
+function aisDestLeg(raw) {
+  const s = raw.toUpperCase().replace(/\s+/g, ' ').trim();
+  if (AIS_ALIAS[s]) return AIS_ALIAS[s];
+  const m = s.match(/^([A-Z]{2}) ?([A-Z2-9]{3})$/);
+  if (m) {
+    const code = m[1] + m[2];
+    if (AIS_PORT[code]) return AIS_PORT[code];
+    if (AIS_COUNTRY[m[1]]) return `${AIS_COUNTRY[m[1]]} (${code})`;
+  }
+  // Offshorekode med navn (XZ JOHAN CASTBERG): feltet.
+  const xz = s.match(/^XZ ([A-Z].{3,})$/);
+  if (xz) return tc(xz[1]);
+  return raw.trim();
+}
+// Destinasjonen i klartekst; den opprinnelige AIS-teksten i title.
+function aisDest(raw) {
+  if (!raw) return '';
+  const text = String(raw).split('>').map(aisDestLeg).filter(Boolean).join(' → ');
+  return text === String(raw).trim()
+    ? esc(raw) : `<span title="AIS destination: ${esc(raw)}">${esc(text)}</span>`;
+}
+
 const shipTrackedNote = () => {
   const tracked = Object.values((shippingData && shippingData.fields) || {});
   return tracked.length ? `Tanker calls are collected for: ${tracked.map(f => esc(tc(f.name))).join(', ')}.` : '';
@@ -15379,7 +15450,7 @@ function drawShipping(ids, name, kind) {
       <caption>Calls, newest first · times in UTC</caption>
       <thead><tr><th>Arrived</th><th>Left</th><th>Time at ${kind}</th><th>Tanker</th>${hub ? '<th>Fields</th>' : ''}${showFac ? '<th>Installation</th>' : ''}<th>Est. cargo, bbl</th><th>From</th><th>To</th></tr></thead>
       <tbody>${list.slice(0, shipShown).map(v => `<tr><td>${fmtT(v.t0)}</td><td>${v.open ? `<em>at the ${kind}</em>` : fmtT(v.t1)}</td><td>${fmtStay((v.t1 - v.t0) / 36e5)}</td>
-          <td>${esc(v.name)}</td>${hub ? `<td>${v.fields.map(esc).join(' → ')}</td>` : ''}${showFac ? `<td>${facCell(v)}</td>` : ''}<td>${cargoCell(v)}</td><td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipPlace(v.to)}${v.dest ? ` <span class="muted">(AIS: ${esc(v.dest)})</span>` : ''}</td></tr>`).join('')}</tbody>
+          <td>${esc(v.name)}</td>${hub ? `<td>${v.fields.map(esc).join(' → ')}</td>` : ''}${showFac ? `<td>${facCell(v)}</td>` : ''}<td>${cargoCell(v)}</td><td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipPlace(v.to)}${v.dest ? ` <span class="muted">(AIS: ${aisDest(v.dest)})</span>` : ''}</td></tr>`).join('')}</tbody>
     </table>
     ${list.length > shipShown ? `<button class="grp-btn ex-more" style="margin:0 12px 12px" onclick="shipShown+=100;drawChart()">Show more (${list.length - shipShown} older)</button>` : ''}`, `
     <table class="res-table">
@@ -24201,7 +24272,7 @@ async function explRenderFleet() {
       <td class="ex-l">${esc(placeText(r.n.place))}</td>
       <td>${r.n.since ? fmtMin(r.n.since) : '—'}</td>
       <td class="ex-l">${fleetContractCell(r.name)}</td>
-      <td class="ex-l">${esc(r.n.dest) || '—'}</td>
+      <td class="ex-l">${aisDest(r.n.dest) || '—'}</td>
       <td>${r.n.sog != null ? r.n.sog.toFixed(1) + ' kn' : '—'}</td>
       <td>${fmtMin(r.n.t)}</td></tr>`).join('');
   const count = k => rows.filter(r => r.state === k).length;
@@ -24653,7 +24724,7 @@ function rigBuild(reset) {
       <div><h2>${esc(name)}</h2>
         <div class="wd-sub">${state ? `<span class="ex-dot" style="background:${RIG_STATE[state].color}"></span>${RIG_STATE[state].label}` : 'Rig'}${
           nowInfo ? ` · ${esc(placeText(nowInfo.place))}${nowInfo.since ? ' since ' + fmtMin(nowInfo.since) : ''}` : ''}${
-          nowInfo && nowInfo.dest ? ` · AIS destination “${esc(nowInfo.dest)}”` : ''}</div></div>
+          nowInfo && nowInfo.dest ? ` · AIS destination “${aisDest(nowInfo.dest)}”` : ''}</div></div>
       <button class="wd-close" onclick="closeWell()" aria-label="Close">&#10005;</button>
     </div>
     ${rigFactsCard(name)}
