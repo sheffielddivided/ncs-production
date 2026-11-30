@@ -18,7 +18,8 @@
    "key": "shipping",
    "summary": "1 new call",
    "times_utc": [
-    "15:35"
+    "15:35",
+    "17:47"
    ],
    "facts": [
     "ÅSGARD: 1 new tanker call"
@@ -162,6 +163,26 @@
    "summary": "production through October 2026",
    "times_utc": [
     "17:25"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Edited in the app",
+   "source": "Shipping fields",
+   "key": "shipping_fields",
+   "summary": "updated",
+   "times_utc": [
+    "17:47"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "ais_destinations",
+   "key": "ais_destinations",
+   "summary": "added",
+   "times_utc": [
+    "17:53"
    ],
    "facts": []
   }
