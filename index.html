@@ -892,6 +892,20 @@
     .pw-row .pw-b button{background:none;border:1px solid var(--border);border-radius:7px;color:var(--navy);cursor:pointer;padding:4px 9px;font-size:0.75rem;}
     .pw-row .pw-b button.del{color:#8a3030;}
     .ex-chip.ex-manual{background:#fde8b0;color:#7a5b00;}
+    .ss-sec{padding:10px 12px 4px;font-size:0.68rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.03em;}
+    .ss-field{background:var(--card);border-bottom:1px solid var(--border);}
+    .ss-field.off{opacity:0.75;}
+    .ss-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px;font-size:0.8rem;}
+    .ss-row + .ss-row{border-top:1px solid #f0f3f7;}
+    .ss-name{flex:1;min-width:120px;font-weight:700;color:var(--navy);}
+    .ss-in{padding:5px 8px;border:1.5px solid var(--border);border-radius:6px;font-size:0.78rem;color:#1a2332;background:#fff;min-width:0;}
+    .ss-in:focus{border-color:var(--blue);outline:none;}
+    .ss-lbl{font-size:0.7rem;color:var(--muted);display:flex;align-items:center;gap:5px;}
+    .ss-btn{background:none;border:1px solid var(--border);border-radius:7px;color:var(--navy);cursor:pointer;padding:4px 9px;font-size:0.75rem;white-space:nowrap;}
+    .ss-btn.del{color:#8a3030;}
+    .ss-store{display:grid;grid-template-columns:minmax(120px,1.3fr) 110px minmax(120px,1.5fr) minmax(100px,1fr) auto;gap:6px;padding:6px 12px 6px 22px;align-items:center;}
+    .ss-muted{font-size:0.7rem;color:var(--muted);}
+    @media (max-width:640px){ .ss-store{grid-template-columns:1fr 1fr;} .ss-store .ss-btn{justify-self:start;} }
     .settings-note{padding:12px;font-size:0.72rem;color:var(--muted);line-height:1.5;background:var(--card);border-bottom:1px solid var(--border);}
       /* ── Maksbredde på store skjermer ──────────────────────────────────────
        Innholdet sentreres i en spalte på 1100 px. Under 1148 px (spalten
@@ -1333,6 +1347,31 @@
     Feeds apply to the whole corporate group.
   </div>
   <div class="settings-list" id="feedList"></div>
+</div>
+
+<div class="settings-panel" id="shipPanel">
+  <div class="settings-head">
+    <div>
+      <h3 id="shipSetTitle">Shipping settings</h3>
+      <div class="sub">Saved in data/shipping_fields.json and shared by everyone · the shipping job runs right after saving</div>
+    </div>
+    <button class="settings-close" onclick="closeShipSettings()">&#10005;</button>
+  </div>
+  <div class="settings-bar">
+    <button class="save-btn" id="shipSaveBtn" onclick="saveShipSettings()" disabled>Save</button>
+    <div class="save-status" id="shipSaveStatus"></div>
+  </div>
+  <div class="settings-note">
+    <strong>Tracked</strong> fields get their tanker calls collected from Kystverket's AIS. A new field is filled backwards
+    from 1 January 2026 over a few runs. <strong>Radius</strong> is the distance from the loading installation that counts
+    as a call (default 3 km); changing it collects the field again from the start. <strong>Storage</strong> is the oil
+    storage on each loading installation, in barrels: no lift is estimated larger than the storage.
+    <strong>Excluded ships</strong> (storage vessels lying on the field, vessels wrongly classed as tankers) are left out
+    on all fields. Saving uses your GitHub token (the same as for hub settings); the job then updates the shipping data,
+    usually within a few minutes.
+  </div>
+  <div class="settings-list" id="shipSetList"></div>
+  <datalist id="shipFieldList"></datalist>
 </div>
 
 <div class="settings-panel" id="npPanel">
@@ -15104,6 +15143,18 @@ function shipPlace(p) {
   }
   return esc(p[0] === 'field' ? tc(p[1]) : p[1]) + (p[0] === 'field' ? ' <span class="muted">(field)</span>' : '');
 }
+// «To»: havnen eller feltet skipet faktisk stoppet ved. Ellers (sjø, forlot
+// dekningen) den gjenkjente AIS-destinasjonen alene, med sporet i title;
+// uten gjenkjent destinasjon sporet og den rå AIS-teksten.
+function shipTo(v) {
+  const p = v.to, stopped = p && p[1] && (p[0] === 'port' || p[0] === 'field');
+  if (stopped) return shipPlace(p);
+  if (aisDestKnown(v.dest)) {
+    const track = !p || !p[1] ? '' : p[0] === 'exit' ? `left Norwegian AIS coverage at ${p[1]}${p[3] ? ` (${p[3]})` : ''}` : `last seen at ${p[1]}`;
+    return `<span title="AIS destination: ${esc(v.dest)}${track ? ' · ' + esc(track) : ''}">${esc(String(v.dest).split('>').map(aisDestLeg).join(' → '))}</span>`;
+  }
+  return shipPlace(p) + (v.dest ? ` <span class="muted">(AIS: ${aisDest(v.dest)})</span>` : '');
+}
 const shipName = (m, sh) => sh && sh.name ? tc(sh.name) : `MMSI ${m}`;
 
 // ── AIS-destinasjoner ────────────────────────────────────────────────────────
@@ -15168,6 +15219,15 @@ function aisDestLeg(raw) {
   const xz = s.match(/^XZ ([A-Z].{3,})$/);
   if (xz) return tc(xz[1]);
   return raw.trim();
+}
+// Er destinasjonen gjenkjent (havn, kjent fritekst eller landkode i alle ledd)?
+// Fritekst som feltnavn regnes ikke.
+function aisDestKnown(raw) {
+  return !!raw && String(raw).split('>').every(leg => {
+    const s = leg.toUpperCase().replace(/\s+/g, ' ').trim();
+    const m = s.match(/^([A-Z]{2}) ?([A-Z2-9]{3})$/);
+    return !!(AIS_ALIAS[s] || (m && (AIS_PORT[m[1] + m[2]] || AIS_COUNTRY[m[1]])));
+  });
 }
 // Destinasjonen i klartekst; den opprinnelige AIS-teksten i title.
 function aisDest(raw) {
@@ -15450,7 +15510,7 @@ function drawShipping(ids, name, kind) {
       <caption>Calls, newest first · times in UTC</caption>
       <thead><tr><th>Arrived</th><th>Left</th><th>Time at ${kind}</th><th>Tanker</th>${hub ? '<th>Fields</th>' : ''}${showFac ? '<th>Installation</th>' : ''}<th>Est. cargo, bbl</th><th>From</th><th>To</th></tr></thead>
       <tbody>${list.slice(0, shipShown).map(v => `<tr><td>${fmtT(v.t0)}</td><td>${v.open ? `<em>at the ${kind}</em>` : fmtT(v.t1)}</td><td>${fmtStay((v.t1 - v.t0) / 36e5)}</td>
-          <td>${esc(v.name)}</td>${hub ? `<td>${v.fields.map(esc).join(' → ')}</td>` : ''}${showFac ? `<td>${facCell(v)}</td>` : ''}<td>${cargoCell(v)}</td><td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipPlace(v.to)}${v.dest ? ` <span class="muted">(AIS: ${aisDest(v.dest)})</span>` : ''}</td></tr>`).join('')}</tbody>
+          <td>${esc(v.name)}</td>${hub ? `<td>${v.fields.map(esc).join(' → ')}</td>` : ''}${showFac ? `<td>${facCell(v)}</td>` : ''}<td>${cargoCell(v)}</td><td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipTo(v)}</td></tr>`).join('')}</tbody>
     </table>
     ${list.length > shipShown ? `<button class="grp-btn ex-more" style="margin:0 12px 12px" onclick="shipShown+=100;drawChart()">Show more (${list.length - shipShown} older)</button>` : ''}`, `
     <table class="res-table">
@@ -20595,8 +20655,354 @@ async function saveHubs() {
   }
 }
 
+// ── SHIPPING-INNSTILLINGER ───────────────────────────────────────────────────
+// Tannhjulet i Field → Shipping og Hub → Shipping redigerer
+// data/shipping_fields.json: hvilke felt som følges, radius, lager per
+// lasteinnretning og skip som holdes utenfor. Samme token og Contents API som
+// hub-innstillingene. Fila leses på nytt rett før lagring, og bare feltene og
+// skipene som er endret her, byttes ut, så samtidige endringer andre steder
+// bevares. Lagringen starter update-shipping.yml, som kjører fetch_shipping.py
+// og committer shipping.json; appen følger med og tegner grafen på nytt.
+const SHIPCFG_PATH = 'data/shipping_fields.json';
+let shipSet = null;   // {cfg, ids, title, touched:Set(navn), exSet:{mmsi: grunn}, exDel:Set, dirty}
+
+const shipKey = n => String(n || '').toUpperCase().trim();
+function shipCfgField(name) { return (shipSet.cfg.fields || []).find(f => shipKey(f.name) === shipKey(name)); }
+
+async function openShipSettings() {
+  const ids = topMode === 'hubs' ? hubFieldIds([...selectedHubNames]) : [...selectedFieldIds];
+  const title = topMode === 'hubs' ? [...selectedHubNames].join(', ') : ids.map(fieldNameOf).join(', ');
+  shipSet = {cfg: null, ids, title, touched: new Set(), exSet: {}, exDel: new Set(), dirty: false};
+  document.getElementById('shipSetTitle').textContent = `Shipping settings${title ? ' · ' + tc(title) : ''}`;
+  document.getElementById('shipSaveBtn').disabled = true;
+  setShipStatus('');
+  document.getElementById('shipSetList').innerHTML = '<div class="fd-other">Loading…</div>';
+  document.getElementById('shipPanel').classList.add('open');
+  document.body.style.overflow = 'hidden';
+  // Fila leses fra repoet (nyeste versjon); den publiserte kopien er reserve.
+  let cfg = null;
+  try {
+    const token = lsGet(GH_TOKEN_KEY);
+    const res = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${SHIPCFG_PATH}?ref=${GH_BRANCH}`,
+      {headers: {Accept: 'application/vnd.github.raw+json', ...(token ? {Authorization: `Bearer ${token}`} : {})}, cache: 'no-store'});
+    if (res.ok) cfg = await res.json();
+  } catch (e) { /* reserve under */ }
+  if (!cfg) cfg = await fetchBundle('shipping_fields');
+  if (!shipSet) return;
+  shipSet.cfg = cfg || {fields: [], excludeShips: {}};
+  shipSet.cfg.fields = shipSet.cfg.fields || [];
+  shipSet.cfg.excludeShips = shipSet.cfg.excludeShips || {};
+  renderShipSettings();
+}
+
+function closeShipSettings() {
+  if (shipSet && shipSet.dirty && !confirm('You have unsaved changes. Close anyway?')) return;
+  document.getElementById('shipPanel').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function setShipStatus(msg, kind) {
+  const el = document.getElementById('shipSaveStatus');
+  el.textContent = msg || '';
+  el.className = 'save-status' + (kind ? ' ' + kind : '');
+}
+
+function markShipDirty(name) {
+  if (name) shipSet.touched.add(shipKey(name));
+  shipSet.dirty = true;
+  document.getElementById('shipSaveBtn').disabled = false;
+  setShipStatus('Unsaved changes');
+}
+
+// Skipsnavn fra shipping.json (alle felt), for listen over unntak.
+function shipNameOf(mmsi) {
+  for (const F of Object.values((shippingData && shippingData.fields) || {})) {
+    const sh = F.ships && F.ships[mmsi];
+    if (sh && sh.name) return tc(sh.name);
+  }
+  return '';
+}
+
+function renderShipSettings() {
+  if (!shipSet || !shipSet.cfg) return;
+  const a = s => esc(String(s ?? ''));   // attributtverdi
+  const js = s => a(JSON.stringify(String(s)));
+  const names = [...new Set(shipSet.ids.map(fieldNameOf))].sort((x, y) => x.localeCompare(y, 'en'));
+  // Felt som følges men ikke er i utvalget, vises ikke; de beholdes som de er.
+  const facsOf = name => {
+    const f = allFields.find(x => shipKey(x.name) === shipKey(name));
+    return f ? hubFacilities([f.id]).filter(x => x.phase === 'IN SERVICE').map(x => x.name) : [];
+  };
+  const fieldCard = name => {
+    const fc = shipCfgField(name), on = !!fc;
+    const dl = `ssFac_${name.replace(/[^A-Za-z0-9]/g, '_')}`;
+    let html = `<div class="ss-field${on ? '' : ' off'}"><div class="ss-row">
+      <span class="ss-name">${esc(tc(name))}</span>
+      <label class="ss-lbl"><input type="checkbox" ${on ? 'checked' : ''} onchange="shipTrack(${js(name)}, this.checked)"> Tracked</label>`;
+    if (on) html += `<label class="ss-lbl">Radius <input class="ss-in" type="number" min="0.5" max="20" step="0.5" style="width:70px"
+        value="${a(fc.radiusKm ?? '')}" placeholder="3" onchange="shipRadius(${js(name)}, this.value)"> km</label>`;
+    html += '</div>';
+    if (on) {
+      html += `<datalist id="${dl}">${facsOf(name).map(n => `<option value="${a(n)}">`).join('')}</datalist>`;
+      (fc.storage || []).forEach((st, i) => {
+        html += `<div class="ss-store">
+          <input class="ss-in" list="${dl}" placeholder="Installation" value="${a(st.facility)}" onchange="shipStore(${js(name)}, ${i}, 'facility', this.value)" aria-label="Installation">
+          <input class="ss-in" type="number" min="0" step="1000" placeholder="Barrels" value="${a(st.bbl ?? '')}" onchange="shipStore(${js(name)}, ${i}, 'bbl', this.value)" aria-label="Storage, barrels">
+          <input class="ss-in" placeholder="Source (link or text)" value="${a(st.source)}" onchange="shipStore(${js(name)}, ${i}, 'source', this.value)" aria-label="Source">
+          <input class="ss-in" placeholder="Note" value="${a(st.note)}" onchange="shipStore(${js(name)}, ${i}, 'note', this.value)" aria-label="Note">
+          <button class="ss-btn del" onclick="shipStoreDel(${js(name)}, ${i})">Remove</button></div>`;
+      });
+      html += `<div class="ss-row"><button class="ss-btn" onclick="shipStoreAdd(${js(name)})">+ Add storage</button>
+        ${(fc.storage || []).length ? '' : '<span class="ss-muted">No storage given: lifts without draught are not estimated.</span>'}</div>`;
+    }
+    return html + '</div>';
+  };
+
+  // Tankskipene som har anløpt feltene i utvalget, med antall anløp.
+  const seen = {};
+  shipSet.ids.forEach(id => {
+    const F = shippingData && shippingData.fields && shippingData.fields[String(id)];
+    if (!F || !F.visits) return;
+    const im = F.columns.indexOf('mmsi');
+    F.visits.forEach(r => {
+      const m = String(r[im]);
+      const s = seen[m] || (seen[m] = {n: 0, name: F.ships && F.ships[m] && F.ships[m].name});
+      s.n++;
+    });
+  });
+  const excluded = {...shipSet.cfg.excludeShips};
+  const seenRows = Object.entries(seen).filter(([m]) => !(m in excluded)).sort((x, y) => y[1].n - x[1].n).map(([m, s]) => `
+    <div class="ss-row"><span class="ss-name" style="font-weight:600">${esc(s.name ? tc(s.name) : 'MMSI ' + m)}
+      <span class="ss-muted">· MMSI ${esc(m)} · ${s.n} call${s.n === 1 ? '' : 's'}</span></span>
+      <button class="ss-btn del" onclick="shipExclude(${js(m)})">Exclude</button></div>`).join('');
+  const exRows = Object.entries(excluded).sort((x, y) => x[0].localeCompare(y[0])).map(([m, why]) => `
+    <div class="ss-row"><span class="ss-name" style="font-weight:600;flex:0 1 auto">${shipNameOf(m) ? `${esc(shipNameOf(m))} <span class="ss-muted">· MMSI ${esc(m)}</span>` : `MMSI ${esc(m)}`}</span>
+      <input class="ss-in" style="flex:1;min-width:160px" placeholder="Reason" value="${a(why)}" onchange="shipExReason(${js(m)}, this.value)" aria-label="Reason">
+      <button class="ss-btn" onclick="shipUnexclude(${js(m)})">Include again</button></div>`).join('');
+
+  const fl = document.getElementById('shipFieldList');
+  fl.innerHTML = allFields.map(f => `<option value="${a(f.name)}">`).join('');
+  const others = shipSet.cfg.fields.filter(f => !names.some(n => shipKey(n) === shipKey(f.name)));
+
+  document.getElementById('shipSetList').innerHTML =
+    `<div class="ss-sec">${shipSet.ids.length > 1 ? 'Fields in the hub' : 'Field'}</div>` +
+    (names.map(fieldCard).join('') || '<div class="fd-other">No field selected.</div>') +
+    `<div class="ss-sec">Track another field</div>
+     <div class="ss-field"><div class="ss-row">
+       <input class="ss-in" id="shipAddIn" list="shipFieldList" placeholder="Field name" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')shipAddField()">
+       <button class="ss-btn" onclick="shipAddField()">Track</button></div>
+       ${others.length ? `<div class="ss-row ss-muted">Also tracked: ${others.map(f => esc(tc(f.name))).join(', ')}</div>` : ''}</div>` +
+    `<div class="ss-sec">Tankers seen here</div>
+     <div class="ss-field">${seenRows || '<div class="ss-row ss-muted">No tanker calls collected yet.</div>'}</div>` +
+    `<div class="ss-sec">Excluded ships (all fields)</div>
+     <div class="ss-field">${exRows || '<div class="ss-row ss-muted">None.</div>'}
+       <div class="ss-row">
+         <input class="ss-in" id="shipExMmsi" inputmode="numeric" placeholder="MMSI" style="width:120px">
+         <input class="ss-in" id="shipExWhy" placeholder="Reason, e.g. storage vessel on the field" style="flex:1;min-width:160px" onkeydown="if(event.key==='Enter')shipExAddManual()">
+         <button class="ss-btn del" onclick="shipExAddManual()">Exclude</button></div></div>`;
+}
+
+function shipTrack(name, on) {
+  const cfg = shipSet.cfg;
+  if (on && !shipCfgField(name)) {
+    const f = allFields.find(x => shipKey(x.name) === shipKey(name));
+    cfg.fields.push({name: f ? f.name : shipKey(name), storage: []});
+  }
+  if (!on) {
+    if (!confirm(`Stop collecting tanker calls for ${tc(name)}? The calls collected so far are removed from the page.`)) { renderShipSettings(); return; }
+    cfg.fields = cfg.fields.filter(f => shipKey(f.name) !== shipKey(name));
+  }
+  markShipDirty(name);
+  renderShipSettings();
+}
+
+function shipRadius(name, v) {
+  const fc = shipCfgField(name);
+  const x = parseFloat(String(v).replace(',', '.'));
+  if (v === '' || v == null) delete fc.radiusKm;
+  else if (!(x >= 0.5 && x <= 20)) { setShipStatus('The radius must be between 0.5 and 20 km.', 'err'); renderShipSettings(); return; }
+  else fc.radiusKm = x;
+  markShipDirty(name);
+}
+
+function shipStore(name, i, key, v) {
+  const st = shipCfgField(name).storage[i];
+  v = String(v).trim();
+  if (key === 'bbl') {
+    const x = Math.round(parseFloat(v.replace(/[\s,]/g, '')));
+    if (!v) delete st.bbl;
+    else if (!(x > 0)) { setShipStatus('Storage must be a number of barrels.', 'err'); renderShipSettings(); return; }
+    else { st.bbl = x; delete st.m3; }   // m3 var bare grunnlaget for fatene
+  } else if (v) st[key] = key === 'facility' ? v.toUpperCase() : v;
+  else delete st[key];
+  markShipDirty(name);
+}
+
+function shipStoreAdd(name) {
+  const fc = shipCfgField(name);
+  (fc.storage = fc.storage || []).push({facility: ''});
+  markShipDirty(name);
+  renderShipSettings();
+}
+
+function shipStoreDel(name, i) {
+  shipCfgField(name).storage.splice(i, 1);
+  markShipDirty(name);
+  renderShipSettings();
+}
+
+function shipAddField() {
+  const raw = document.getElementById('shipAddIn').value;
+  const f = allFields.find(x => shipKey(x.name) === shipKey(raw));
+  if (!f) { setShipStatus('Pick a field name from the list.', 'err'); return; }
+  if (shipCfgField(f.name)) { setShipStatus(`${tc(f.name)} is already tracked.`, 'err'); return; }
+  shipSet.cfg.fields.push({name: f.name, storage: []});
+  if (!shipSet.ids.includes(f.id)) shipSet.ids.push(f.id);
+  markShipDirty(f.name);
+  renderShipSettings();
+}
+
+function shipExclude(mmsi, why) {
+  const s = (why ?? prompt('Why should this ship be left out? (e.g. storage vessel on the field)', '')) ;
+  if (s === null) return;
+  shipSet.cfg.excludeShips[mmsi] = s.trim() || shipNameOf(mmsi) || 'Excluded';
+  shipSet.exSet[mmsi] = shipSet.cfg.excludeShips[mmsi];
+  shipSet.exDel.delete(mmsi);
+  markShipDirty();
+  renderShipSettings();
+}
+
+function shipExReason(mmsi, v) {
+  shipSet.cfg.excludeShips[mmsi] = String(v).trim() || 'Excluded';
+  shipSet.exSet[mmsi] = shipSet.cfg.excludeShips[mmsi];
+  markShipDirty();
+}
+
+function shipUnexclude(mmsi) {
+  delete shipSet.cfg.excludeShips[mmsi];
+  delete shipSet.exSet[mmsi];
+  shipSet.exDel.add(mmsi);
+  markShipDirty();
+  renderShipSettings();
+}
+
+function shipExAddManual() {
+  const m = document.getElementById('shipExMmsi').value.replace(/\D/g, '');
+  if (m.length !== 9) { setShipStatus('An MMSI has nine digits.', 'err'); return; }
+  shipExclude(m, document.getElementById('shipExWhy').value);
+}
+
+async function saveShipSettings() {
+  let token = lsGet(GH_TOKEN_KEY);
+  if (!token) {
+    token = prompt(
+      `Paste a GitHub fine-grained token with "Contents: read and write" on ${GH_OWNER}/${GH_REPO}.\n\n` +
+      'The token is stored only in your own browser, never in the page code.');
+    if (!token) return;
+    token = token.trim();
+    lsSet(GH_TOKEN_KEY, token);
+  }
+  // Lager uten innretning eller fat lagres ikke.
+  for (const name of shipSet.touched) {
+    const fc = shipCfgField(name);
+    if (fc && fc.storage) fc.storage = fc.storage.filter(st => st.facility && (st.bbl || st.m3));
+  }
+  const btn = document.getElementById('shipSaveBtn');
+  btn.disabled = true;
+  setShipStatus('Saving…');
+  const api = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${SHIPCFG_PATH}`;
+  const headers = {Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json'};
+  try {
+    let sha, cur = {fields: [], excludeShips: {}};
+    const res0 = await fetch(`${api}?ref=${GH_BRANCH}`, {headers, cache: 'no-store'});
+    if (res0.status === 401 || res0.status === 403) {
+      lsDel(GH_TOKEN_KEY);
+      setShipStatus('The token was rejected. Save again and paste a new one.', 'err');
+      btn.disabled = false;
+      return;
+    }
+    if (res0.ok) {
+      const j = await res0.json();
+      sha = j.sha;
+      try { cur = JSON.parse(base64ToUtf8(j.content)); } catch (e) { /* skadet fil: skrives på nytt */ }
+    }
+    // Bare feltene og skipene som er endret her, byttes ut i fila slik den er nå.
+    const fields = (cur.fields || []).slice();
+    shipSet.touched.forEach(name => {
+      const mine = shipCfgField(name), at = fields.findIndex(f => shipKey(f.name) === name);
+      if (mine && at >= 0) fields[at] = mine;
+      else if (mine) fields.push(mine);
+      else if (at >= 0) fields.splice(at, 1);
+    });
+    const ex = {...(cur.excludeShips || {})};
+    shipSet.exDel.forEach(m => { delete ex[m]; });
+    Object.assign(ex, shipSet.exSet);
+    const out = {...cur, fields, excludeShips: ex};
+    const text = JSON.stringify(out, null, 1) + '\n';
+    const res = await fetch(api, {
+      method: 'PUT', headers: {...headers, 'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        message: `Shipping-innstillinger${shipSet.title ? ' for ' + tc(shipSet.title) : ''} fra appen`,
+        content: utf8ToBase64(text),
+        branch: GH_BRANCH,
+        ...(sha ? {sha} : {}),
+      }),
+    });
+    if (res.status === 409 || res.status === 422) {
+      setShipStatus('Someone else changed the file just now. Try saving again.', 'err');
+      btn.disabled = false;
+      return;
+    }
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      setShipStatus(`Saving failed: ${d.message || res.status}`, 'err');
+      btn.disabled = false;
+      return;
+    }
+    shipSet.cfg = out;
+    shipSet.touched.clear(); shipSet.exSet = {}; shipSet.exDel.clear();
+    shipSet.dirty = false;
+    renderShipSettings();
+    watchShipJob(token, shippingData && shippingData.updated);
+  } catch (e) {
+    setShipStatus(`Saving failed: ${e.message}`, 'err');
+    btn.disabled = false;
+  }
+}
+
+// update-shipping.yml kjører fetch_shipping.py og committer shipping.json.
+// Appen leser fila rett fra repoet til den er nyere enn den som vises, og
+// tegner Shipping-visningen på nytt.
+let shipWatch = 0;
+async function watchShipJob(token, before) {
+  const run = ++shipWatch;
+  const api = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/data/shipping.json?ref=${GH_BRANCH}`;
+  const headers = {Authorization: `Bearer ${token}`, Accept: 'application/vnd.github.raw+json'};
+  const t0 = Date.now();
+  while (run === shipWatch && Date.now() - t0 < 15 * 60000) {
+    const secs = Math.round((Date.now() - t0) / 1000);
+    setShipStatus(`Saved. Running the shipping job on GitHub… (${secs < 120 ? secs + ' s' : Math.round(secs / 60) + ' min'})`, 'ok');
+    await new Promise(r => setTimeout(r, secs < 60 ? 10000 : 20000));
+    if (run !== shipWatch) return;
+    try {
+      const res = await fetch(api, {headers, cache: 'no-store'});
+      if (!res.ok) continue;
+      const d = await res.json();
+      if (before && d.updated <= before) continue;
+      shippingData = d;
+      shippingLoading = Promise.resolve();
+      if (document.getElementById('shipPanel').classList.contains('open')) renderShipSettings();
+      if (currentSubView() === 'shipping') drawChart();
+      setShipStatus('Saved and updated. A new field is filled backwards over the next runs; the public site updates in a few minutes.', 'ok');
+      return;
+    } catch (e) { /* nettverksfeil: prøv igjen */ }
+  }
+  if (run === shipWatch) setShipStatus('Saved, but the shipping job has not finished after 15 minutes. Check the Actions tab on GitHub; the daily run picks up the change too.', 'err');
+}
+
 // Hva tannhjulet i tittellinjen gjør i visningen som er åpen, eller null.
 function settingsTarget(cur = currentSubView()) {
+  if ((topMode === 'hubs' || topMode === 'fields') && cur === 'shipping') return {title: 'Shipping settings: tracked fields, storage and excluded ships', open: openShipSettings};
   if (topMode === 'hubs') return {title: 'Edit hubs', open: openHubSettings};
   if (topMode === 'companies' && cur === 'news') return {title: 'Company news feeds', open: openFeedSettings};
   if (topMode === 'prices' && cur === 'brent') return {title: 'Upload normpris files', open: openNpUpload};
@@ -26840,7 +27246,7 @@ function ganttPin() {
 // The well/rig panel, the settings panels and the picker sheet are modal. Tab
 // stays inside the one on top, focus moves into it when it opens and returns
 // to where it was when it closes.
-const MODAL_IDS = ['wdOverlay', 'feedPanel', 'settingsPanel', 'bottomSheet'];
+const MODAL_IDS = ['wdOverlay', 'feedPanel', 'settingsPanel', 'shipPanel', 'bottomSheet'];
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const modalTop = () => MODAL_IDS.map(id => document.getElementById(id)).find(el => el && el.classList.contains('open'));
 const modalItems = el => [...el.querySelectorAll(FOCUSABLE)].filter(x => x.offsetParent !== null || x === document.activeElement);
@@ -26877,8 +27283,8 @@ document.addEventListener('keydown', e => {
     else if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
     return;
   }
-  if (e.key === 'Escape' && top && (top.id === 'settingsPanel' || top.id === 'feedPanel')) {
-    if (top.id === 'settingsPanel') closeHubSettings(); else closeFeedSettings();
+  if (e.key === 'Escape' && top && ['settingsPanel', 'feedPanel', 'shipPanel'].includes(top.id)) {
+    ({settingsPanel: closeHubSettings, feedPanel: closeFeedSettings, shipPanel: closeShipSettings})[top.id]();
     return;
   }
   // "/" or Ctrl/Cmd+K jumps to the search field.

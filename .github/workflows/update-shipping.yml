@@ -1,0 +1,56 @@
+name: Oppdater skipstrafikk etter innstillinger
+
+# Appens shipping-innstillinger (tannhjulet i Field/Hub → Shipping) skriver
+# data/shipping_fields.json via Contents API med brukerens token. Da kjøres
+# fetch_shipping.py med en gang, så lager, radius og ekskluderte skip slår
+# gjennom i shipping.json, og et nytt felt begynner å fylles (resten tas av de
+# neste kjøringene og den daglige Sodir-jobben). Appen følger med og tegner
+# Shipping-visningen på nytt når shipping.json er committet.
+#
+# Samme samtidighetsgruppe som den daglige Sodir-jobben, som også skriver
+# shipping_log.json og shipping.json, så de to aldri kjører samtidig.
+on:
+  push:
+    branches: [main]
+    paths: ['data/shipping_fields.json']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sodir-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Installer avhengigheter
+        run: pip install requests
+
+      - name: Hent skipstrafikk (Kystverket AIS)
+        run: python fetch_shipping.py
+
+      - name: Commit hvis dataene er endret
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/shipping.json data/shipping_log.json
+          if git diff --staged --quiet; then
+            echo "Ingen endringer - hopper over commit."
+            exit 0
+          fi
+          git commit -m "Oppdater skipstrafikk etter innstillinger ($(date -u +%Y-%m-%dT%H:%MZ))"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push && exit 0
+            sleep $((2 ** i))
+          done
+          exit 1
