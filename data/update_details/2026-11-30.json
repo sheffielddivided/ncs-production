@@ -4,11 +4,140 @@
  "sources": [
   {
    "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "1 new call",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": [
+    "ÅSGARD: 1 new tanker call"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "13:59"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-11-30",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": [
+    "NOK per unit on 2026-11-30: USD 9.8343, EUR 10.7135, GBP 12.8321, SEK 0.9538, DKK 1.4335, CHF 11.7049, CAD 6.8879"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Gas prices",
+   "key": "gas_prices",
+   "summary": "through 2026-11",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": [
+    "2026-11: Norwegian export n/a NOK/Sm3, Europe (IMF) n/a USD/MMBtu, Henry Hub n/a USD/MMBtu"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-11-29",
+   "times_utc": [
+    "15:35"
+   ],
+   "facts": [
+    "2026-11-29: 83.86 EUR/MWh",
+    "Change from 2026-11-28 (83.85) to 2026-11-29: 0.01 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "15:35"
    ],
    "facts": []
   }
