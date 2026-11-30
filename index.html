@@ -14105,8 +14105,18 @@ let resChange = false, resChangeUnit = 'pct';
 function resSetChange(on) { resChange = !!on; syncUrl(); drawChart(); }
 function resSetChangeUnit(u) { resChangeUnit = u === 'x' ? 'x' : 'pct'; syncUrl(); drawChart(); }
 const RES_CHANGE_PAD = 44;   // luft over grafen til pilen og boksen
+// Teksten i boksen: prosent uten desimaler eller multiplikator med én desimal.
+// Brukes både på siden og i PPT-eksporten.
+function changeText(a, b, unit) {
+  if (!(a > 0)) return '—';
+  if (unit === 'x') return `${(b / a).toFixed(1)}x`;
+  const pct = (b - a) / a * 100;
+  return `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(0)}%`;
+}
 function changeMarkerPlugin(fmt, unit = 'pct') {
-  return {id: 'resChange', afterDatasetsDraw(ch) {
+  // pptChange: PPT-eksporten (pptSpecFromChart) ser etter denne og tegner
+  // samme markør som figurer på lysbildet.
+  return {id: 'resChange', pptChange: {unit}, afterDatasetsDraw(ch) {
     const n = ch.data.labels.length;
     if (n < 2) return;
     const metas = ch.data.datasets.map((_, d) => ch.getDatasetMeta(d)).filter(m => !m.hidden);
@@ -14127,8 +14137,7 @@ function changeMarkerPlugin(fmt, unit = 'pct') {
     for (let i = 1; i < n - 1; i++) minTop = Math.min(minTop, at(i).top);
     const by = Math.max(12, minTop - 30);
     const pct = a.v > 0 ? (b.v - a.v) / a.v * 100 : null;
-    const txt = pct == null ? '—' : unit === 'x' ? `${(b.v / a.v).toFixed(1)}x`
-      : `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(0)}%`;
+    const txt = changeText(a.v, b.v, unit);
     const c = ch.ctx;
     c.save();
     // Verdiene over første og siste søyle.
@@ -19553,8 +19562,11 @@ function pptSpecFromChart(ch) {
     }
     return s;
   }).filter(s => s.values.some(v => v != null));
+  // Endringsmarkøren (felt- og hub-reservene) følger med som spec.change.
+  const chg = (ch.config.plugins || []).find(p => p && p.pptChange);
   return {kind: 'cat', dir: 'col', labels, series, stacked: !!(sc.y && sc.y.stacked),
-    yTitle: title('y'), y1Title: title('y1'), y1Min: sc.y1 && sc.y1.min, y1Max: sc.y1 && sc.y1.max};
+    yTitle: title('y'), y1Title: title('y1'), y1Min: sc.y1 && sc.y1.min, y1Max: sc.y1 && sc.y1.max,
+    ...(chg ? {change: chg.pptChange} : {})};
 }
 
 function pptMeta() {
@@ -19833,6 +19845,37 @@ function pptAddChart(pptx, slide, spec, box) {
         x: (cx[0] + cx[1]) / 2 - 0.45, y: by - 0.17, w: 0.9, h: 0.34, fill: {color: 'EEF2F7'}, line: {color: 'EEF2F7'},
         fontFace: 'Arial', fontSize: 14, bold: true, color: pct < 0 ? 'B42318' : 'B07D2B', align: 'center', valign: 'middle', margin: 0});
     }
+    return;
+  }
+  // Stablede søyler med endringsmarkør fra første til siste søyle (spec.change:
+  // felt- og hub-reservene). Fast plottområde og en rund aksetopp med plass
+  // over søylene, så pilen, verdiene og boksen kan tegnes som figurer der
+  // søylene står — som på siden.
+  if (spec.change && spec.stacked && !lines1.length && !lines2.length && spec.labels.length > 1) {
+    const n = spec.labels.length, L = {x: 0.07, y: 0.03, w: 0.91, h: 0.72};
+    const tots = spec.labels.map((_, i) => bars.reduce((t, s) => t + (+s.values[i] || 0), 0));
+    const ph0 = box.h * L.h, room = 0.8, maxTop = Math.max(...tots, 0);
+    const raw = maxTop > 0 ? maxTop / Math.max(0.3, 1 - room / ph0) : 1;
+    // Rund aksetopp (1, 2, 2,5 eller 5 × 10^k), så tallene på aksen blir pene.
+    const mag = 10 ** Math.floor(Math.log10(raw));
+    const top = [1, 2, 2.5, 5, 10].map(m => m * mag).find(v => v >= raw);
+    slide.addChart(C.BAR, toData(bars), {...common, ...barOpts, ...axisTitle(spec.yTitle),
+      valAxisMinVal: 0, valAxisMaxVal: top, layout: L});
+    const px = box.x + box.w * L.x, py = box.y + box.h * L.y, pw = box.w * L.w, ph = box.h * L.h;
+    const cx = i => px + pw * (i + 0.5) / n, yOf = v => py + ph * (1 - v / top);
+    const i1 = n - 1, a = tots[0], b = tots[i1];
+    const fmtV = v => Math.round(v).toLocaleString('en');
+    [[0, a, false], [i1, b, true]].forEach(([i, v, bold]) => slide.addText(fmtV(v), {x: cx(i) - 0.6, y: yOf(v) - 0.26, w: 1.2, h: 0.22,
+      fontFace: 'Arial', fontSize: bold ? 11 : 10, bold, color: '1A2332', align: 'center', valign: 'bottom', margin: 0}));
+    const t0 = yOf(a) - 0.3, t1 = yOf(b) - 0.32;
+    const by = Math.max(py + 0.17, Math.min(...tots.map(v => yOf(v))) - 0.6);
+    const ln = {color: '94A3B8', width: 1.5};
+    slide.addShape(pptx.ShapeType.line, {x: cx(0), y: by, w: 0, h: Math.max(0.01, t0 - by), line: ln});
+    slide.addShape(pptx.ShapeType.line, {x: cx(0), y: by, w: cx(i1) - cx(0), h: 0, line: ln});
+    slide.addShape(pptx.ShapeType.line, {x: cx(i1), y: by, w: 0, h: Math.max(0.01, t1 - by), line: {...ln, endArrowType: 'triangle'}});
+    slide.addText(changeText(a, b, spec.change.unit), {shape: pptx.ShapeType.roundRect, rectRadius: 0.08,
+      x: (cx(0) + cx(i1)) / 2 - 0.45, y: by - 0.17, w: 0.9, h: 0.34, fill: {color: 'EEF2F7'}, line: {color: 'EEF2F7'},
+      fontFace: 'Arial', fontSize: 14, bold: true, color: a > 0 && b < a ? 'B42318' : 'B07D2B', align: 'center', valign: 'middle', margin: 0});
     return;
   }
   // Ren søyle- eller linjegraf.
