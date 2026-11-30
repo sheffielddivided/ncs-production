@@ -115,5 +115,5 @@
   "257804000": "Heidrun FSU, lagerskip på Heidrun",
   "311036900": "Rørleggingsfartøy, ikke tankskip"
  },
- "note": "excludeShips: MMSI for skip som ikke er tankskip på besøk (lagerskip som ligger fast på feltet, feilklassifiserte fartøy). Redigeres for hånd. storage: oljelageret på lasteinnretningene (fat, eventuelt m3), med kilde; et løft kan ikke være større enn lageret."
+ "note": "excludeShips: MMSI for skip som ikke er tankskip på besøk (lagerskip som ligger fast på feltet, feilklassifiserte fartøy). Redigeres i appen (tannhjulet i Field/Hub → Shipping) eller for hånd. storage: oljelageret på lasteinnretningene (fat, eventuelt m3), med kilde; et løft kan ikke være større enn lageret."
 }
