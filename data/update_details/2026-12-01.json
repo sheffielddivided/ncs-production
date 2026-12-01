@@ -3,12 +3,342 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "6 new wells: 25/11-G-26 BY2, 25/8-C-23 F, 25/8-L-4 AH, 34/7-P-38 A and 2 more",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "New: 25/8-L-4 AH (field: BREIDABLIKK, purpose: PRODUCTION, operator: Equinor Energy AS, rig: DEEPSEA ABERDEEN, entry: 2026-11-28)",
+    "New: 7220/7-CC-3 H (field: JOHAN CASTBERG, purpose: INJECTION, operator: Equinor Energy AS, rig: TRANSOCEAN ENABLER, entry: 2026-11-24)",
+    "New: 34/7-P-38 A (field: SNORRE, purpose: INJECTION, operator: Equinor Energy AS, rig: SNORRE A, entry: 2026-11-24)",
+    "New: 25/8-C-23 F (field: RINGHORNE ØST, purpose: PRODUCTION, operator: Vår Energi ASA, rig: RINGHORNE, entry: 2026-11-23)",
+    "New: 25/11-G-26 BY2 (field: GRANE, purpose: PRODUCTION, operator: Equinor Energy AS, rig: GRANE, entry: 2026-11-29)",
+    "New: 7220/7-CC-4 Y1H (field: JOHAN CASTBERG, purpose: PRODUCTION, operator: Equinor Energy AS, rig: TRANSOCEAN ENABLER, entry: 2026-11-28)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "2 wells changed",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "35/10-14 A: lat updated",
+    "36/4-2: lon updated"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Facilities",
+   "key": "facilities",
+   "summary": "1 facility changed",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "25/8-N-1: phase INSTALLATION → IN SERVICE; startup – → 1795996800000"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence history",
+   "key": "licence_history",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence register",
+   "key": "licence_all",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence transfers",
+   "key": "licence_transfers",
+   "summary": "5 new transfers",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "2026-11-30 PL 169 E: 10 % from Vår Energi ASA to Kistos Energy (Norway) AS (transfer)",
+    "2026-11-30 PL 891: 51 % from ConocoPhillips Skandinavia AS to Aker BP ASA (transfer)",
+    "2026-11-30 PL 956: 10 % from Vår Energi ASA to Kistos Energy (Norway) AS (transfer)",
+    "2026-11-30 PL 891 B: 51 % from ConocoPhillips Skandinavia AS to Aker BP ASA (transfer)",
+    "2026-11-30 PL 891 C: 51 % from ConocoPhillips Skandinavia AS to Aker BP ASA (transfer)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "4 licences changed",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "882: phase – → PRODUCTION; validTo 1782777600000 → 2413929600000",
+    "891: operator ConocoPhillips Skandinavia AS → Aker BP ASA",
+    "891 B: operator ConocoPhillips Skandinavia AS → Aker BP ASA",
+    "891 C: operator ConocoPhillips Skandinavia AS → Aker BP ASA"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Havtil cases",
+   "key": "havtil",
+   "summary": "4 new cases (3 inspection, 1 consent)",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "2026-12-01 inspection: Equinor - Visund - risiko- og barrierestyring (Equinor; ) – 4 nonconformities; 3 improvement points. Havindustritilsynet (Havtil) har ført tilsyn med Equinor og deres risiko- og barrierestyring innen områdene elektriske anlegg, beredskap og konstruksjon på Visund.",
+    "2026-12-01 inspection: Equinor - Snorre A - prosessikkerhet, teknisk sikkerhet, automasjon og elektro (Equinor; SNORRE A) – 6 nonconformities; 1 improvement points. Havindustritilsynet (Havtil) har ført tilsyn med Equinor sin oppfølging av utvalgte sikkerhetsfunksjoner innenfor prosessikkerhet, teknisk sikkerhet, automasjon og elektro.",
+    "2026-12-01 inspection: Aker BP – Ivar Aasen - Drift og vedlikehold av sikkerhetskritiske barrierer (Aker BP; ) – 3 nonconformities; 4 improvement points. Havindustritilsynet (Havtil) har ført tilsyn med Aker BP sin styring av drift og vedlikehold av sikkerhetskritiske barrierer på Ivar Aasen.",
+    "2026-12-01 consent: Equinor – samtykke til leiteboring i Nordsjøen (Equinor; GULLFAKS C). Havindustritilsynet (Havtil) har gitt Equinor samtykke til leiteboring i blokk 34/10 i Nordsjøen."
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "4 Havtil cases",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "Havtil inspection: Equinor - Visund - risiko- og barrierestyring, 4 nonconformities",
+    "Havtil inspection: Equinor - Snorre A - prosessikkerhet, teknisk sikkerhet, automasjon og elektro, 6 nonconformities",
+    "Havtil inspection: Aker BP – Ivar Aasen - Drift og vedlikehold av sikkerhetskritiske barrierer, 3 nonconformities",
+    "Havtil consent: Equinor – samtykke til leiteboring i Nordsjøen"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "1 new call",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "JOHAN CASTBERG: 1 new tanker call"
+   ]
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "05:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Consumer prices",
+   "key": "cpi",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-01",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-01: USD 9.7977, EUR 10.6863, GBP 12.7914, SEK 0.9545, DKK 1.4299, CHF 11.6244, CAD 6.8722"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Price history",
+   "key": "price_history",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "SSB petroleum statistics",
+   "key": "ssb_petroleum",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-11-30",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": [
+    "2026-11-30: 86.34 EUR/MWh",
+    "Change from 2026-11-29 (83.86) to 2026-11-30: 2.48 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK (NSTA)",
+   "key": "ukcs",
+   "summary": "production through 2026-09",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK licences",
+   "key": "ukcs_licences",
+   "summary": "updated",
+   "times_utc": [
+    "22:45"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "16:18"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "lng_revisions",
+   "key": "lng_revisions",
+   "summary": "added",
+   "times_utc": [
+    "14:22"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "lng_trade",
+   "key": "lng_trade",
+   "summary": "added",
+   "times_utc": [
+    "14:22"
    ],
    "facts": []
   }
