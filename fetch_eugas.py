@@ -35,6 +35,15 @@ og EIA-delen), til disse filene:
   data/eia/steo_vintages.json i eia-repoet, til endringsmodusen («Δ vs.
   earlier STEO») i Oil market.
 
+- data/lng_trade.json: verdens LNG-handel per måned, eksportland ->
+  importland (kt), med kildeflagg per strøm, metadata per måned (modellert
+  volum, store kjøpere uten data, foreløpig) og kontrollen mot Energy
+  Institute. Kopieres uendret fra data/lng/trade.json i eia-repoet (bygget
+  ukentlig fra UN Comtrade, Eurostat Comext og JODI-Gas), til LNG-fanen i Macro.
+- data/lng_revisions.json: revisjonsloggen til samme datasett (et øyeblikksbilde
+  av de siste 18 månedene for hver ukentlige kjøring der anslagene endret seg).
+  Kopieres uendret fra data/lng/revisions.json.
+
 Feiler en henting, beholdes forrige fil for den. Steget i arbeidsflyten er
 continue-on-error.
 """
@@ -213,6 +222,21 @@ def gas_flows(src=None):
     print(f'eugas: gasstrømmer {len(days)} dager, {days[0]}–{days[-1]}')
 
 
+def lng_trade():
+    src = get('lng/trade.json')
+    months = (src or {}).get('months') or []
+    flows = (src or {}).get('flows') or {}
+    if not months or not all(m in flows for m in months):
+        print('eugas: ingen gyldige LNG-handelsdata i kilden; beholder forrige fil', file=sys.stderr)
+        return
+    write('lng_trade.json', src)
+    print(f'eugas: LNG-handel {months[0]} – {months[-1]}, {sum(len(flows[m]) for m in months)} strømmer')
+    rev = get('lng/revisions.json')
+    if rev and isinstance(rev.get('snapshots'), list):
+        write('lng_revisions.json', rev)
+        print(f'eugas: LNG-revisjoner, {len(rev["snapshots"])} øyeblikksbilder')
+
+
 if __name__ == '__main__':
     ttf()
     storage()
@@ -222,3 +246,4 @@ if __name__ == '__main__':
     gas_flows()
     steo()
     steo_vintages()
+    lng_trade()

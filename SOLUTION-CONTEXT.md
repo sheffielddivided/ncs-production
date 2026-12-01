@@ -3895,6 +3895,22 @@ uten historikk vises dagens kart (`licCompanyMap`).
 **Faktaark for DCS/UKCS-felt ved navigering:** `popstate` tømmer `dcsF.fs/wl`
 og `ukF.fs` når adressen peker til en annen side, så arket lukkes.
 
+#### Macro → LNG
+
+Fanen (id `lng`, mellom Oil market og EU gas) gjenskaper `lng.html` i
+eia-repoet: verdens LNG-handel per måned fra produsent- til kjøperland.
+Data: `data/lng_trade.json` og `data/lng_revisions.json`, kopiert uendret av
+`lng_trade()` i `fetch_eugas.py` fra eia-repoets `data/lng/trade.json` og
+`revisions.json` (bygget ukentlig der fra UN Comtrade, Eurostat Comext og
+JODI-Gas, med kontroll mot Energy Institute; metoden er beskrevet i eia-repoets
+README). Lastes først når fanen åpnes (`drawPriceLng`). Kortene: nøkkeltall,
+sankey produsent → kjøper (`lngSankey`, egen SVG uten d3; EU slått sammen,
+noder under 1 Mt til «Others», anslått/modellert del blek, tegnes på nytt ved
+ny vindusbredde), eksport per måned etter produsent og import etter kjøper
+(stablede søyler, foreløpige måneder bleke, klikk velger måned), kontroll mot
+EI og revisjonslogg. Lenken: `lm` måned (utelatt for siste ikke-foreløpige),
+`ls` periode (1/3/12 måneder), `lu` enhet (`mt`/`bcm`).
+
 #### Macro → EU gas
 
 Fanen (id `storage`, tidligere «EU storage») viser gasslagre og LNG-utsendelse
