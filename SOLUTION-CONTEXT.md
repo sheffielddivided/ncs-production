@@ -3068,8 +3068,14 @@ Parametre (`EP_PARAMS`): `pe` siste år (standard i fjor), `pl` vinduslengde (5)
 
 **Ranking (`v=ranking`, `rkRender`):** selskapene rangert over en valgt periode
 (`r0` fra år, `r1` til år; standard de siste fem årene inkl. inneværende, `RK_PARAMS`).
-Konsern som i Performance (`concernKey`), navngitt etter det nyeste selskapsnavnet i
-dataene som telles. Én sorterbar tabell per mål, med stolpe delt på operatør/partner
+Gruppering (`rg`, `rkKey`): `today` (standard) = konsernet i dag — `ncsOperatorGroup`
+pluss oppkjøp/fusjoner i `RK_TODAY`, fulgt i kjede (Lundin/Hess/Marathon/BP → Aker BP,
+Neptune/Point → Vår, Wintershall Dea/Chrysaor → Harbour, PGNiG/Lotos → ORLEN, Spirit/
+Edison → Sval, Talisman → Repsol, Mærsk → Total, BG → Shell osv.) for hele perioden;
+`time` = konsernet på det tidspunktet (`ncsOperatorGroup` alene); `co` = juridisk selskap.
+Konsernnavn fra `RK_LABEL`/`NCS_OP_LABEL`; lenken går til det nyeste selskapet i dataene.
+Under hvert konsern listes selskapene som inngikk, med eget tall (kortnavn, `rkShort`).
+En brønn/lisens telles én gang per gruppe. Én sorterbar tabell per mål, med stolpe delt på operatør/partner
 og delt plass ved likt tall; topp 20 med «Show all». (1) Letebrønner (`rkWells`):
 WILDCAT og APPRAISAL (grupperte brønner) per spuddår, startet eller avsluttet, der
 konsernet var operatør eller rettighetshaver; også operert, netto brønner (andel ved
