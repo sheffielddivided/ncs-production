@@ -3572,7 +3572,7 @@ function applyHash() {
     epF = {...epDefaults()};
     EP_PARAMS.forEach(([k, p]) => { if (q.has(p)) epF[k] = q.get(p); });
     rkF = {...rkDefaults()};
-    RK_PARAMS.forEach(([k, p]) => { if (/^\d{4}$/.test(q.get(p) || '')) rkF[k] = q.get(p); });
+    RK_PARAMS.forEach(([k, p]) => { if (k === 'grp' ? RK_GRP.some(g => g[0] === q.get(p)) : /^\d{4}$/.test(q.get(p) || '')) rkF[k] = q.get(p); });
     if (g('xq')) explF.q = g('xq');
     if (g('xl')) explF.lic = g('xl');
     if (g('xd') === '0') explF.dev = false;
@@ -22777,10 +22777,16 @@ function explRenderList() {
 }
 
 // ── Ranking: selskapene rangert over en valgt periode ────────────────────────
-// Én tabell per mål, med de samme årene for alle. Selskapene slås sammen til
-// konsern med concernKey (som i Performance), så Statoil telles med Equinor og
-// Det norske med Aker BP, og konsernet får navnet til det nyeste selskapet i
-// dataene. Nye mål legges til som et nytt kort i rkRender.
+// Én tabell per mål, med de samme årene for alle. Nye mål legges til som et
+// nytt kort i rkRender. Tre måter å gruppere selskapene på (rkF.grp):
+//  - today (standard): konsernet slik det er i dag. Sodirs konserngruppe og
+//    navnevariantene (ncsOperatorGroup) pluss oppkjøp og fusjoner (RK_TODAY),
+//    så Lundin telles med Aker BP og Wintershall Dea med Harbour, også for
+//    årene før oppkjøpet.
+//  - time: konsernet på det tidspunktet (ncsOperatorGroup alene), som i
+//    Performance: et oppkjøpt selskap står for seg.
+//  - co: hvert juridiske selskap for seg.
+// Hver konsernrad viser selskapene som inngår, med eget tall.
 //
 //  - Letebrønner: undersøkelses- og avgrensningsbrønner etter spuddår, der
 //    konsernet var operatør eller partner. Sidesteg telles med hovedbrønnen.
@@ -22789,8 +22795,29 @@ function explRenderList() {
 //    eierne av hver lisens. Lisenser som er skilt ut fra en eldre runde lenge
 //    etter at runden ble tildelt (deling, stratigrafisk deling) er ikke nye
 //    tildelinger og holdes utenfor.
-const RK_PARAMS = [['from', 'r0'], ['to', 'r1']];
-const rkDefaults = () => ({from: String(currentYear - 4), to: String(currentYear)});
+const RK_PARAMS = [['from', 'r0'], ['to', 'r1'], ['grp', 'rg']];
+const rkDefaults = () => ({from: String(currentYear - 4), to: String(currentYear), grp: 'today'});
+const RK_GRP = [['today', 'Group today'], ['time', 'Group at the time'], ['co', 'Company']];
+// Oppkjøp og fusjoner: konsernnøkkel (etter ncsOperatorGroup) -> kjøperen.
+// Følges i kjede, så Amoco -> BP -> Aker BP.
+const RK_TODAY = {
+  'LUNDIN': 'AKER BP', 'HESS': 'AKER BP', 'MARATHON': 'AKER BP', 'BP NORGE': 'AKER BP', 'AMOCO': 'BP NORGE',
+  'NEPTUNE ENERGY': 'VÅR', 'POINT': 'VÅR', 'CORE': 'VÅR', 'ROCKSOURCE': 'POINT',
+  'WINTERSHALL': 'HARBOUR', 'CHRYSAOR': 'HARBOUR',
+  'PGNIG': 'ORLEN', 'LOTOS': 'ORLEN', 'IDEMITSU': 'INPEX',
+  'SPIRIT': 'SVAL', 'BAYERNGAS': 'SVAL', 'EDISON': 'SVAL',
+  'TALISMAN': 'REPSOL', 'MÆRSK': 'TOTAL', 'BG NORGE': 'SHELL', 'ENTERPRISE': 'SHELL',
+  'HYDRO': 'EQUINOR ENERGY', 'SAGA': 'HYDRO', 'NORSKE CONOCO': 'CONOCOPHILLIPS'};
+const RK_LABEL = {'HARBOUR': 'Harbour Energy', 'SVAL': 'Sval Energi', 'ORLEN': 'ORLEN', 'INPEX': 'INPEX Idemitsu',
+  'WELLESLEY': 'Wellesley', 'PANDION': 'Pandion Energy', 'CAPRICORN': 'Capricorn', 'LONGBOAT': 'Longboat Energy',
+  'PETROLIA': 'Petrolia NOCO', 'CONCEDO': 'Concedo', 'SOURCE': 'Source Energy', 'KISTOS': 'Kistos', 'LIME': 'Lime Petroleum',
+  'IDEMITSU': 'Idemitsu', 'ITHACA': 'Ithaca Energy', 'NORECO': 'Noreco', 'MIME': 'Mime Petroleum', 'SPIKE': 'Spike Exploration'};
+function rkKey(name) {
+  if (rkF.grp === 'co') return name;
+  let k = ncsOperatorGroup(name);
+  if (rkF.grp === 'today') for (let i = 0; i < 6 && RK_TODAY[k]; i++) k = RK_TODAY[k];
+  return k;
+}
 let rkF = rkDefaults();
 let rkSort = {wells: 'n', lic: 'n'};          // ikke i adressen
 let rkShowAll = {wells: false, lic: false};
@@ -22830,20 +22857,39 @@ function rkRenderBar() {
         const on = rkF.from === String(currentYear - n + 1) && rkF.to === String(currentYear);
         return `<button class="grp-btn${on ? ' active' : ''}" onclick="rkF.from='${currentYear - n + 1}';rkF.to='${currentYear}';rkSet('to', rkF.to)">${n === 1 ? 'This year' : `Last ${n} years`}</button>`;
       }).join('')}
+      <div class="pill-group" style="margin-left:auto">${RK_GRP.map(([k, l]) =>
+        `<button class="pill-btn${rkF.grp === k ? ' active' : ''}" onclick="rkSet('grp','${k}')">${l}</button>`).join('')}</div>
     </div>`);
 }
 
-// Konsernnavn: det nyeste selskapsnavnet konsernet har i dataene som telles.
-function rkLabeler() {
-  const lab = {};
+// Grupperingen: nøkkel, visningsnavn, selskapet lenken går til (det nyeste
+// navnet i dataene som telles) og selskapene i gruppen.
+function rkGrouper() {
+  const latest = {}, members = {};
   return {
-    see(name, when) {
-      if (!name) return;
-      const k = concernKey(name);
-      if (!lab[k] || when >= lab[k][0]) lab[k] = [when, name];
+    key(name, when) {
+      const k = rkKey(name);
+      if (!latest[k] || when >= latest[k][0]) latest[k] = [when, name];
+      return k;
     },
-    name: k => lab[k] ? lab[k][1] : tc(k),
+    // Et selskap i gruppen deltok. tab skiller brønner og lisenser; navnet er
+    // kortnavnet, så «Vår Energi AS» og «Vår Energi ASA» blir ett.
+    member(tab, k, name) {
+      const m = members[tab + '|' + k] = members[tab + '|' + k] || new Map();
+      // Uten hensyn til store og små bokstaver («ORLEN» og «Orlen»); det første navnet vises.
+      const id = name.toLowerCase(), e = m.get(id) || [name, 0];
+      e[1]++; m.set(id, e);
+    },
+    name: k => rkF.grp === 'co' ? k : RK_LABEL[k] || NCS_OP_LABEL[k] || tc(k),
+    link: k => latest[k] ? latest[k][1] : '',
+    members: (tab, k) => [...(members[tab + '|' + k] || new Map()).values()].sort((p, q) => q[1] - p[1] || p[0].localeCompare(q[0], 'en')),
   };
+}
+
+// Selskapene i gruppen som deltok i én brønn eller lisens, hvert kortnavn én gang.
+function rkWho(who, k, name) {
+  const n = rkShort(name);
+  who.set((k + '\u0000' + n).toLowerCase(), [k, n]);
 }
 
 function rkWells(a, b, L) {
@@ -22855,16 +22901,17 @@ function rkWells(a, b, L) {
     const y = +w.entry.slice(0, 4);
     if (y < a || y > b) return;
     total++;
-    const opK = w.operator ? concernKey(w.operator) : '';
+    const opK = w.operator ? L.key(w.operator, w.entry) : '';
     // Noen få brønner mangler eierandeler hos Sodir; der får operatøren hele brønnen.
     const owners = w.partners.length ? w.partners : (w.operator ? [{name: w.operator, share: 100}] : []);
-    const sh = new Map();
+    const sh = new Map(), who = new Map();
     owners.forEach(p => {
-      const k = concernKey(p.name);
+      const k = L.key(p.name, w.entry);
       sh.set(k, (sh.get(k) || 0) + (p.share || 0) / 100);
-      L.see(p.name, w.entry);
+      rkWho(who, k, p.name);
     });
-    if (opK && !sh.has(opK)) { sh.set(opK, 0); L.see(w.operator, w.entry); }
+    if (opK && !sh.has(opK)) { sh.set(opK, 0); rkWho(who, opK, w.operator); }
+    who.forEach(([k, n]) => L.member('wells', k, n));
     sh.forEach((s, k) => {
       let g = agg.get(k);
       if (!g) agg.set(k, g = {k, n: 0, op: 0, net: 0, wc: 0, ap: 0, disc: 0});
@@ -22894,14 +22941,15 @@ function rkLicences(a, b, L) {
     total++;
     const first = Math.min(...rows.map(r => r.from));
     const ops = (licOper[l.id] || []).slice().sort((p, q) => p.from - q.from);
-    const opK = ops.length ? concernKey(ops[0].co) : '';
     const when = licDayIso(l.granted);
-    const sh = new Map();
+    const opK = ops.length ? L.key(ops[0].co, when) : '';
+    const sh = new Map(), who = new Map();
     rows.filter(r => r.from === first).forEach(r => {
-      const k = concernKey(r.co);
+      const k = L.key(r.co, when);
       sh.set(k, (sh.get(k) || 0) + (r.share || 0) / 100);
-      L.see(r.co, when);
+      rkWho(who, k, r.co);
     });
+    who.forEach(([k, n]) => L.member('lic', k, n));
     sh.forEach((s, k) => {
       let g = agg.get(k);
       if (!g) agg.set(k, g = {k, n: 0, op: 0, net: 0, km2: 0, sea: {}});
@@ -22915,7 +22963,7 @@ function rkLicences(a, b, L) {
 
 // Én rangeringstabell. cols: [nøkkel, overskrift, format]; første kolonne etter
 // navnet er hovedtallet som stolpen viser (fordelt på operatør og partner).
-function rkTable(tab, list, cols, unit) {
+function rkTable(tab, list, cols, unit, L) {
   const sk = rkSort[tab] === 'name' || cols.some(c => c[0] === rkSort[tab]) ? rkSort[tab] : 'n';
   const val = (g, k) => g[k];
   const sorted = [...list].sort((p, q) => sk === 'name' ? p.name.localeCompare(q.name, 'en')
@@ -22934,7 +22982,7 @@ function rkTable(tab, list, cols, unit) {
     const wOp = g.op / max * 100, wPart = (g.n - g.op) / max * 100;
     return `<tr>
       <td style="color:var(--muted)">${g.rank}</td>
-      <td class="ex-l">${companyLink(g.name)}</td>
+      <td class="ex-l">${rkNameCell(tab, g, L, unit)}</td>
       <td class="ex-l" style="min-width:110px;width:30%"><div style="display:flex;height:12px;border-radius:3px;overflow:hidden;background:#f3f3f3"
         title="${esc(g.name)}: ${g.n} ${unit}, ${g.op} as operator">
         <div style="width:${wOp.toFixed(2)}%;background:${RK_OP}"></div><div style="width:${wPart.toFixed(2)}%;background:${RK_PART}"></div></div></td>
@@ -22943,8 +22991,24 @@ function rkTable(tab, list, cols, unit) {
   const more = sorted.length > RK_TOP
     ? `<button class="grp-btn ex-more" onclick="rkMore('${tab}')">${rkShowAll[tab] ? `Show top ${RK_TOP}` : `Show all ${sorted.length} companies`}</button>` : '';
   return `<div class="res-table-wrap ex-wrap"><table class="res-table ex-table"><thead><tr>
-      <th>#</th>${th('name', 'Company group', 'ex-l')}<th class="ex-l"></th>${cols.map(([k, l]) => th(k, l)).join('')}</tr></thead>
+      <th>#</th>${th('name', rkF.grp === 'co' ? 'Company' : 'Company group', 'ex-l')}<th class="ex-l"></th>${cols.map(([k, l]) => th(k, l)).join('')}</tr></thead>
       <tbody>${rows}</tbody></table></div>${more}`;
+}
+
+// Navnet med lenke til selskapsprofilen, og selskapene i gruppen under når
+// gruppen består av mer enn ett selskap.
+// Kortnavn til listen over selskapene i en gruppe: uten «(old)», «Exploration
+// and Production», «E&P» og nummersuffiks («Orlen Upstream Norway 2 AS»).
+const rkShort = n => epShort(n.replace(/\s*\(old\)/gi, '').replace(/\b(Exploration and Production|Exploration|E&P)\b/g, ''))
+  .replace(/\s+(\d|II)$/, '') || n;
+function rkNameCell(tab, g, L, unit) {
+  const target = L.link(g.k);
+  const name = target && isKnownCompany(target) ? rowLink(g.name, `openCompanyProfile(${esc(jsStr(target))})`) : esc(g.name);
+  if (rkF.grp === 'co') return name;
+  const m = L.members(tab, g.k);
+  if (m.length < 2) return name;
+  return `${name}<small style="display:block;color:var(--muted);font-size:0.64rem;line-height:1.35;margin-top:1px"
+    title="${esc(m.map(([n, c]) => `${n}: ${c} ${unit}`).join('\n'))}">${m.map(([n, c]) => `${esc(n)} ${c}`).join(' · ')}</small>`;
 }
 
 function rkRender() {
@@ -22953,7 +23017,7 @@ function rkRender() {
   const [a, b] = rkSpan();
   const span = a === b ? String(a) : `${a}–${b}`;
   const partial = b >= currentYear;
-  const L = rkLabeler();
+  const L = rkGrouper();
   const W = rkWells(a, b, L), Lc = rkLicences(a, b, L);
   const named = agg => [...agg.values()].map(g => ({...g, name: L.name(g.k)}));
   const wl = named(W.agg), ll = named(Lc.agg);
@@ -22968,8 +23032,11 @@ function rkRender() {
 
   box.innerHTML = `
     <div class="pf-card"><h3>Company ranking · ${span}</h3>
-      <div class="ex-sum">The companies on the Norwegian shelf ranked on activity in ${span}. Companies are combined into company groups across name changes and mergers,
-        and each group is named after its most recent company in the period. Pick the years above.${partial ? ` <strong>${currentYear} is incomplete.</strong>` : ''}</div>
+      <div class="ex-sum">The companies on the Norwegian shelf ranked on activity in ${span}. ${{
+        today: 'Companies are grouped by the group they belong to today: name changes, mergers and acquisitions are rolled into today\'s owner for the whole period (Lundin counts with Aker BP, Wintershall Dea with Harbour Energy, Neptune with Vår Energi).',
+        time: 'Companies are grouped by the group they belonged to at the time: name changes are combined, but a company that was later bought counts on its own (Lundin separate from Aker BP).',
+        co: 'Each legal company is counted on its own.'}[rkF.grp]}
+        ${rkF.grp === 'co' ? '' : 'The companies in each group are listed under its name, with their own count; a well or licence counts once per group, even when several of its companies took part.'}${partial ? ` <strong>${currentYear} is incomplete.</strong>` : ''}</div>
       <div class="pf-facts">
         ${tile('Exploration wells', int(W.total), `spudded ${span}`)}
         ${tw ? tile('Most wells', esc(epShort(tw.name)), `${tw.n} wells · ${tw.op} as operator`) : ''}
@@ -22978,13 +23045,13 @@ function rkRender() {
       </div></div>
     <div class="pf-card"><h3>1 · Exploration wells taken part in · ${span}</h3>
       ${wl.length ? rkTable('wells', wl, [['n', 'Wells', int], ['op', 'Operated', int], ['net', 'Net wells', n1],
-        ['wc', 'Wildcats', int], ['ap', 'Appraisal', int], ['disc', 'Discoveries', int]], 'wells') + legend
+        ['wc', 'Wildcats', int], ['ap', 'Appraisal', int], ['disc', 'Discoveries', int]], 'wells', L) + legend
         : '<div class="ex-sum">No exploration wells spudded in the period.</div>'}
       <div class="ex-note">Wildcat and appraisal wells by spud year, completed or still drilling; planned wells are left out. A company takes part when it is operator
         or licensee in the well; sidetracks and re-entries count with their main well. Net wells = the sum of the company's licence shares at spud.
         Discoveries = wells Sodir marks as the discovery well of a discovery. Click a column to rank by it. Source: Sodir wellbore data (NLOD 2.0).</div></div>
     <div class="pf-card"><h3>2 · New licences awarded · ${span}</h3>
-      ${ll.length ? rkTable('lic', ll, [['n', 'Licences', int], ['op', 'Operator', int], ['net', 'Net licences', n1], ['km2', 'Net area, km²', km]], 'licences') + legend
+      ${ll.length ? rkTable('lic', ll, [['n', 'Licences', int], ['op', 'Operator', int], ['net', 'Net licences', n1], ['km2', 'Net area, km²', km]], 'licences', L) + legend
         : '<div class="ex-sum">No licences awarded in the period.</div>'}
       <div class="ex-note">Production licences by award date, counted from the first owners of each licence: in APA and the numbered rounds, as partner or operator.
         Additional areas awarded as their own licence count as new licences. Licences split off an older licence long after its round are not new awards and are left out.
