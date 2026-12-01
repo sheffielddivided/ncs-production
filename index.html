@@ -2994,7 +2994,7 @@ const HOME_SECTIONS = [
     '<path d="M12 2s6 7 6 12a6 6 0 01-12 0c0-5 6-12 6-12z"/>'],
   ['discoveries', 'Discoveries', 'Undeveloped discoveries, contingent resources and how far each has matured.',
     '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>'],
-  ['exploration', 'Exploration', 'Exploration wells on a map and in a list, with results, prospects, activity per year, success by company and news.',
+  ['exploration', 'Exploration', 'Exploration wells on a map and in a list, with results, prospects, activity per year, success by company, company rankings and news.',
     '<path d="M12 2v14"/><path d="M8 6l4-4 4 4"/><path d="M5 22h14M8 22l4-6 4 6"/>'],
   ['drilling', 'Drilling', 'Where the drilling rigs are, what they are doing and how they perform.',
     '<path d="M12 2l4 9H8z"/><path d="M10 11l-3 11M14 11l3 11M8.5 17h7"/>'],
@@ -3254,6 +3254,10 @@ function stateToHash() {
     if (topMode === 'exploration' && explSubView === 'success') {
       const ed = epDefaults();
       EP_PARAMS.forEach(([k, p]) => { if (epF[k] !== ed[k]) q.set(p, epF[k]); });
+    }
+    if (topMode === 'exploration' && explSubView === 'ranking') {
+      const rd = rkDefaults();
+      RK_PARAMS.forEach(([k, p]) => { if (rkF[k] !== rd[k]) q.set(p, rkF[k]); });
     }
     if (topMode === 'drilling') {
       const dd = drillDefaults();
@@ -3567,6 +3571,8 @@ function applyHash() {
     DRILL_PARAMS.forEach(([k, p]) => { if (q.has(p)) drillF[k] = q.get(p); });
     epF = {...epDefaults()};
     EP_PARAMS.forEach(([k, p]) => { if (q.has(p)) epF[k] = q.get(p); });
+    rkF = {...rkDefaults()};
+    RK_PARAMS.forEach(([k, p]) => { if (/^\d{4}$/.test(q.get(p) || '')) rkF[k] = q.get(p); });
     if (g('xq')) explF.q = g('xq');
     if (g('xl')) explF.lic = g('xl');
     if (g('xd') === '0') explF.dev = false;
@@ -21629,6 +21635,7 @@ const EXPL_TABS = [
   {id:'map',   label:'Map'},
   {id:'yearly', label:'Activity'},
   {id:'success', label:'Performance'},
+  {id:'ranking', label:'Ranking'},
   {id:'news',  label:'News'},
 ];
 // Drilling: boreytelse per brønn, og riggene (flyttet fra Exploration).
@@ -21864,6 +21871,7 @@ function explRenderBar() {
   if (explSubView === 'perf') return drillRenderBar();
   if (explSubView === 'trends' || explSubView === 'activity' || explSubView === 'yearly') return setBar('explBar', '');
   if (explSubView === 'success') return epRenderBar();
+  if (explSubView === 'ranking') return rkRenderBar();
   if (explSubView === 'rignews') return setBar('explBar', `
     <div class="ex-bar">
       <input class="ex-in ex-q" type="search" placeholder="Search rig, client, place…" value="${esc(explF.q)}"
@@ -22659,6 +22667,7 @@ async function refreshExploration() {
   if (explSubView === 'perf' || explSubView === 'trends') await loadDrill();
   if (explSubView === 'activity') await loadWellActivity();
   if (explSubView === 'success') await Promise.all([loadDiscoveries(), loadFieldReserves()]);
+  if (explSubView === 'ranking') await licLoadHistory();
   if (explSubView === 'rigs') await Promise.all([loadRigWells(), loadRigContracts(), loadRigFacts()]);
   if (explSubView === 'fleet') await loadRigContracts();
   if (explSubView === 'rignews') await Promise.all([loadChanges(), loadRigContracts(), loadHavtil()]);
@@ -22688,6 +22697,7 @@ function explRenderBody() {
   if (explSubView === 'trends') return drillRenderTrends();
   if (explSubView === 'activity') return drillRenderActivity();
   if (explSubView === 'success') return epRender();
+  if (explSubView === 'ranking') return rkRender();
   if (explSubView === 'map') return explRenderMap();
   if (explSubView === 'rigs') return explRenderRigs();
   if (explSubView === 'fleet') return explRenderFleet();
@@ -22763,6 +22773,222 @@ function explRenderList() {
     <div class="ex-note">Planned start dates are Sodir's estimates and may slip (⚠ = date already passed). Wells marked «Company plan» are added by hand
       from the operators' own announcements, with the timing they gave, and disappear once Sodir lists them. Where a well made a discovery, the
       discovery name is shown with the wellbore name below. Source: Sodir wellbore data (NLOD 2.0).</div></div>`;
+  dockBar('explBody');
+}
+
+// ── Ranking: selskapene rangert over en valgt periode ────────────────────────
+// Én tabell per mål, med de samme årene for alle. Selskapene slås sammen til
+// konsern med concernKey (som i Performance), så Statoil telles med Equinor og
+// Det norske med Aker BP, og konsernet får navnet til det nyeste selskapet i
+// dataene. Nye mål legges til som et nytt kort i rkRender.
+//
+//  - Letebrønner: undersøkelses- og avgrensningsbrønner etter spuddår, der
+//    konsernet var operatør eller partner. Sidesteg telles med hovedbrønnen.
+//    Netto = summen av eierandelene på spuddatoen.
+//  - Nye lisenser: utvinningstillatelser tildelt i perioden, telt fra de første
+//    eierne av hver lisens. Lisenser som er skilt ut fra en eldre runde lenge
+//    etter at runden ble tildelt (deling, stratigrafisk deling) er ikke nye
+//    tildelinger og holdes utenfor.
+const RK_PARAMS = [['from', 'r0'], ['to', 'r1']];
+const rkDefaults = () => ({from: String(currentYear - 4), to: String(currentYear)});
+let rkF = rkDefaults();
+let rkSort = {wells: 'n', lic: 'n'};          // ikke i adressen
+let rkShowAll = {wells: false, lic: false};
+const RK_TOP = 20;
+const RK_OP = '#7d2248', RK_PART = '#e59bbd';
+
+function rkSpan() {
+  let a = +rkF.from || currentYear - 4, b = +rkF.to || currentYear;
+  if (a > b) [a, b] = [b, a];
+  return [a, b];
+}
+
+function rkSet(key, val) {
+  const keep = barFocus();
+  rkF[key] = val;
+  rkShowAll = {wells: false, lic: false};
+  syncUrl();
+  rkRenderBar();
+  rkRender();
+  restoreBarFocus(keep);
+}
+function rkSortBy(tab, key) { rkSort[tab] = key; rkRender(); }
+function rkMore(tab) { rkShowAll[tab] = !rkShowAll[tab]; rkRender(); }
+
+function rkRenderBar() {
+  const opt = (v, cur, l) => `<option value="${v}"${cur === v ? ' selected' : ''}>${l}</option>`;
+  const years = []; for (let y = currentYear; y >= 1966; y--) years.push(String(y));
+  setBar('explBar', `
+    <div class="ex-bar">
+      <select class="year-select" onchange="rkSet('from', this.value)" aria-label="From year">
+        ${years.map(y => opt(y, rkF.from, `From ${y}`)).join('')}
+      </select>
+      <select class="year-select" onchange="rkSet('to', this.value)" aria-label="To year">
+        ${years.map(y => opt(y, rkF.to, `To ${y}`)).join('')}
+      </select>
+      ${[1, 3, 5, 10].map(n => {
+        const on = rkF.from === String(currentYear - n + 1) && rkF.to === String(currentYear);
+        return `<button class="grp-btn${on ? ' active' : ''}" onclick="rkF.from='${currentYear - n + 1}';rkF.to='${currentYear}';rkSet('to', rkF.to)">${n === 1 ? 'This year' : `Last ${n} years`}</button>`;
+      }).join('')}
+    </div>`);
+}
+
+// Konsernnavn: det nyeste selskapsnavnet konsernet har i dataene som telles.
+function rkLabeler() {
+  const lab = {};
+  return {
+    see(name, when) {
+      if (!name) return;
+      const k = concernKey(name);
+      if (!lab[k] || when >= lab[k][0]) lab[k] = [when, name];
+    },
+    name: k => lab[k] ? lab[k][1] : tc(k),
+  };
+}
+
+function rkWells(a, b, L) {
+  const agg = new Map();
+  let total = 0;
+  explWells.forEach(w => {
+    if (w.purpose !== 'WILDCAT' && w.purpose !== 'APPRAISAL') return;
+    if (w.state === 'planned' || !w.entry) return;
+    const y = +w.entry.slice(0, 4);
+    if (y < a || y > b) return;
+    total++;
+    const opK = w.operator ? concernKey(w.operator) : '';
+    // Noen få brønner mangler eierandeler hos Sodir; der får operatøren hele brønnen.
+    const owners = w.partners.length ? w.partners : (w.operator ? [{name: w.operator, share: 100}] : []);
+    const sh = new Map();
+    owners.forEach(p => {
+      const k = concernKey(p.name);
+      sh.set(k, (sh.get(k) || 0) + (p.share || 0) / 100);
+      L.see(p.name, w.entry);
+    });
+    if (opK && !sh.has(opK)) { sh.set(opK, 0); L.see(w.operator, w.entry); }
+    sh.forEach((s, k) => {
+      let g = agg.get(k);
+      if (!g) agg.set(k, g = {k, n: 0, op: 0, net: 0, wc: 0, ap: 0, disc: 0});
+      g.n++; g.net += s;
+      if (k === opK) g.op++;
+      if (w.purpose === 'WILDCAT') g.wc++; else g.ap++;
+      if (w.found) g.disc++;
+    });
+  });
+  return {agg, total};
+}
+
+function rkLicences(a, b, L) {
+  const agg = new Map();
+  const roundFirst = Object.fromEntries(licRounds.map(r => [r.key, r.first]));
+  const lics = licAll.filter(l => {
+    if (l.granted == null) return false;
+    const y = licDayYear(l.granted);
+    if (y < a || y > b) return false;
+    // Tildelt mer enn ett år etter rundens første tildeling: utskilt fra en eldre lisens.
+    return roundFirst[l.rkey] == null || l.granted - roundFirst[l.rkey] <= 400;
+  });
+  let total = 0;
+  lics.forEach(l => {
+    const rows = licShares[l.id] || [];
+    if (!rows.length) return;
+    total++;
+    const first = Math.min(...rows.map(r => r.from));
+    const ops = (licOper[l.id] || []).slice().sort((p, q) => p.from - q.from);
+    const opK = ops.length ? concernKey(ops[0].co) : '';
+    const when = licDayIso(l.granted);
+    const sh = new Map();
+    rows.filter(r => r.from === first).forEach(r => {
+      const k = concernKey(r.co);
+      sh.set(k, (sh.get(k) || 0) + (r.share || 0) / 100);
+      L.see(r.co, when);
+    });
+    sh.forEach((s, k) => {
+      let g = agg.get(k);
+      if (!g) agg.set(k, g = {k, n: 0, op: 0, net: 0, km2: 0, sea: {}});
+      g.n++; g.net += s; g.km2 += (l.origKm2 || 0) * s;
+      if (k === opK) g.op++;
+      g.sea[l.area] = (g.sea[l.area] || 0) + 1;
+    });
+  });
+  return {agg, total};
+}
+
+// Én rangeringstabell. cols: [nøkkel, overskrift, format]; første kolonne etter
+// navnet er hovedtallet som stolpen viser (fordelt på operatør og partner).
+function rkTable(tab, list, cols, unit) {
+  const sk = rkSort[tab] === 'name' || cols.some(c => c[0] === rkSort[tab]) ? rkSort[tab] : 'n';
+  const val = (g, k) => g[k];
+  const sorted = [...list].sort((p, q) => sk === 'name' ? p.name.localeCompare(q.name, 'en')
+    : (val(q, sk) - val(p, sk)) || (q.n - p.n) || (q.op - p.op) || p.name.localeCompare(q.name, 'en'));
+  // Delt plass ved likt tall (1, 2, 2, 4).
+  let rank = 0, prev = null;
+  sorted.forEach((g, i) => {
+    const v = sk === 'name' ? i : val(g, sk);
+    if (sk === 'name' || v !== prev) rank = i + 1;
+    g.rank = rank; prev = v;
+  });
+  const max = Math.max(1, ...list.map(g => g.n));
+  const shown = rkShowAll[tab] ? sorted : sorted.slice(0, RK_TOP);
+  const th = (k, l, cls = '') => `<th class="${cls}${sk === k ? ' sorted' : ''}" onclick="rkSortBy('${tab}','${k}')">${l}${sk === k ? (k === 'name' ? ' ▲' : ' ▼') : ''}</th>`;
+  const rows = shown.map(g => {
+    const wOp = g.op / max * 100, wPart = (g.n - g.op) / max * 100;
+    return `<tr>
+      <td style="color:var(--muted)">${g.rank}</td>
+      <td class="ex-l">${companyLink(g.name)}</td>
+      <td class="ex-l" style="min-width:110px;width:30%"><div style="display:flex;height:12px;border-radius:3px;overflow:hidden;background:#f3f3f3"
+        title="${esc(g.name)}: ${g.n} ${unit}, ${g.op} as operator">
+        <div style="width:${wOp.toFixed(2)}%;background:${RK_OP}"></div><div style="width:${wPart.toFixed(2)}%;background:${RK_PART}"></div></div></td>
+      ${cols.map(([k, , f]) => `<td>${k === 'n' ? `<strong>${f(g[k])}</strong>` : f(g[k])}</td>`).join('')}</tr>`;
+  }).join('');
+  const more = sorted.length > RK_TOP
+    ? `<button class="grp-btn ex-more" onclick="rkMore('${tab}')">${rkShowAll[tab] ? `Show top ${RK_TOP}` : `Show all ${sorted.length} companies`}</button>` : '';
+  return `<div class="res-table-wrap ex-wrap"><table class="res-table ex-table"><thead><tr>
+      <th>#</th>${th('name', 'Company group', 'ex-l')}<th class="ex-l"></th>${cols.map(([k, l]) => th(k, l)).join('')}</tr></thead>
+      <tbody>${rows}</tbody></table></div>${more}`;
+}
+
+function rkRender() {
+  const box = document.getElementById('explBody');
+  drillTrendKill();
+  const [a, b] = rkSpan();
+  const span = a === b ? String(a) : `${a}–${b}`;
+  const partial = b >= currentYear;
+  const L = rkLabeler();
+  const W = rkWells(a, b, L), Lc = rkLicences(a, b, L);
+  const named = agg => [...agg.values()].map(g => ({...g, name: L.name(g.k)}));
+  const wl = named(W.agg), ll = named(Lc.agg);
+  const int = v => Math.round(v).toLocaleString('en-US');
+  const n1 = v => v >= 10 ? v.toFixed(1) : v.toFixed(2);
+  const km = v => Math.round(v).toLocaleString('en-US');
+  const top = list => [...list].sort((p, q) => q.n - p.n || q.op - p.op)[0];
+  const tile = (l, v, s) => `<div class="pf-fact"><span>${l}</span><strong>${v}</strong>${s ? `<small style="display:block;font-size:0.68rem;color:var(--muted)">${s}</small>` : ''}</div>`;
+  const tw = top(wl), tl = top(ll);
+  const legend = `<div class="ex-legend"><span class="ex-leg"><span class="ex-dot" style="background:${RK_OP}"></span>As operator</span>
+    <span class="ex-leg"><span class="ex-dot" style="background:${RK_PART}"></span>As partner</span></div>`;
+
+  box.innerHTML = `
+    <div class="pf-card"><h3>Company ranking · ${span}</h3>
+      <div class="ex-sum">The companies on the Norwegian shelf ranked on activity in ${span}. Companies are combined into company groups across name changes and mergers,
+        and each group is named after its most recent company in the period. Pick the years above.${partial ? ` <strong>${currentYear} is incomplete.</strong>` : ''}</div>
+      <div class="pf-facts">
+        ${tile('Exploration wells', int(W.total), `spudded ${span}`)}
+        ${tw ? tile('Most wells', esc(epShort(tw.name)), `${tw.n} wells · ${tw.op} as operator`) : ''}
+        ${tile('New licences', int(Lc.total), `awarded ${span}`)}
+        ${tl ? tile('Most licences', esc(epShort(tl.name)), `${tl.n} licences · ${tl.op} as operator`) : ''}
+      </div></div>
+    <div class="pf-card"><h3>1 · Exploration wells taken part in · ${span}</h3>
+      ${wl.length ? rkTable('wells', wl, [['n', 'Wells', int], ['op', 'Operated', int], ['net', 'Net wells', n1],
+        ['wc', 'Wildcats', int], ['ap', 'Appraisal', int], ['disc', 'Discoveries', int]], 'wells') + legend
+        : '<div class="ex-sum">No exploration wells spudded in the period.</div>'}
+      <div class="ex-note">Wildcat and appraisal wells by spud year, completed or still drilling; planned wells are left out. A company takes part when it is operator
+        or licensee in the well; sidetracks and re-entries count with their main well. Net wells = the sum of the company's licence shares at spud.
+        Discoveries = wells Sodir marks as the discovery well of a discovery. Click a column to rank by it. Source: Sodir wellbore data (NLOD 2.0).</div></div>
+    <div class="pf-card"><h3>2 · New licences awarded · ${span}</h3>
+      ${ll.length ? rkTable('lic', ll, [['n', 'Licences', int], ['op', 'Operator', int], ['net', 'Net licences', n1], ['km2', 'Net area, km²', km]], 'licences') + legend
+        : '<div class="ex-sum">No licences awarded in the period.</div>'}
+      <div class="ex-note">Production licences by award date, counted from the first owners of each licence: in APA and the numbered rounds, as partner or operator.
+        Additional areas awarded as their own licence count as new licences. Licences split off an older licence long after its round are not new awards and are left out.
+        Net licences = the sum of the company's shares at award; net area = the area as awarded times the share. Source: Sodir production licence data (NLOD 2.0).</div></div>`;
   dockBar('explBody');
 }
 
