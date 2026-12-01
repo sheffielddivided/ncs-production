@@ -285,6 +285,19 @@
     .pw-charts .chart-container{height:240px;}
     @media (min-width:900px){.pw-charts .om-csub{min-height:2.6em;}}
     .dual-charts{display:grid;grid-template-columns:1fr;gap:12px;}
+    /* Macro → LNG: sankey (egen SVG) og utfoldbare tabeller. */
+    .lng-sankey{position:relative;width:100%;margin-top:6px;}
+    .lng-sankey svg{display:block;width:100%;height:auto;overflow:visible;}
+    .lng-sankey .lnk{fill:none;stroke-opacity:.5;transition:stroke-opacity .12s;}
+    .lng-sankey .lnk.est{stroke-opacity:.22;}
+    .lng-sankey.hl .lnk{stroke-opacity:.06;}
+    .lng-sankey.hl .lnk.on{stroke-opacity:.8;}
+    .lng-sankey.hl .lnk.est.on{stroke-opacity:.35;}
+    .lng-sankey text{font-size:11px;fill:#1a2332;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;pointer-events:none;}
+    .lng-sankey text .v{fill:var(--muted);}
+    .lng-sankey .side{font-size:10px;fill:var(--muted);letter-spacing:.06em;text-transform:uppercase;}
+    .lng-det{margin-top:8px;font-size:0.74rem;}
+    .lng-det summary{cursor:pointer;color:var(--blue);font-weight:600;margin-bottom:6px;}
     @media (min-width:900px){.dual-charts{grid-template-columns:repeat(2,minmax(0,1fr));}}
     .dual-charts .om-chart{padding:10px 12px 8px;}
     .dual-charts .om-chart h4{font-size:0.82rem;}
@@ -2998,7 +3011,7 @@ const HOME_SECTIONS = [
     '<path d="M12 2v14"/><path d="M8 6l4-4 4 4"/><path d="M5 22h14M8 22l4-6 4 6"/>'],
   ['drilling', 'Drilling', 'Where the drilling rigs are, what they are doing and how they perform.',
     '<path d="M12 2l4 9H8z"/><path d="M10 11l-3 11M14 11l3 11M8.5 17h7"/>'],
-  ['prices', 'Macro', 'Brent and gas prices, the world oil balance, EU storage, US supply, exchange and interest rates.',
+  ['prices', 'Macro', 'Brent and gas prices, the world oil balance, world LNG trade, EU storage, US supply, exchange and interest rates.',
     '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>'],
   ['dcs', 'DCS', 'Production, fields, companies, reserves and drilling on the Danish Continental Shelf.',
     '<path d="M4 21V4"/><path d="M4 4h13l-3 4 3 4H4"/>'],
@@ -3284,6 +3297,8 @@ function stateToHash() {
     US_PARAMS.forEach(([k, p, d]) => { if (prF[k] != null && prF[k] !== d) q.set(p, prF[k]); });
     // Oil market, endringsmodus: tidligere STEO-utgave valgt i nedtrekksmenyen.
     if (prF.omm === 'rev' && prF.omv) q.set('ov', prF.omv);
+    // LNG: valgt måned, når den ikke er standardmåneden (siste ikke-foreløpige).
+    if (priceSubView === 'lng' && prF.lgm && priceData && priceData.lngTrade && prF.lgm !== lngDefaultMonth()) q.set('lm', prF.lgm);
     if (prF.real) q.set('pr', '1');
     if (prF.avg) q.set('pa', '1');
     if (prF.og === 'grid') q.set('po', 'grid');
@@ -3599,6 +3614,7 @@ function applyHash() {
     prF.lk = ['es', 'fr', 'it', 'nl'].includes(q.get('pl')) ? q.get('pl') : 'eu';
     US_PARAMS.forEach(([k, p, d, ok]) => { prF[k] = ok.includes(q.get(p)) ? q.get(p) : d; });
     prF.omv = /^\d{4}-\d{2}$/.test(q.get('ov') || '') ? q.get('ov') : '';
+    prF.lgm = /^\d{4}-\d{2}$/.test(q.get('lm') || '') ? q.get('lm') : '';
     prF.real = q.get('pr') === '1';
     prF.avg = q.get('pa') === '1';
     prF.og = q.get('po') === 'grid' ? 'grid' : 'scatter';
@@ -7754,6 +7770,7 @@ const PRICE_TABS = [
   {id: 'gas',     label: 'Gas'},
   {id: 'oilgas',  label: 'Oil vs gas'},
   {id: 'oilmarket', label: 'Oil market'},
+  {id: 'lng',     label: 'LNG'},
   {id: 'storage', label: 'EU gas'},
   {id: 'power',   label: 'NO power'},
   {id: 'us',      label: 'US supply'},
@@ -7943,11 +7960,13 @@ function drawPrices() {
   if (qualChart) { qualChart.destroy(); qualChart = null; }
   if (avgChart) { avgChart.destroy(); avgChart = null; }
   if (usCharts.length) { usCharts.forEach(c => c.destroy()); usCharts = []; }
+  if (lngCharts.length) { lngCharts.forEach(c => c.destroy()); lngCharts = []; }
   if (powerPriceChart) { powerPriceChart.destroy(); powerPriceChart = null; }
   if (powerFlowChart) { powerFlowChart.destroy(); powerFlowChart = null; }
   if (priceSubView === 'gas') drawPriceGas();
   else if (priceSubView === 'oilgas') drawPriceOilGas();
   else if (priceSubView === 'oilmarket') drawPriceOilMarket();
+  else if (priceSubView === 'lng') drawPriceLng();
   else if (priceSubView === 'storage') drawPriceStorage();
   else if (priceSubView === 'power') drawPricePower();
   else if (priceSubView === 'us') drawPriceUs();
@@ -9499,7 +9518,9 @@ const US_PARAMS = [['uc', 'uc', 'WCRSTUS1', US_CRUDE.map(x => x[0])], ['ucy', 'u
                    ['omf', 'of', 'quarterly', ['quarterly', 'monthly', 'annual']], ['omr', 'or', '3', ['3', '5', '10', 'all']],
                    ['omm', 'om', 'level', ['level', 'yoy', 'rev']],
                    // EU gas-fanen: gass inn i EU etter opprinnelse — oppløsning, periode og enhet.
-                   ['qa', 'qa', 'w', ['d', 'w', 'm']], ['qr', 'qr', 'all', ['1', '2', 'all']], ['qu', 'qu', 'gwh', ['gwh', 'mcm']]];
+                   ['qa', 'qa', 'w', ['d', 'w', 'm']], ['qr', 'qr', 'all', ['1', '2', 'all']], ['qu', 'qu', 'gwh', ['gwh', 'mcm']],
+                   // LNG-fanen: periode i måneder og enhet. Måneden står for seg (lm).
+                   ['lgs', 'ls', '1', ['1', '3', '12']], ['lgu', 'lu', 'mt', ['mt', 'bcm']]];
 let usCharts = [];
 
 function usWeekly(rows, yearsBack) {
@@ -10171,6 +10192,369 @@ function drawPriceOilMarket() {
     `<strong>Charts:</strong> growth is the change from the same period a year earlier; call on OPEC is global consumption minus non-OPEC production (crude and other liquids), a 12-month moving average of the monthly figures read at the last month of each period. The charts follow the table's frequency and period; lighter bars and the dashed line are forecast &nbsp;|&nbsp; ` +
     (rev ? `<strong>Δ vs. earlier STEO:</strong> each cell is the current release minus the selected earlier release for the same period, so it shows how EIA has revised its history and forecast. Earlier releases come from EIA's STEO archive (the full STEO workbook per release, Tables 3a and 3c), collected by the eia solution; they cover the release year minus four onwards, so older columns are left out. Quarterly and annual values in the archive are derived from the monthly figures as in the EIA API (day-weighted averages; inventories at the end of the period). Yellow cells were forecast in the earlier release and are history now. The charts show the earlier release in grey &nbsp;|&nbsp; ` : '') +
     `Click a row with ▸ to show its breakdown.`);
+}
+
+// ── MACRO: LNG ──
+// Verdens LNG-handel per måned, fra produsentland til kjøperland, som
+// lng.html i eia-repoet (data/lng_trade.json og data/lng_revisions.json fra
+// fetch_eugas.py). Strømmene er bygget i eia-repoet fra importlandenes
+// tolltall (UN Comtrade, Eurostat Comext), med hull fylt fra eksportlandenes
+// tall, årstall / 12 og JODI-Gas-totaler; flagget per strøm sier hvilken kilde
+// (0 = importland, 1 = speilet fra eksportland, 2 = årstall / 12, 3 = modellert
+// fra JODI). Fire kort:
+//  · Sankey (egen SVG, ingen d3): produsent -> kjøper for valgt måned eller de
+//    siste 3 / 12 månedene. EU-landene slås sammen til én kjøper, land under
+//    1 Mt i perioden til «Others» på hver side. Rapportert del i full farge,
+//    anslått / modellert del blek.
+//  · Eksport per måned etter produsent og import etter kjøper (stablede søyler).
+//    Foreløpige måneder (store kjøpere uten data) er bleke. Klikk velger måneden.
+//  · Kontroll mot Energy Institutes LNG-matrise for siste hele år.
+//  · Revisjonslogg: hvordan anslaget for de siste månedene har endret seg.
+// Valg i prF: lgm måned (adressen lm), lgs periode i måneder, lgu enhet (Mt / bcm).
+const LNG_BCM_PER_MT = 1.36;
+const LNG_EU27 = new Set(['AUT', 'BEL', 'BGR', 'HRV', 'CYP', 'CZE', 'DNK', 'EST', 'FIN', 'FRA', 'DEU', 'GRC', 'HUN', 'IRL',
+  'ITA', 'LVA', 'LTU', 'LUX', 'MLT', 'NLD', 'POL', 'PRT', 'ROU', 'SVK', 'SVN', 'ESP', 'SWE']);
+const LNG_NAMES = {
+  QAT: 'Qatar', AUS: 'Australia', USA: 'United States', RUS: 'Russia', MYS: 'Malaysia', NGA: 'Nigeria', IDN: 'Indonesia',
+  DZA: 'Algeria', OMN: 'Oman', PNG: 'Papua New Guinea', TTO: 'Trinidad and Tobago', BRN: 'Brunei', ARE: 'UAE',
+  NOR: 'Norway', EGY: 'Egypt', AGO: 'Angola', PER: 'Peru', CMR: 'Cameroon', GNQ: 'Equatorial Guinea', MOZ: 'Mozambique', CAN: 'Canada',
+  MEX: 'Mexico', SEN: 'Senegal', MRT: 'Mauritania', COG: 'Congo', ARG: 'Argentina', GAB: 'Gabon', LBY: 'Libya', YEM: 'Yemen',
+  REX: 'Re-exports', UNK: 'Unknown origin', EU: 'EU',
+  JPN: 'Japan', CHN: 'China', KOR: 'South Korea', TWN: 'Taiwan', IND: 'India', THA: 'Thailand', PAK: 'Pakistan', BGD: 'Bangladesh',
+  SGP: 'Singapore', PHL: 'Philippines', VNM: 'Vietnam', HKG: 'Hong Kong', KWT: 'Kuwait', JOR: 'Jordan', ISR: 'Israel', BHR: 'Bahrain',
+  FRA: 'France', ESP: 'Spain', GBR: 'United Kingdom', ITA: 'Italy', NLD: 'Netherlands', BEL: 'Belgium', DEU: 'Germany', POL: 'Poland',
+  PRT: 'Portugal', GRC: 'Greece', TUR: 'Türkiye', LTU: 'Lithuania', FIN: 'Finland', HRV: 'Croatia', SWE: 'Sweden', EST: 'Estonia',
+  LVA: 'Latvia', MLT: 'Malta', CYP: 'Cyprus', IRL: 'Ireland', DNK: 'Denmark', GIB: 'Gibraltar', ALB: 'Albania', BGR: 'Bulgaria', ROU: 'Romania',
+  BRA: 'Brazil', CHL: 'Chile', COL: 'Colombia', DOM: 'Dominican Republic', JAM: 'Jamaica', PAN: 'Panama', PRI: 'Puerto Rico',
+  SLV: 'El Salvador', NIC: 'Nicaragua', BHS: 'Bahamas', URY: 'Uruguay', ZAF: 'South Africa', GHA: 'Ghana', MAR: 'Morocco', CIV: "Côte d'Ivoire",
+  SAU: 'Saudi Arabia', IRQ: 'Iraq', LKA: 'Sri Lanka', NZL: 'New Zealand', KAZ: 'Kazakhstan', UKR: 'Ukraine', AZE: 'Azerbaijan',
+};
+// Faste farger per produsent (identitet, ikke rangering); resten grå.
+const LNG_EXP_C = {USA: '#2a6fa8', QAT: '#7d2248', AUS: '#3fa7a0', RUS: '#e3a73a', MYS: '#ce0f69', NGA: '#00b373', IDN: '#8e6bbf'};
+const LNG_IMP_C = ['#2a6fa8', '#7d2248', '#3fa7a0', '#e3a73a', '#ce0f69', '#00b373', '#8e6bbf'];
+const LNG_GREY = '#9aa5b1', LNG_GREY_D = '#6b7785', LNG_OTHER = '__OTHER';
+const LNG_MIN_KT = 1000;   // noder under 1 Mt i perioden slås sammen til «Others»
+const LNG_FLAG = ['reported by the importer', 'mirrored from the exporter', 'annual figure / 12', 'modelled from JODI totals'];
+let lngCharts = [], lngLoading = null;
+
+const lngBuyer = k => LNG_EU27.has(k) ? 'EU' : k;
+const lngName = k => k === LNG_OTHER ? 'Others' : LNG_NAMES[k] || ((priceData.lngTrade || {}).names_en || {})[k] || k;
+const lngExpColor = k => LNG_EXP_C[k] || (k === 'REX' || k === 'UNK' ? LNG_GREY_D : LNG_GREY);
+const lngConv = kt => prF.lgu === 'bcm' ? kt / 1000 * LNG_BCM_PER_MT : kt / 1000;
+const lngUnit = () => prF.lgu === 'bcm' ? 'bcm' : 'Mt';
+const lngDec = v => v >= 10 ? 1 : v >= 1 ? 2 : 3;
+const lngFmt = (v, d) => v.toLocaleString('en', {minimumFractionDigits: d, maximumFractionDigits: d});
+const lngVal = kt => { const v = lngConv(kt); return `${lngFmt(v, lngDec(v))} ${lngUnit()}`; };
+const lngYm = m => `${MONTH_ABBR[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
+const lngSum = a => a.reduce((t, x) => t + x, 0);
+const lngPrelim = m => !!((priceData.lngTrade.meta || {})[m] || {}).prelim;
+const lngMonthTotal = m => lngSum((priceData.lngTrade.flows[m] || []).map(f => f[2]));
+
+function lngDefaultMonth() {
+  const ms = priceData.lngTrade.months;
+  for (let i = ms.length - 1; i >= 0; i--) if (!lngPrelim(ms[i])) return ms[i];
+  return ms[ms.length - 1];
+}
+function lngStep(d) {
+  const ms = priceData.lngTrade.months, i = ms.indexOf(prF.lgm) + d;
+  if (i >= 0 && i < ms.length) priceSet('lgm', ms[i]);
+}
+
+// Strømmene i perioden (valgt måned og de span-1 foregående), summert per par.
+function lngPeriod() {
+  const T = priceData.lngTrade, i = T.months.indexOf(prF.lgm);
+  const ms = T.months.slice(Math.max(0, i - +prF.lgs + 1), i + 1);
+  const agg = new Map();
+  ms.forEach(m => (T.flows[m] || []).forEach(([e, im, kt, f]) => {
+    const k = e + '|' + im, o = agg.get(k) || {e, i: im, kt: 0, est: 0};
+    o.kt += kt; if (f) o.est += kt; agg.set(k, o);
+  }));
+  return {ms, flows: [...agg.values()]};
+}
+
+function drawPriceLng() {
+  lngCharts.forEach(c => c.destroy()); lngCharts = [];
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+  US_PARAMS.forEach(([k, , d]) => { if (prF[k] == null) prF[k] = d; });
+  if (priceData.lngTrade === undefined) {
+    document.getElementById('chartArea').innerHTML = '<div class="status"><div class="spinner"></div><div>Loading…</div></div>';
+    lngLoading = lngLoading || Promise.all([fetchBundle('lng_trade'), fetchBundle('lng_revisions')])
+      .then(([t, r]) => { priceData.lngTrade = t && t.months && t.months.length ? t : false; priceData.lngRev = r || false; });
+    lngLoading.then(() => { if (topMode === 'prices' && priceSubView === 'lng') drawChart(); });
+    return;
+  }
+  const T = priceData.lngTrade;
+  if (!T) { setChartTitle('', ''); setChartEmpty('Could not load the LNG trade data.'); setInfo(''); return; }
+  if (!T.months.includes(prF.lgm)) prF.lgm = lngDefaultMonth();
+  const ms = T.months, mi = ms.indexOf(prF.lgm);
+  const {ms: pms, flows} = lngPeriod();
+  const per = pms.length > 1 ? `${lngYm(pms[0])}–${lngYm(pms[pms.length - 1])}` : lngYm(pms[0]);
+  const total = lngSum(flows.map(f => f.kt)), estKt = lngSum(flows.map(f => f.est));
+
+  // Nøkkeltall
+  const totals = side => { const t = new Map(); flows.forEach(f => { const k = side === 'i' ? lngBuyer(f.i) : f.e; t.set(k, (t.get(k) || 0) + f.kt); }); return t; };
+  const ET = totals('e'), IT = totals('i');
+  const top = (M, ex) => [...M.entries()].filter(([k]) => !ex.includes(k)).sort((a, b) => b[1] - a[1])[0] || ['', 0];
+  const [ek, ev] = top(ET, ['REX', 'UNK']), [ik, iv] = top(IT, []);
+  const prevMs = pms.map(m => `${+m.slice(0, 4) - 1}${m.slice(4)}`);
+  const complete = list => list.every(m => T.flows[m] && !lngPrelim(m));
+  const prelim = !complete(pms);
+  const prevTot = !prelim && complete(prevMs) ? lngSum(prevMs.map(lngMonthTotal)) : null;
+  const yoy = prevTot ? (total / prevTot - 1) * 100 : null;
+  const tile = (l, v, s) => `<div class="pf-fact"><span>${l}</span><strong>${v}</strong><small style="display:block;font-size:0.68rem;color:var(--muted)">${s}</small></div>`;
+  const facts = [
+    tile('LNG trade', lngVal(total), prelim ? 'preliminary, not comparable' : yoy == null ? per : `${yoy >= 0 ? '+' : '−'}${Math.abs(yoy).toFixed(1)} % y/y`),
+    tile('Largest producer', esc(lngName(ek)), total ? `${Math.round(ev / total * 100)} % of the volume` : ''),
+    tile('Largest buyer', esc(lngName(ik)), total ? `${Math.round(iv / total * 100)} % of the volume` : ''),
+    tile('Estimated / modelled', total ? `${Math.round(estKt / total * 100)} %` : '—', 'not reported by the importer'),
+  ].join('');
+
+  // Advarsel: store kjøpere uten data i perioden.
+  const miss = [...new Set(pms.flatMap(m => ((T.meta || {})[m] || {}).missing || []))].map(lngName);
+  const share = Math.max(...pms.map(m => ((T.meta || {})[m] || {}).missingShare || 0));
+  const warn = pms.some(lngPrelim)
+    ? `${per} is preliminary: large buyers have no data yet (normally about ${Math.round(share * 100)} % of the volume): ${miss.join(', ')}.`
+    : miss.length ? `No data yet for ${miss.join(', ')}; flows there come only from exporters that report.` : '';
+
+  const pill = (k, v, l, title) => `<button class="pill-btn${prF[k] === v ? ' active' : ''}" onclick="priceSet('${k}','${v}')"${title ? ` title="${title}"` : ''}>${l}</button>`;
+  const bar = `<div class="np-bar">
+    <span class="ctrl-label">Month</span>
+    <span style="display:inline-flex;align-items:center;gap:4px;flex:0 0 auto">
+    <button class="pill-btn" style="flex:0 0 auto;border:1px solid var(--border);border-radius:6px" onclick="lngStep(-1)" ${mi <= 0 ? 'disabled' : ''} aria-label="Previous month">‹</button>
+    <select class="year-select" style="flex:0 0 auto" onchange="priceSet('lgm', this.value)" aria-label="Month">
+      ${ms.slice().reverse().map(m => `<option value="${m}"${m === prF.lgm ? ' selected' : ''}>${lngYm(m)}${lngPrelim(m) ? ' (prelim.)' : ''}</option>`).join('')}</select>
+    <button class="pill-btn" style="flex:0 0 auto;border:1px solid var(--border);border-radius:6px" onclick="lngStep(1)" ${mi >= ms.length - 1 ? 'disabled' : ''} aria-label="Next month">›</button></span>
+    <div class="pill-group">${pill('lgs', '1', '1 month')}${pill('lgs', '3', '3 months', 'The selected month and the two before')}${pill('lgs', '12', '12 months', 'The selected month and the eleven before')}</div>
+    <div class="pill-group">${pill('lgu', 'mt', 'Mt', 'Million tonnes of LNG')}${pill('lgu', 'bcm', 'bcm', 'Billion cubic metres of natural gas (1 Mt LNG ≈ 1.36 bcm)')}</div></div>`;
+
+  const flowRows = flows.slice().sort((a, b) => b.kt - a.kt);
+  const flowTable = `<div class="res-table-wrap ex-wrap" style="max-height:420px;overflow:auto"><table class="res-table ex-table"><thead><tr>
+    <th class="ex-l">Producer</th><th class="ex-l">Buyer</th><th>${lngUnit()}</th><th>Share</th><th class="ex-l">Source</th></tr></thead><tbody>
+    ${flowRows.map(f => `<tr><td class="ex-l">${esc(lngName(f.e))}</td><td class="ex-l">${esc(lngName(f.i))}</td><td>${lngFmt(lngConv(f.kt), 3)}</td>
+      <td>${total ? (f.kt / total * 100).toFixed(1) : '—'} %</td><td class="ex-l">${f.est / f.kt > 0.5 ? 'mirrored / estimated / modelled' : 'importer'}</td></tr>`).join('')}</tbody></table></div>`;
+
+  document.getElementById('chartArea').innerHTML = `${bar}
+    <div class="pf-facts" style="margin-bottom:12px">${facts}</div>
+    <div class="om-chart"><h4>From producer to buyer · ${per}</h4>
+      <div class="om-csub">The width of each flow is the volume in ${lngUnit()}. Point at a flow or a country for details. EU countries are combined into one buyer,
+        and countries below ${lngFmt(lngConv(LNG_MIN_KT), prF.lgu === 'bcm' ? 2 : 0)} ${lngUnit()} in the period are combined into «Others» on both sides.</div>
+      ${warn ? `<div class="om-csub" style="color:#b07d00">${esc(warn)}</div>` : ''}
+      <div class="lng-sankey" id="lngSankey"></div>
+      <div class="legend-row"><div class="legend-item"><div class="legend-dot" style="background:rgba(42,111,168,0.6);border-radius:2px;width:16px"></div>Reported by the buying country</div>
+        <div class="legend-item"><div class="legend-dot" style="background:rgba(42,111,168,0.25);border-radius:2px;width:16px"></div>Pale: mirrored from the exporter, estimated from annual figures or modelled from JODI totals</div></div>
+      <details class="lng-det"><summary>Show table (${flowRows.length} flows)</summary>${flowTable}</details></div>
+    <div class="dual-charts" style="margin-top:12px">
+      <div class="om-chart" data-ppt-spec="lngExp"><h4>Exports per month by producer</h4>
+        <div class="om-csub">${lngUnit()} · all recorded flows. Pale bars are preliminary: large buyers have no data yet, so a fall there is mostly missing data, not lower trade. Click a bar to show that month above.</div>
+        <div class="chart-container" style="height:300px"><canvas id="lngExp"></canvas></div><div class="legend-row" id="lngExpLeg"></div></div>
+      <div class="om-chart" data-ppt-spec="lngImp"><h4>Imports per month by buyer</h4>
+        <div class="om-csub">${lngUnit()} · the same flows by receiving country (the seven largest since ${ms[0].slice(0, 4)}).</div>
+        <div class="chart-container" style="height:300px"><canvas id="lngImp"></canvas></div><div class="legend-row" id="lngImpLeg"></div></div></div>
+    <div class="dual-charts" style="margin-top:12px">
+      <div class="om-chart" id="lngBenchCard"></div>
+      <div class="om-chart" id="lngRevCard"></div></div>`;
+
+  lngSankey(flows);
+  lngStacked(0, 'lngExp', 'lngExpLeg', LNG_EXP_C);
+  lngStacked(1, 'lngImp', 'lngImpLeg', null);
+  lngBench();
+  lngRevisions();
+
+  // Excel: strømmene i perioden.
+  lastLabels = flowRows.map(f => `${lngName(f.e)} → ${lngName(f.i)}`); lastXTitle = 'Producer → buyer';
+  lastDatasets = [{label: `${per}, ${lngUnit()}`, data: flowRows.map(f => +lngConv(f.kt).toFixed(4))},
+    {label: 'Share, %', data: flowRows.map(f => total ? +(f.kt / total * 100).toFixed(2) : '')},
+    {label: 'Mirrored / estimated / modelled, %', data: flowRows.map(f => +(f.est / f.kt * 100).toFixed(1))}];
+
+  const src = T.sourcesLatest || {};
+  const srcTxt = Object.entries(src).filter(([, v]) => v).map(([k, v]) => `${k} to ${lngYm(String(v).replace(/^(\d{4})-?(\d{2})$/, '$1-$2'))}`).join(', ');
+  setChartTitle('World LNG trade', `Monthly LNG flows from producing to buying countries · ${lngYm(ms[0])}–${lngYm(ms[ms.length - 1])} · the last 2–3 months are preliminary`);
+  setInfo(`<strong>Sources:</strong> UN Comtrade, HS 271111 (natural gas, liquefied), monthly net weight by partner; Eurostat Comext, EU members' LNG imports by origin (used instead of Comtrade for EU members where available, about a month earlier); JODI-Gas (IEA, OPEC and others), monthly total LNG imports and exports per country; Energy Institute Statistical Review (annual). Built weekly by the eia solution${T.updatedAt ? `, updated ${fmtShort(T.updatedAt.slice(0, 10))}` : ''}${srcTxt ? `; the sources have figures ${srcTxt}` : ''} &nbsp;|&nbsp; ` +
+    `<strong>Method:</strong> the importers' own figures are the base, since most large exporters (Qatar, Russia, Algeria and others) do not report monthly and Australia and Oman keep destinations confidential. ` +
+    `Gaps are filled in steps (pale): for buyers without a report for the month, what reporting exporters (the US, Malaysia, Indonesia, Peru and others) say they shipped there, scaled to the exporter's JODI total; for buyers that only report annually (China from 2025), the annual figure per origin / 12, only for years where it exists. ` +
+    `Where a buyer's JODI total is larger than the customs figures, the difference is spread over producers by its supplier mix over the last 12 months, with no producer given more than its own JODI exports; what cannot be placed is «Unknown origin». ` +
+    `Only countries with liquefaction plants count as producers; other origins are re-exports from import terminals and are left out, since the cargo is already counted at the first buyer. Landlocked importers and known pipeline gas booked as LNG are removed. ` +
+    `Buyers that report neither to Comtrade monthly nor to JODI (Pakistan, Bangladesh, Vietnam, and India after March 2026) are covered only by reporting exporters &nbsp;|&nbsp; ` +
+    `<strong>Conversion:</strong> 1 Mt LNG ≈ 1.36 bcm of natural gas (Energy Institute)`);
+}
+
+// Sankey med to kolonner, uten d3: nodene stables etter volum (Re-exports,
+// Unknown origin og Others nederst), og hver strøm tegnes som to bånd
+// (rapportert og anslått) i rekkefølgen til nodene på motsatt side.
+function lngSankey(flows) {
+  const wrap = document.getElementById('lngSankey');
+  const W = Math.max(340, wrap.clientWidth || 900), narrow = W < 600;
+  const E = new Map(), I = new Map();
+  flows.forEach(f => { E.set(f.e, (E.get(f.e) || 0) + f.kt); const b = lngBuyer(f.i); I.set(b, (I.get(b) || 0) + f.kt); });
+  const keepE = new Set([...E].filter(([, v]) => v >= LNG_MIN_KT).map(([k]) => k));
+  const keepI = new Set([...I].filter(([, v]) => v >= LNG_MIN_KT).map(([k]) => k));
+  const agg = new Map();
+  flows.forEach(f => {
+    const b = lngBuyer(f.i), e = keepE.has(f.e) ? f.e : LNG_OTHER, i = keepI.has(b) ? b : LNG_OTHER;
+    const k = e + '|' + i, o = agg.get(k) || {e, i, kt: 0, est: 0};
+    o.kt += f.kt; o.est += f.est; agg.set(k, o);
+  });
+  const links = [...agg.values()].filter(l => l.kt > 0);
+  if (!links.length) { wrap.innerHTML = '<div class="om-csub">No flows in the period.</div>'; return; }
+  const rank = k => k === LNG_OTHER ? 2 : k === 'REX' || k === 'UNK' ? 1 : 0;
+  const nodes = side => {
+    const t = new Map(); links.forEach(l => t.set(l[side], (t.get(l[side]) || 0) + l.kt));
+    return [...t].map(([k, v]) => ({k, v})).sort((a, b) => rank(a.k) - rank(b.k) || b.v - a.v);
+  };
+  const L = nodes('e'), R = nodes('i'), total = lngSum(links.map(l => l.kt));
+  const pad = narrow ? 6 : 8, top = 22, H = Math.max(360, Math.max(L.length, R.length) * (narrow ? 26 : 30) + 40);
+  const k = (H - top - 4 - pad * (Math.max(L.length, R.length) - 1)) / total;
+  const place = list => { let y = top; list.forEach(n => { n.y0 = y; n.h = Math.max(1, n.v * k); y += n.v * k + pad; n.cur = n.y0; }); };
+  place(L); place(R);
+  // Midtstill den korteste kolonnen.
+  const span = list => list[list.length - 1].y0 + list[list.length - 1].h - top;
+  const hMax = Math.max(span(L), span(R));
+  [L, R].forEach(list => { const off = (hMax - span(list)) / 2; list.forEach(n => { n.y0 += off; n.cur = n.y0; }); });
+  const labW = narrow ? 96 : 170, nw = 10, x0 = labW, x1 = W - labW;
+  const LI = new Map(L.map((n, j) => [n.k, j])), RI = new Map(R.map((n, j) => [n.k, j]));
+  const LN = new Map(L.map(n => [n.k, n])), RN = new Map(R.map(n => [n.k, n]));
+  // Bånd: rapportert og anslått del av hver strøm.
+  const bands = links.flatMap(l => [l.kt - l.est > 0.5 && {l, v: l.kt - l.est, est: false}, l.est > 0.5 && {l, v: l.est, est: true}].filter(Boolean));
+  bands.slice().sort((a, b) => LI.get(a.l.e) - LI.get(b.l.e) || RI.get(a.l.i) - RI.get(b.l.i) || a.est - b.est)
+    .forEach(b => { const n = LN.get(b.l.e); b.sy = n.cur + b.v * k / 2; n.cur += b.v * k; });
+  bands.slice().sort((a, b) => RI.get(a.l.i) - RI.get(b.l.i) || LI.get(a.l.e) - LI.get(b.l.e) || a.est - b.est)
+    .forEach(b => { const n = RN.get(b.l.i); b.ty = n.cur + b.v * k / 2; n.cur += b.v * k; });
+  const xa = x0 + nw, xb = x1, xm = (xa + xb) / 2;
+  const id = s => s.replace(/[^A-Za-z0-9_]/g, '_');
+  const pct = v => total ? ` (${Math.round(v / total * 100)} %)` : '';
+  const paths = bands.map(b => {
+    const l = b.l, sh = l.est / l.kt;
+    const tip = `${lngName(l.e)} → ${lngName(l.i)}: ${lngVal(l.kt)}${sh > 0.01 ? ` · ${Math.round(sh * 100)} % mirrored, estimated or modelled` : ''}`;
+    return `<path class="lnk${b.est ? ' est' : ''} e-${id(l.e)} i-${id(l.i)}" d="M${xa},${b.sy.toFixed(1)}C${xm},${b.sy.toFixed(1)} ${xm},${b.ty.toFixed(1)} ${xb},${b.ty.toFixed(1)}"
+      stroke="${lngExpColor(l.e)}" stroke-width="${Math.max(1, b.v * k).toFixed(2)}"
+      onmouseenter="lngHl('.e-${id(l.e)}.i-${id(l.i)}')" onmouseleave="lngHl('')"><title>${esc(tip)}</title></path>`;
+  }).join('');
+  const peers = (side, key) => {
+    const m = new Map(); links.filter(l => l[side] === key).forEach(l => { const p = side === 'e' ? l.i : l.e; m.set(p, (m.get(p) || 0) + l.kt); });
+    return [...m].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([p]) => lngName(p)).join(', ');
+  };
+  const node = (n, side) => {
+    const x = side === 'e' ? x0 : x1, cls = `.${side}-${id(n.k)}`;
+    let label = lngName(n.k); if (narrow && label.length > 13) label = label.slice(0, 12) + '…';
+    const v = lngConv(n.v);
+    const tip = `${lngName(n.k)}: ${lngVal(n.v)}${pct(n.v)} · ${side === 'e' ? 'to' : 'from'} ${peers(side, n.k)}`;
+    return `<g onmouseenter="lngHl('${cls}')" onmouseleave="lngHl('')" style="cursor:pointer"><title>${esc(tip)}</title>
+      <rect x="${x}" y="${n.y0.toFixed(1)}" width="${nw}" height="${n.h.toFixed(1)}" rx="2" fill="${side === 'e' ? lngExpColor(n.k) : '#c9d1da'}"/>
+      <text x="${side === 'e' ? x - 6 : x + nw + 6}" y="${(n.y0 + n.h / 2).toFixed(1)}" dy="0.35em" text-anchor="${side === 'e' ? 'end' : 'start'}">${esc(label)} <tspan class="v">${lngFmt(v, lngDec(v))}</tspan></text></g>`;
+  };
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Sankey diagram of LNG trade from producing to buying countries">
+    <text class="side" x="${x0}" y="10">Producer</text><text class="side" x="${x1 + nw}" y="10" text-anchor="end">Buyer</text>
+    <g>${paths}</g>${L.map(n => node(n, 'e')).join('')}${R.map(n => node(n, 'i')).join('')}</svg>`;
+}
+// Sankeyen tegnes for bredden den har (etikettbredde og tekst følger), så den
+// tegnes på nytt når vinduet endrer størrelse.
+let lngResizeT = null;
+window.addEventListener('resize', () => {
+  clearTimeout(lngResizeT);
+  lngResizeT = setTimeout(() => {
+    if (topMode === 'prices' && priceSubView === 'lng' && priceData && priceData.lngTrade && document.getElementById('lngSankey')) lngSankey(lngPeriod().flows);
+  }, 150);
+});
+function lngHl(sel) {
+  const wrap = document.getElementById('lngSankey');
+  if (!wrap) return;
+  wrap.querySelectorAll('.lnk.on').forEach(p => p.classList.remove('on'));
+  wrap.classList.toggle('hl', !!sel);
+  if (sel) wrap.querySelectorAll('.lnk' + sel).forEach(p => p.classList.add('on'));
+}
+
+// Stablede søyler per måned etter produsent (side 0) eller kjøper (side 1).
+function lngStacked(side, canvas, legendId, fixed) {
+  const T = priceData.lngTrade, ms = T.months;
+  const tot = new Map();
+  ms.forEach(m => T.flows[m].forEach(f => tot.set(f[side], (tot.get(f[side]) || 0) + f[2])));
+  const keys = fixed ? Object.keys(fixed)
+    : [...tot].filter(([k]) => k !== 'REX' && k !== 'UNK').sort((a, b) => b[1] - a[1]).slice(0, 7).map(x => x[0]);
+  const ks = new Set(keys);
+  const series = keys.map((k, j) => ({key: k, label: lngName(k), color: fixed ? fixed[k] : LNG_IMP_C[j]}))
+    .concat([{key: LNG_OTHER, label: 'Others', color: LNG_GREY}]);
+  const pre = ms.map(lngPrelim), sel = ms.indexOf(prF.lgm);
+  const hexA = (c, a) => c + Math.round(a * 255).toString(16).padStart(2, '0');
+  const ds = series.map(s => ({label: s.label, borderWidth: 0,
+    data: ms.map(m => +lngConv(lngSum(T.flows[m].filter(f => s.key === LNG_OTHER ? !ks.has(f[side]) : f[side] === s.key).map(f => f[2]))).toFixed(3)),
+    backgroundColor: ms.map((m, j) => hexA(s.color, pre[j] ? 0.35 : j === sel ? 1 : 0.82))}));
+  const labels = ms.map(m => `${MONTH_ABBR[+m.slice(5) - 1]} ${m.slice(2, 4)}`);
+  const ch = new Chart(document.getElementById(canvas).getContext('2d'), {type: 'bar', data: {labels, datasets: ds},
+    options: {responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+      onClick: (e, els) => { if (els.length) { priceSet('lgm', ms[els[0].index]); document.getElementById('chartArea').scrollIntoView({behavior: 'smooth', block: 'start'}); } },
+      plugins: {legend: {display: false}, tooltip: {filter: it => it.parsed.y > 0, itemSort: (a, b) => b.parsed.y - a.parsed.y, callbacks: {
+        title: it => lngYm(ms[it[0].dataIndex]) + (pre[it[0].dataIndex] ? ' (preliminary)' : ''),
+        label: c => ` ${c.dataset.label}: ${lngFmt(c.parsed.y, 2)} ${lngUnit()}`,
+        footer: it => { const m = ms[it[0].dataIndex], mod = ((T.meta || {})[m] || {}).modelledKt || 0;
+          return `Total: ${lngFmt(lngConv(lngMonthTotal(m)), 2)} ${lngUnit()}` + (mod ? `\nof which modelled from JODI: ${lngFmt(lngConv(mod), 2)} ${lngUnit()}` : ''); }}}},
+      scales: {x: {stacked: true, ticks: {maxRotation: 0, autoSkipPadding: 10, font: {size: 9}}, grid: {display: false}},
+               y: {stacked: true, beginAtZero: true, title: {display: true, text: lngUnit(), color: '#4a5568', font: {size: 10}}, ticks: {font: {size: 9}}, grid: {color: 'rgba(0,0,0,0.05)'}}}}});
+  lngCharts.push(ch);
+  pptCardSpecs[canvas] = {...pptSpecFromChart(ch), subtitle: `${side ? 'LNG imports by buyer' : 'LNG exports by producer'}, ${lngUnit()} per month`};
+  document.getElementById(legendId).innerHTML = series.map(s => `<div class="legend-item"><div class="legend-dot" style="background:${s.color}"></div>${esc(s.label)}</div>`).join('');
+}
+
+// Kontroll mot Energy Institutes LNG-matrise (bcm) for siste hele år.
+function lngBench() {
+  const box = document.getElementById('lngBenchCard'), B = priceData.lngTrade.benchmark;
+  if (!B) { box.innerHTML = '<h4>Check against the Energy Institute</h4><div class="om-csub">No benchmark year available.</div>'; return; }
+  const toU = bcm => prF.lgu === 'bcm' ? bcm : bcm / LNG_BCM_PER_MT;
+  const dev = (a, b) => b ? `${a / b - 1 >= 0 ? '+' : '−'}${Math.abs((a / b - 1) * 100).toFixed(0)} %` : '–';
+  const seeded = (B.eiSeeded || []).map(lngName);
+  const rows = B.exporters.slice(0, 12);
+  const tbl = (head, data, left) => `<div class="res-table-wrap ex-wrap" style="max-height:320px;overflow:auto"><table class="res-table ex-table"><thead><tr>
+    ${head.map((h, j) => `<th${j < left ? ' class="ex-l"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>
+    ${data.map(r => `<tr>${r.map((v, j) => `<td${j < left ? ' class="ex-l"' : ''}>${esc(String(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  box.innerHTML = `<h4>Check against the Energy Institute · ${B.year}</h4>
+    <div class="om-csub">This page's annual figures against the Energy Institute's Statistical Review (built on GIIGNL and S&amp;P Global), ${lngUnit()}.
+      Total ${lngFmt(toU(B.world[0]), 0)} against ${lngFmt(toU(B.world[1]), 0)} ${lngUnit()}. Volume-weighted deviation: ${B.error.exporters.toFixed(1)} % per producer,
+      ${B.error.importers.toFixed(1)} % per buyer and ${B.error.pairs.toFixed(1)} % per flow.${seeded.length ? ` ${esc(seeded.join(', '))} have no figures of their own and use the EI supplier mix (*), so they are left out of the deviations.` : ''}
+      EI's figures include re-exports, which are left out here.</div>
+    <div class="chart-container" style="height:260px"><canvas id="lngBench"></canvas></div>
+    <div class="legend-row"><div class="legend-item"><div class="legend-dot" style="background:#2a6fa8"></div>This page</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#c9d1da"></div>Energy Institute</div></div>
+    <details class="lng-det"><summary>Show buyers</summary>${tbl(['Buyer', 'This page', 'EI', 'Deviation'],
+      B.importers.map(r => [lngName(r[0]) + (r[3] ? ' *' : ''), lngFmt(toU(r[1]), 1), lngFmt(toU(r[2]), 1), dev(r[1], r[2])]), 1)}</details>
+    <details class="lng-det"><summary>Show largest flows</summary>${tbl(['Producer', 'Buyer', 'This page', 'EI', 'Deviation'],
+      B.pairs.map(r => [lngName(r[0]), lngName(r[1]) + (r[4] ? ' *' : ''), lngFmt(toU(r[2]), 1), lngFmt(toU(r[3]), 1), dev(r[2], r[3])]), 2)}</details>`;
+  const ch = new Chart(document.getElementById('lngBench').getContext('2d'), {type: 'bar',
+    data: {labels: rows.map(r => lngName(r[0])), datasets: [
+      {label: 'This page', data: rows.map(r => +toU(r[1]).toFixed(2)), backgroundColor: '#2a6fa8', borderRadius: 2, barPercentage: 0.9, categoryPercentage: 0.7},
+      {label: 'Energy Institute', data: rows.map(r => +toU(r[2]).toFixed(2)), backgroundColor: '#c9d1da', borderRadius: 2, barPercentage: 0.9, categoryPercentage: 0.7}]},
+    options: {responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => ` ${c.dataset.label}: ${lngFmt(c.parsed.y, 1)} ${lngUnit()}`,
+        footer: it => { const r = rows[it[0].dataIndex]; return `Deviation: ${dev(r[1], r[2])}`; }}}},
+      scales: {x: {ticks: {autoSkip: false, maxRotation: 45, font: {size: 9}}, grid: {display: false}},
+               y: {beginAtZero: true, title: {display: true, text: lngUnit(), color: '#4a5568', font: {size: 10}}, ticks: {font: {size: 9}}, grid: {color: 'rgba(0,0,0,0.05)'}}}}});
+  lngCharts.push(ch);
+}
+
+// Revisjonsloggen: anslått totalhandel for de seks siste månedene ved hver
+// ukentlige oppdatering. Med færre enn to øyeblikksbilder forklares bare loggen.
+function lngRevisions() {
+  const box = document.getElementById('lngRevCard'), snaps = ((priceData.lngRev || {}).snapshots) || [];
+  if (snaps.length < 2) {
+    box.innerHTML = `<h4>How the estimates change</h4><div class="om-csub" style="font-size:0.72rem;line-height:1.5">Each weekly update stores a snapshot of the estimates for the last 18 months` +
+      (snaps.length ? ` (the log started ${fmtShort(snaps[0].date)})` : '') +
+      `. Once there are several, this card shows how the estimate for each month has moved as customs statistics replaced modelled figures, and so how accurate the first estimates are.</div>`;
+    return;
+  }
+  const targets = Object.keys(snaps[snaps.length - 1].months).slice(-6);
+  const C = ['#2a6fa8', '#7d2248', '#3fa7a0', '#e3a73a', '#ce0f69', '#8e6bbf'];
+  box.innerHTML = `<h4>How the estimates change</h4>
+    <div class="om-csub">Estimated total LNG trade for the latest months, ${lngUnit()}, as it stood at each weekly update. The lines flatten as customs statistics replace modelled figures.</div>
+    <div class="chart-container" style="height:260px"><canvas id="lngRev"></canvas></div>
+    <div class="legend-row">${targets.map((m, j) => `<div class="legend-item"><div class="legend-dot" style="background:${C[j]}"></div>${lngYm(m)}</div>`).join('')}</div>`;
+  const ch = new Chart(document.getElementById('lngRev').getContext('2d'), {type: 'line',
+    data: {labels: snaps.map(s => fmtShort(s.date)), datasets: targets.map((m, j) => ({label: lngYm(m),
+      data: snaps.map(s => s.months[m] ? +lngConv(s.months[m].kt).toFixed(3) : null), borderColor: C[j], backgroundColor: C[j],
+      borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: true}))},
+    options: {responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {title: it => `Estimate as of ${snaps[it[0].dataIndex].date}`,
+        label: c => c.parsed.y == null ? null : ` ${c.dataset.label}: ${lngFmt(c.parsed.y, 2)} ${lngUnit()}`}}},
+      scales: {x: {ticks: {maxRotation: 0, autoSkipPadding: 14, font: {size: 9}}, grid: {display: false}},
+               y: {title: {display: true, text: lngUnit(), color: '#4a5568', font: {size: 10}}, ticks: {font: {size: 9}}, grid: {color: 'rgba(0,0,0,0.05)'}}}}});
+  lngCharts.push(ch);
 }
 
 function drawPriceUs() {
