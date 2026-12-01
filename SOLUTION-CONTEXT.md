@@ -3040,7 +3040,7 @@ Eksporten hadde en forskyvningsfeil som er rettet — se §11.0.
 Femte hovedkategori, `topMode === 'exploration'`. Skiller seg fra de andre
 modusene: ingen diagram, ingen utvalgsark, og filtrene ligger i selve
 visningen (`#explBar`). Faner: **Wells** (liste), **Map** (oversiktskart
-som zoomer til filtrert utvalg), **Performance** (letesuksess per selskap) og **News**.
+som zoomer til filtrert utvalg), **Performance** (letesuksess per selskap), **Ranking** (selskapene rangert over valgte år) og **News**.
 Rigs ligger nå under Drilling.
 Et klikk på en brønn åpner en detaljvisning (`#wdOverlay`) med kart, eierskap,
 nøkkeldata og lenke til pressemelding.
@@ -3065,6 +3065,19 @@ sokkelen (volummålene på logaritmisk akse), og en sorterbar rangeringstabell.
 Parametre (`EP_PARAMS`): `pe` siste år (standard i fjor), `pl` vinduslengde (5),
 `pm` min netto brønner (3), `pk` mål i tidsgrafen (`vpw`/`rate`/`vol`/`wells`),
 `ph` uthevet konsern, `po` sortering.
+
+**Ranking (`v=ranking`, `rkRender`):** selskapene rangert over en valgt periode
+(`r0` fra år, `r1` til år; standard de siste fem årene inkl. inneværende, `RK_PARAMS`).
+Konsern som i Performance (`concernKey`), navngitt etter det nyeste selskapsnavnet i
+dataene som telles. Én sorterbar tabell per mål, med stolpe delt på operatør/partner
+og delt plass ved likt tall; topp 20 med «Show all». (1) Letebrønner (`rkWells`):
+WILDCAT og APPRAISAL (grupperte brønner) per spuddår, startet eller avsluttet, der
+konsernet var operatør eller rettighetshaver; også operert, netto brønner (andel ved
+spud), undersøkelse/avgrensning og funnbrønner. (2) Nye lisenser (`rkLicences`):
+lisenser i `licence_all` etter tildelingsdato, telt fra første eierperiode i
+`licence_history` (operatør = første operatør); lisenser tildelt mer enn ~ett år etter
+rundens første tildeling regnes som utskilt fra eldre lisenser og utelates. Også netto
+lisenser og netto areal (opprinnelig areal × andel). Laster `licLoadHistory`.
 
 **Status utledes av datoer, ikke av `wlbStatus`:** planlagte brønner har
 `wlbStatus = NULL`, ingen `wlbEntryDate` og kun `wlbEntryDatePlanned`.
