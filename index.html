@@ -2315,7 +2315,7 @@ const resMetricPills = () => pillRow(RES_METRICS, resMetric, v => `resSetMetric(
 const resChangePill = () => `<div class="pill-group" style="margin-bottom:10px;width:max-content;max-width:100%">` +
   `<button class="pill-btn${resChange ? ' active' : ''}" aria-pressed="${resChange}" title="Show the change from the first to the last bar"` +
   ` onclick="resSetChange(${!resChange})">Change</button></div>` +
-  (resChange ? pillRow([['pct', '%'], ['x', 'Multiple']], resChangeUnit, v => `resSetChangeUnit('${v}')`) : '');
+  (resChange ? pillRow([['pct', '%'], ['x', 'Multiple'], ['cagr', 'CAGR']], resChangeUnit, v => `resSetChangeUnit('${v}')`) : '');
 const COMPANY_TABS = [
   {id:'production',    label:'Production'},
   {id:'reserves',      label:'Reserves'},
@@ -3320,7 +3320,7 @@ function stateToHash() {
                   || (topMode === 'hubs' && hubSubView === 'reserves')
                   || (topMode === 'companies' && companySubView === 'reserves'))) q.set('rm', 'life');
   if (resChange && resMetric !== 'life' && ((topMode === 'fields' && fieldSubView === 'reserves')
-                  || (topMode === 'hubs' && hubSubView === 'reserves'))) q.set('rc', resChangeUnit === 'x' ? 'x' : '1');
+                  || (topMode === 'hubs' && hubSubView === 'reserves'))) q.set('rc', {x: 'x', cagr: 'c'}[resChangeUnit] || '1');
   if (topMode === 'ncs') {
     const dflt = ncsDefaults();
     NCS_PARAMS.forEach(([k, p]) => { if (ncsF[k] !== dflt[k]) q.set(p, ncsF[k] === true ? '1' : ncsF[k]); });
@@ -3707,8 +3707,8 @@ function applyHash() {
   if (q.get('g') === 'company') hubReserveGrouping = 'company';
   resFrom = /^\d{4}$/.test(q.get('ry') || '') ? q.get('ry') : '';
   resMetric = q.get('rm') === 'life' ? 'life' : 'volume';
-  resChange = ['1', 'x'].includes(q.get('rc'));
-  resChangeUnit = q.get('rc') === 'x' ? 'x' : 'pct';
+  resChange = ['1', 'x', 'c'].includes(q.get('rc'));
+  resChangeUnit = {x: 'x', c: 'cagr'}[q.get('rc')] || 'pct';
   anF = anDefaults();
   AN_PARAMS.forEach(([k, p]) => { if (q.has(p)) anF[k] = q.get(p) === '-' ? '' : q.get(p); });
   explF.open = +q.get('xw') > 0 ? +q.get('xw') : null;
@@ -14139,17 +14139,24 @@ function resSetMetric(v) { resMetric = v; syncUrl(); drawChart(); }
 // Endringsmarkør fra første til siste søyle, samme mønster som fra–til-grafene
 // i Company → Analytics (anBridgeSvg): en knekt pil fra toppen av første søyle,
 // over de mellomliggende, ned til siste søyle, med endringen i prosent i en
-// boks midt på — i prosent eller som multiplikator med én desimal (+140 % = 2.4x).
+// boks midt på — i prosent, som multiplikator med én desimal (+140 % = 2.4x)
+// eller som årlig vekstrate (CAGR) mellom første og siste år, med én desimal.
 // Søylehøyden er summen av de synlige seriene i stabelen. Bare i volumvisningen.
 let resChange = false, resChangeUnit = 'pct';
 function resSetChange(on) { resChange = !!on; syncUrl(); drawChart(); }
-function resSetChangeUnit(u) { resChangeUnit = u === 'x' ? 'x' : 'pct'; syncUrl(); drawChart(); }
+function resSetChangeUnit(u) { resChangeUnit = ['x', 'cagr'].includes(u) ? u : 'pct'; syncUrl(); drawChart(); }
 const RES_CHANGE_PAD = 44;   // luft over grafen til pilen og boksen
-// Teksten i boksen: prosent uten desimaler eller multiplikator med én desimal.
+// Teksten i boksen: prosent uten desimaler, multiplikator med én desimal, eller
+// CAGR med én desimal over years år (siste minus første årstall).
 // Brukes både på siden og i PPT-eksporten.
-function changeText(a, b, unit) {
+function changeText(a, b, unit, years) {
   if (!(a > 0)) return '—';
   if (unit === 'x') return `${(b / a).toFixed(1)}x`;
+  if (unit === 'cagr') {
+    if (!(years > 0)) return '—';
+    const g = ((b / a) ** (1 / years) - 1) * 100;
+    return `${g >= 0 ? '+' : '−'}${Math.abs(g).toFixed(1)}% CAGR`;
+  }
   const pct = (b - a) / a * 100;
   return `${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(0)}%`;
 }
@@ -14177,7 +14184,7 @@ function changeMarkerPlugin(fmt, unit = 'pct') {
     for (let i = 1; i < n - 1; i++) minTop = Math.min(minTop, at(i).top);
     const by = Math.max(12, minTop - 30);
     const pct = a.v > 0 ? (b.v - a.v) / a.v * 100 : null;
-    const txt = changeText(a.v, b.v, unit);
+    const txt = changeText(a.v, b.v, unit, +ch.data.labels[n - 1] - +ch.data.labels[0]);
     const c = ch.ctx;
     c.save();
     // Verdiene over første og siste søyle.
@@ -20021,8 +20028,10 @@ function pptAddChart(pptx, slide, spec, box) {
     slide.addShape(pptx.ShapeType.line, {x: cx(0), y: by, w: 0, h: Math.max(0.01, t0 - by), line: ln});
     slide.addShape(pptx.ShapeType.line, {x: cx(0), y: by, w: cx(i1) - cx(0), h: 0, line: ln});
     slide.addShape(pptx.ShapeType.line, {x: cx(i1), y: by, w: 0, h: Math.max(0.01, t1 - by), line: {...ln, endArrowType: 'triangle'}});
-    slide.addText(changeText(a, b, spec.change.unit), {shape: pptx.ShapeType.roundRect, rectRadius: 0.08,
-      x: (cx(0) + cx(i1)) / 2 - 0.45, y: by - 0.17, w: 0.9, h: 0.34, fill: {color: 'EEF2F7'}, line: {color: 'EEF2F7'},
+    const txt = changeText(a, b, spec.change.unit, +spec.labels[i1] - +spec.labels[0]);
+    const bw = Math.max(0.9, 0.13 * txt.length + 0.2);   // «+5.2% CAGR» trenger bredere boks
+    slide.addText(txt, {shape: pptx.ShapeType.roundRect, rectRadius: 0.08,
+      x: (cx(0) + cx(i1)) / 2 - bw / 2, y: by - 0.17, w: bw, h: 0.34, fill: {color: 'EEF2F7'}, line: {color: 'EEF2F7'},
       fontFace: 'Arial', fontSize: 14, bold: true, color: a > 0 && b < a ? 'B42318' : 'B07D2B', align: 'center', valign: 'middle', margin: 0});
     return;
   }
