@@ -3,6 +3,139 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "1 well changed",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": [
+    "16/2-D-7 Y2: completion – → 2026-10-15"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "4 wells changed",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": [
+    "34/10-46 S: waterDepth updated",
+    "34/10-46 A: waterDepth updated",
+    "34/10-46 B: waterDepth updated",
+    "34/10-A-48 E: waterDepth updated"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence areas",
+   "key": "licence_areas",
+   "summary": "updated",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence history",
+   "key": "licence_history",
+   "summary": "updated",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence outlines",
+   "key": "licence_outlines",
+   "summary": "updated",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence register",
+   "key": "licence_all",
+   "summary": "updated",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence transfers",
+   "key": "licence_transfers",
+   "summary": "1 new transfer",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": [
+    "2026-11-30 PL 956 B: 10 % from Vår Energi ASA to Kistos Energy (Norway) AS (transfer)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "1 licence changed",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": [
+    "923 B: phase INITIAL → INITIAL EXTENDED"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Prospect names",
+   "key": "exploration_prospects",
+   "summary": "updated",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 new event",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": [
+    "New unplanned event at Åsgard (Active): 2026-12-02 12:40 – 2026-12-03 06:00, 5.5 of 26.5 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
@@ -25,6 +158,48 @@
     "2026-12-02 [OKEA ASA] OKEA ASA – Trading ex. dividend of NOK 2.00 today <https://news.cision.com/okea/r/okea-asa---trading-ex--dividend-of-nok-2-00-today,c4431450>",
     "2 older items (dated more than two weeks back) newly picked up, not listed"
    ]
+  },
+  {
+   "section": "News",
+   "source": "Sodir press releases",
+   "key": "sodir_press",
+   "summary": "1 new release",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": [
+    "2026-12-02 Gas and condensate discovery in the North Sea (34/10-56 S) – Equinor and its partners have discovered gas and condensate in the \"Rav\" prospect in the Gullfaks area, about 180 kilometres northwest of Bergen. <https://www.sodir.no/en/whats-new/news/exploration-drilling-results/2026/gas-and-condensate-discovery-in-the-north-sea-3410-56-s/>"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "13:24"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Edited in the app",
+   "source": "Company drilling plans",
+   "key": "exploration_planned_manual",
+   "summary": "updated",
+   "times_utc": [
+    "13:21"
+   ],
+   "facts": []
   }
  ]
 }
