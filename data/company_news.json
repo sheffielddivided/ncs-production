@@ -14,7 +14,7 @@
   "https://news.cision.com/okea/ListItems?format=rss": {
    "company": "OKEA ASA",
    "title": "Cision News",
-   "n": 29
+   "n": 30
   },
   "https://news.cision.com/var-energi-asa/ListItems?format=rss": {
    "company": "Vår Energi ASA",
@@ -29,7 +29,7 @@
   "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no": {
    "company": "ConocoPhillips Skandinavia AS",
    "title": "\"site:www.conocophillips.no\" - Google Nyheter",
-   "n": 48
+   "n": 50
   },
   "https://news.google.com/rss/search?q=site:https://nordic.totalenergies.com/nb&hl=no&gl=NO&ceid=NO:no": {
    "company": "TotalEnergies EP Norge AS",
@@ -54,7 +54,7 @@
   "https://www.orlen.pl/en/about-the-company/media/press-releases-categories/upstream": {
    "company": "ORLEN Upstream Norway AS",
    "title": "Upstream",
-   "n": 9
+   "n": 10
   },
   "https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/": {
    "company": "Harbour Energy Norge AS",
@@ -73,6 +73,20 @@
   }
  },
  "items": [
+  {
+   "f": "https://www.orlen.pl/en/about-the-company/media/press-releases-categories/upstream",
+   "t": "ORLEN makes new gas and condensate discovery in the North Sea",
+   "u": "https://www.orlen.pl/en/about-the-company/media/press-releases/current/2026/December-2026/orlen-makes-new-gas-and-condensate-discovery-in-the-north-sea",
+   "d": "2026-12-02",
+   "s": "ORLEN Upstream Norway, together with Equinor and Petoro, has identified new gas and condensate resources on the Norwegian Continental Shelf. This is ORLEN’s fourth exploration success in the North Sea this year. The discovery could potentially be developed using the existing infrastructure at the …"
+  },
+  {
+   "f": "https://news.cision.com/okea/ListItems?format=rss",
+   "t": "OKEA ASA – Trading ex. dividend of NOK 2.00 today",
+   "u": "https://news.cision.com/okea/r/okea-asa---trading-ex--dividend-of-nok-2-00-today,c4431450",
+   "d": "2026-12-02",
+   "s": "Trondheim, 2 December 2026, OKEA ASA (OSE: OKEA) The shares in OKEA ASA will be traded ex. dividend NOK 2.00 per share as from today, 2 December 2026. The payment date will be on, or about 15 December 2026. This information is subject to disclosure requirements pursuant to section 5-12 of the …"
+  },
   {
    "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
    "t": "Equinor ASA: Tilbakekjøp av egne aksjer - fjerde transje for 2026",
@@ -4410,10 +4424,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Korreksjon: Dyno Nobel inngår samarbeid om nitrogenfabrikk i USA\" - dno.no",
+   "t": "Korreksjon: Dyno Nobel inngår samarbeid om nitrogenfabrikk i USA\" | Announcements | Investors - dno.no",
    "u": "https://news.google.com/rss/articles/CBMisAFBVV95cUxQOHVNb3lSZ0lLZzI4UlFkOTFCd1Rwc2J3dFdzSUxaRnBRaFJMeGFxZnZLUTI3YXdEUmVVYmVGT1JPVmNGaVZtRGV6a2E1TmFwMHM0WF9LN2dDdGZjQ0VJQnZaWGFoMnRCT0V6eUxWWXNxeHhYVGZtOE81bG9DbndiZUZ4d3ZxR0QtOWU5Q1U2NVBjVlZtaDRLWXpFd1ZlVWV6UjNQYS1DdnJ1UG51RFpYMA?oc=5",
    "d": "2024-08-28",
-   "s": "Korreksjon: Dyno Nobel inngår samarbeid om nitrogenfabrikk i USA\" dno.no"
+   "s": "Korreksjon: Dyno Nobel inngår samarbeid om nitrogenfabrikk i USA\" | Announcements | Investors dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4515,10 +4529,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Dom fra tingretten i sak mot Oslo Børs - dno.no",
+   "t": "Dom fra tingretten i sak mot Oslo Børs | Announcements | Investors - dno.no",
    "u": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNZHpaN0hDWFVvMW1pWlBGV2pvNEpBMXRmNi15MS1oMmFYckdrWGh6OG51WTBLaG1XTEp1dm1pU1ZxYjBlelNyU1JzYU5tVHNERlotYkpqQzFCX2JQSFBQeHVaY0FaOUozOVU2Uk96NW50V0EtckxOemZyMzBvZ180U3lJWkNiY29QRlBGR24zYw?oc=5",
    "d": "2024-08-28",
-   "s": "Dom fra tingretten i sak mot Oslo Børs dno.no"
+   "s": "Dom fra tingretten i sak mot Oslo Børs | Announcements | Investors dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4550,10 +4564,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO ASA - KJØP AV SMÅ AKSJEPOSTER | Announcements | Investors - dno.no",
+   "t": "KJØP AV SMÅ AKSJEPOSTER - dno.no",
    "u": "https://news.google.com/rss/articles/CBMihwFBVV95cUxOWWRBal9UbW9nQlhXb09QdWVpZkwtQjV4NWJpLUxac3FfeUtiWmROWnN5OTI3T1BLcEZiV0FFWkF0cktMa0NIYlJmTWhGNF8yTTlKX0pjaV9HR2JBRE1IS2tPMzNlUzJieVhwcmx1ZU5hTUNFazVweDlEdk1DSlRoaFB0b3o4MFE?oc=5",
    "d": "2024-08-28",
-   "s": "DNO ASA - KJØP AV SMÅ AKSJEPOSTER | Announcements | Investors dno.no"
+   "s": "KJØP AV SMÅ AKSJEPOSTER dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4571,10 +4585,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO ASA - KJØP AV EGNE AKSJER - dno.no",
+   "t": "KJØP AV EGNE AKSJER - dno.no",
    "u": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNal9LRV9LVnJ6TG12RGkyLTVXLWxWcFVyN1VvbEVQUEpVaDllbHIyVURPakg1bUNXd2U1WFNNak9DeEJOVDEtbmg0NTlyckVpNTZmVm9lVWNLZVA1NnpHQjNKRmJzd3RRTlVaUGNpcGNsWml4ZTJ6SUR1V3pFQzBCVw?oc=5",
    "d": "2024-08-28",
-   "s": "DNO ASA - KJØP AV EGNE AKSJER dno.no"
+   "s": "KJØP AV EGNE AKSJER dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4701,6 +4715,13 @@
    "u": "https://kommunikasjon.ntb.no/pressemelding/18078566/hoy-produksjon-og-god-kontantstrom-i-forste-kvartal?lang=no",
    "d": "2024-05-02",
    "s": "I første kvartal 2024 leverte Petoro 60 milliarder kroner i kontantstrøm fra Statens direkte økonomiske engasjement (SDØE). Dette er 57 milliarder mindre enn i første kvartal 2023."
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Leting og avgrensning - ConocoPhillips Norway",
+   "u": "https://news.google.com/rss/articles/CBMidkFVX3lxTE85eVJFVFBCQm5EYXNIeXd0SHYwRy1mOVFpZlIzMzBzVzBHbkh3Z1VXeXZzYk91RTZqcFBnUVh3aWxRR29mM1IzbDREMXdLVG1KckxpVTlYQXlMQ1VVNFlteDFoTzQ4N0llbVRKRlBCREFVMHYzMVE?oc=5",
+   "d": "2024-04-05",
+   "s": "Leting og avgrensning ConocoPhillips Norway"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
@@ -5194,10 +5215,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Presentations | Reports and presentations | Investors - dno.no",
+   "t": "All Presentations - dno.no",
    "u": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxQWUlQYUlfR3dweTViRUtQak56cWoxMzk0Q1l1bFh6MVVJeFBZYzc3clJrYnVOX1h3Y294UkxkY0JSTm5GejJCdFZfR2VBU0gzcWdhczdmWGZCMXJaeXh3ekxSZS1qamtRTHY1dXVESHlNZVdVUFFjcmtDTVRCOGh4UmpSZTVYLXlm?oc=5",
    "d": "2022-09-06",
-   "s": "Presentations | Reports and presentations | Investors dno.no"
+   "s": "All Presentations dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:https://nordic.totalenergies.com/nb&hl=no&gl=NO&ceid=NO:no",
@@ -5275,6 +5296,13 @@
    "u": "https://news.google.com/rss/articles/CBMixAFBVV95cUxNeGhaTVg0VDZZcjQ3ejBNbktUR0h6ZHBXYTh2Vm11X1VWX3V5S3BfazA5Zm4welZPa29MZk9iMG9mSFVvVEpUVUJ6RjQwc2Vwa0padGJYVXNBRE5MbnRjdVYzQWRPYjI0YklIQkVpRFZrWmhOMktSMWlxM2hlUkFFZF9MbDNQVTBZVWU5ZVQ0MUh6SlhWWlBsTl9fUmNsaUFVT3VId3h5T1Ffa1RtRVA0ZGtKX2FmbWhGeXl0Y0VKZ0xfZ3ps?oc=5",
    "d": "2022-04-20",
    "s": "The Distinguished Gentleman’s Ride i Norge - TotalEnergies TotalEnergies Nordic"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Forlengede utvinningstillatelser for Ekofisk-området - ConocoPhillips Norway",
+   "u": "https://news.google.com/rss/articles/CBMirgFBVV95cUxNWVZneE5yNmxyVWhrSnNGc2JIcENHZUJ5Q0w1eUdoYllYckVuek5PblpfSTVCTXZUb0tlSzlPQjlBcEFWai10MWtZYlFLY2JGMElubjVxa2MxMVoycUh1bTlueWtGU2pHOXhKOF9WX3pQQXJKSWtFTnoxR3I4Tk93TW5QbGhMRnplUmxCcVZBR1VDMEIyOWRFTmEzN21UaV8xSlhLNmdjQ2hlNFhMZlE?oc=5",
+   "d": "2022-04-19",
+   "s": "Forlengede utvinningstillatelser for Ekofisk-området ConocoPhillips Norway"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
