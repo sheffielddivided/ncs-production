@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-11-25",
+  "updated": "2026-12-02",
   "note": "Planlagte letebrønner lagt inn for hånd fra selskapenes egne planer (Exploration → Wells → Company plans). Vises i brønnlisten til Sodir har brønnen. when: år, halvår, kvartal, måned eller dato, slik selskapet oppgir det.",
   "wells": [
     {
@@ -71,6 +71,19 @@
       "source": "https://www.equinor.com/no/nyheter/20261125-bytter-eierandeler-ncs",
       "note": "Equinor press release",
       "added": "2026-11-25"
+    },
+    {
+      "id": "mx65nf46",
+      "name": "Anatas Lower",
+      "operator": "Equinor Energy AS",
+      "licence": "050",
+      "purpose": "WILDCAT",
+      "when": "2027",
+      "rig": "GULLFAKS C",
+      "well": "34/10-C-37 A",
+      "source": "https://www.havtil.no/tilsyn/samtykker/2026/equinor--samtykke-til-leiteboring-i-nordsjoen-3410-c-37-a/",
+      "note": "Havtil",
+      "added": "2026-12-02"
     }
   ]
 }
