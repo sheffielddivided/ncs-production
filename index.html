@@ -3662,7 +3662,7 @@ function applyHash() {
     if (q.get('dc')) dcsF.cmp = q.get('dc');
     if (q.get('do') === 'now') dcsF.own = 'now';
     if (['liq', 'gas'].includes(q.get('dr'))) dcsF.res = q.get('dr');
-    if (q.get('dl') === 'rem') dcsF.fl = 'rem';
+    if (['rem', 'life'].includes(q.get('dl'))) dcsF.fl = q.get('dl');
     if (/^[a-z0-9_]+$/.test(q.get('ds') || '')) dcsF.fs = q.get('ds');
     if (/^\d{4}$/.test(q.get('dy') || '')) dcsF.yr = q.get('dy');   // et år uten brønner rettes i drawDcsDrilling
     if (['expl', 'dev', 'all'].includes(q.get('dw'))) dcsF.mw = q.get('dw');
@@ -5664,7 +5664,7 @@ const DCS_TABS = [
 ];
 let dcsSubView = 'production';
 // prod: 'product' | 'field' · field: ett felt (slug) i Oil & Gas, '' = alle · cmp: ett selskap i Companies
-// · res: 'oe' | 'liq' | 'gas' · fl: 'rank' | 'rem'
+// · res: 'oe' | 'liq' | 'gas' · fl: 'rank' | 'rem' | 'life'
 // · fs: feltet i faktaarket (popup) · yr: valgt år i Drilling ('' = siste år med brønner)
 // · mw: brønner i kartet: '' (ingen) | 'expl' | 'dev' (produksjon + injeksjon) | 'all'
 // · wl: brønnen i brønnsiden (popup), etter navn — bare brønner utenfor felt
@@ -6006,8 +6006,10 @@ function dcsFieldRes(slug, y) {
   return r ? {liq: (r[1] || 0) * BBL_PER_SM3, gas: (r[2] || 0) * BBL_PER_SM3} : {liq: 0, gas: 0};
 }
 
+const DCS_FIELD_PILLS = [['rank', 'Production'], ['rem', 'Remaining reserves'], ['life', 'Reserve life']];
 function drawDcsFields() {
   if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+  if (dcsF.fl === 'life') return drawDcsReserveLife();
   const rank = dcsF.fl !== 'rem';
   const L = dcsLast12(), ry = dcsResYear();
   const unit = rank ? 'boe/day' : 'million boe';
@@ -6030,7 +6032,7 @@ function drawDcsFields() {
         ${f.liq > 0 ? `<span style="flex:${f.liq};background:${OIL_COLOR}" title="${esc(f.name)} · Oil: ${n0(f.liq)} ${unit}"></span>` : ''}
         ${f.gas > 0 ? `<span style="flex:${f.gas};background:${GAS_COLOR}" title="${esc(f.name)} · Gas: ${n0(f.gas)} ${unit}"></span>` : ''}</div>
       <div class="lc-val">${n0(f.total)} · ${(f.total / grand * 100).toFixed(1)} %</div></div>`).join('');
-  document.getElementById('chartArea').innerHTML = `${dcsBar(dcsPills('fl', [['rank', 'Production'], ['rem', 'Remaining reserves']]))}
+  document.getElementById('chartArea').innerHTML = `${dcsBar(dcsPills('fl', DCS_FIELD_PILLS))}
     <div class="pf-facts" style="margin-bottom:10px">
       ${facts.map(([l, v]) => `<div class="pf-fact"><span>${l}</span><strong>${esc(v)}</strong></div>`).join('')}
     </div>
@@ -6064,6 +6066,91 @@ function drawDcsFields() {
     series: [{name: 'Oil', type: 'bar', color: pptHex(OIL_COLOR), values: list.map(f => r(f.liq))},
              {name: 'Gas', type: 'bar', color: pptHex(GAS_COLOR), values: list.map(f => r(f.gas))}]};
   document.getElementById('downloadBtn').disabled = !list.length;
+}
+
+// ── DCS: FIELDS · RESERVE LIFE ──
+// Rangering etter reserveliv (R/P) som NCS → Fields: gjenstående reserver per
+// 1. januar i siste ENS-årgang delt på produksjonen i kalenderåret før. Felt
+// som ENS fører på et annet (Tyra Sydøst på Tyra) legger produksjonen sin til
+// vertsfeltet. Utelatt som i NCS: felt under 1000 boe/d i snitt, felt som kom
+// i produksjon det året, og felt der ENS har rundet reservene ned til null.
+function drawDcsReserveLife() {
+  const R = dcsData.reserves, ry = dcsResYear(), V = ry - 1;
+  const inc = R.includedIn || {};
+  const host = slug => inc[slug] || slug;
+  const minProd = NCS_LIFE_MIN_BOED * daysInYear(V) / 1e6;   // mill fat i året
+  const g = {};
+  dcsData.fields.forEach(f => {
+    const o = g[host(f.slug)] = g[host(f.slug)] || {slug: host(f.slug), rem: 0, prod: 0, start: null, parts: []};
+    const rows = dcsData.production.monthly[f.slug] || [];
+    rows.forEach(r => { if (r[0].startsWith(`${V}-`)) o.prod += (r[1] + r[2]) * BBL_PER_SM3; });
+    const first = rows.find(r => r[1] + r[2] > 0);
+    if (first && host(f.slug) === f.slug) o.start = +first[0].slice(0, 4);
+    if (host(f.slug) !== f.slug) o.parts.push(f.slug);
+    if (!inc[f.slug]) { const r = dcsFieldRes(f.slug, ry); o.rem += r.liq + r.gas; }
+  });
+  let list = Object.values(g).map(o => ({...o, name: dcsName(o.slug)})).filter(o => o.prod > 0);
+  // Produksjonsdataene starter i 2018, så et førstemåned i 2018 er ikke en oppstart.
+  const started = list.filter(o => o.start === V && V > 2018).length;
+  list = list.filter(o => !(o.start === V && V > 2018));
+  const small = list.filter(o => o.prod < minProd).length;
+  const zero = list.filter(o => o.prod >= minProd && !(o.rem > 0)).length;
+  list = list.filter(o => o.prod >= minProd && o.rem > 0).map(o => ({...o, life: o.rem / o.prod}))
+    .sort((a, b) => b.life - a.life || a.name.localeCompare(b.name));
+  const toggle = dcsBar(dcsPills('fl', DCS_FIELD_PILLS));
+  if (!list.length) {
+    document.getElementById('chartArea').innerHTML = `${toggle}<div class="status">No reserves and production data available.</div>`;
+    setInfo(''); setChartTable(''); document.getElementById('downloadBtn').disabled = true; return;
+  }
+  const totRem = list.reduce((t, f) => t + f.rem, 0), totProd = list.reduce((t, f) => t + f.prod, 0);
+  const lifes = list.map(f => f.life).sort((a, b) => a - b);
+  const median = lifes.length % 2 ? lifes[(lifes.length - 1) / 2] : (lifes[lifes.length / 2 - 1] + lifes[lifes.length / 2]) / 2;
+  const n1 = v => v.toLocaleString('en', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const n0 = v => v.toLocaleString('en', {maximumFractionDigits: v < 10 ? 1 : 0});
+  const facts = [['Fields ranked', list.length], ['DCS reserve life', `${n1(totRem / totProd)} years`],
+                 ['Median', `${n1(median)} years`], ['Under 5 years', list.filter(f => f.life < 5).length]];
+  const max = list[0].life, C = REMAINING_COLOR;
+  const bars = list.map((f, i) => {
+    const call = `dcsOpenSheet(${esc(jsStr(f.slug))})`;
+    const tip = `${f.name} · ${n0(f.rem)} million boe remaining ÷ ${n0(f.prod)} million boe produced in ${V} = ${n1(f.life)} years` +
+      (f.parts.length ? ` · includes ${f.parts.map(dcsName).join(', ')}` : '');
+    return `<div class="lc-row" onclick="${call}" role="link" tabindex="0" onkeydown="if(event.key==='Enter')${call}" title="${esc(tip)}">
+      <div class="lc-name" title="${esc(f.name)}">${i + 1}. <span class="lc-u">${esc(f.name)}</span></div>
+      <div class="lc-track" style="width:${(f.life / max * 70).toFixed(1)}%"><span style="flex:1;background:${C}"></span></div>
+      <div class="lc-val">${n1(f.life)} yrs</div></div>`;
+  }).join('');
+  document.getElementById('chartArea').innerHTML = `${toggle}
+    <div class="pf-facts" style="margin-bottom:10px">
+      ${facts.map(([l, v]) => `<div class="pf-fact"><span>${l}</span><strong>${v}</strong></div>`).join('')}
+    </div>
+    ${bars}
+    <div class="ex-legend"><span class="ex-leg"><span class="ex-dot" style="background:${C}"></span>Reserve life, years</span></div>
+    <div class="pf-map-note">Remaining reserves 1 January ${ry} ÷ production in ${V}, years. Hover a bar for the volumes; click a field for its factsheet.</div>`;
+  setChartTitle('Danish Continental Shelf · Fields', `Ranked by reserve life, 1 January ${ry} · years`);
+  const left = [small ? `${small} ${small === 1 ? 'field' : 'fields'} averaging under ${NCS_LIFE_MIN_BOED.toLocaleString('en')} boe/day in ${V}` : '',
+                zero ? `${zero} ${zero === 1 ? 'field' : 'fields'} whose reserves ENS rounds to zero` : '',
+                started ? `${started} ${started === 1 ? 'field' : 'fields'} that came on stream in ${V} — a partial first year gives an artificially long reserve life` : '']
+    .filter(Boolean);
+  setInfo(`<strong>Reserve life:</strong> remaining reserves (oil + gas) per 1 January ${ry}, ENS «Resources and forecasts», ÷ production in ${V}, ENS monthly reports &nbsp;|&nbsp; ` +
+    `<strong>DCS reserve life:</strong> total remaining ÷ total production of the fields in the ranking &nbsp;|&nbsp; ` +
+    `Left out: fields without production in ${V}${left.length ? ', ' + left.join(', ') : ''}` +
+    `${Object.keys(inc).length ? ` &nbsp;|&nbsp; ${Object.entries(inc).map(([a, b]) => `${esc(dcsName(a))}'s production is counted with ${esc(dcsName(b))}, where ENS books its reserves`).join('; ')}` : ''}` +
+    ` &nbsp;|&nbsp; ${DCS_GAS_NOTE}`);
+  setChartTable(`
+    <table class="res-table">
+      <caption>Reserve life · remaining 1 January ${ry} ÷ production ${V}</caption>
+      <thead><tr><th>Field</th><th>Remaining, mill boe</th><th>Production ${V}, mill boe</th><th>Reserve life, years</th></tr></thead>
+      <tbody>${list.map(f => `<tr><td>${rowLink(f.name, `dcsOpenSheet(${esc(jsStr(f.slug))})`)}</td>
+        <td>${n0(f.rem)}</td><td>${f.prod.toFixed(2)}</td><td>${n1(f.life)}</td></tr>`).join('')}</tbody>
+    </table>`);
+  const r1 = v => +v.toFixed(1);
+  lastLabels = list.map(f => f.name); lastXTitle = 'Field';
+  lastDatasets = [{label: `Remaining 1 Jan ${ry}, million boe`, data: list.map(f => r1(f.rem))},
+                  {label: `Production ${V}, million boe`, data: list.map(f => +f.prod.toFixed(2))},
+                  {label: 'Reserve life, years', data: list.map(f => r1(f.life))}];
+  pptSpec = {kind: 'cat', dir: 'bar', stacked: false, labels: list.map(f => f.name), yTitle: 'years',
+    series: [{name: 'Reserve life, years', type: 'bar', color: pptHex(C), values: list.map(f => r1(f.life))}]};
+  document.getElementById('downloadBtn').disabled = false;
 }
 
 // ── DCS: COMPANIES ──
