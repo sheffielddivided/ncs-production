@@ -3662,6 +3662,7 @@ function applyHash() {
     if (q.get('dc')) dcsF.cmp = q.get('dc');
     if (q.get('do') === 'now') dcsF.own = 'now';
     if (['liq', 'gas'].includes(q.get('dr'))) dcsF.res = q.get('dr');
+    if (['cmp', 'life'].includes(q.get('dk'))) dcsF.rv = q.get('dk');
     if (['rem', 'life'].includes(q.get('dl'))) dcsF.fl = q.get('dl');
     if (/^[a-z0-9_]+$/.test(q.get('ds') || '')) dcsF.fs = q.get('ds');
     if (/^\d{4}$/.test(q.get('dy') || '')) dcsF.yr = q.get('dy');   // et år uten brønner rettes i drawDcsDrilling
@@ -5664,15 +5665,15 @@ const DCS_TABS = [
 ];
 let dcsSubView = 'production';
 // prod: 'product' | 'field' · field: ett felt (slug) i Oil & Gas, '' = alle · cmp: ett selskap i Companies
-// · res: 'oe' | 'liq' | 'gas' · fl: 'rank' | 'rem' | 'life'
+// · res: 'oe' | 'liq' | 'gas' · rv: Reserves-visning 'field' | 'cmp' | 'life' · fl: 'rank' | 'rem' | 'life'
 // · fs: feltet i faktaarket (popup) · yr: valgt år i Drilling ('' = siste år med brønner)
 // · mw: brønner i kartet: '' (ingen) | 'expl' | 'dev' (produksjon + injeksjon) | 'all'
 // · wl: brønnen i brønnsiden (popup), etter navn — bare brønner utenfor felt
 // · wt: brønntype i Drilling ('' = alle) · pl: '1' = linje med total olje- og gassproduksjon i Drilling
 // · own: eierandeler i Companies: 'hist' (eierne da, fra eierhistorikken) | 'now' (dagens eiere for hele perioden)
-const dcsDefaults = () => ({prod: 'product', sc: '', field: '', cmp: '', res: 'oe', fl: 'rank', fs: '', yr: '', mw: '', wl: '', wt: '', pl: '', own: 'hist'});
+const dcsDefaults = () => ({prod: 'product', sc: '', field: '', cmp: '', res: 'oe', rv: 'field', fl: 'rank', fs: '', yr: '', mw: '', wl: '', wt: '', pl: '', own: 'hist'});
 let dcsF = dcsDefaults();
-const DCS_PARAMS = [['prod', 'dp'], ['sc', 'dx'], ['field', 'df'], ['cmp', 'dc'], ['res', 'dr'], ['fl', 'dl'], ['fs', 'ds'], ['yr', 'dy'], ['mw', 'dw'], ['wl', 'dn'],
+const DCS_PARAMS = [['prod', 'dp'], ['sc', 'dx'], ['field', 'df'], ['cmp', 'dc'], ['res', 'dr'], ['rv', 'dk'], ['fl', 'dl'], ['fs', 'ds'], ['yr', 'dy'], ['mw', 'dw'], ['wl', 'dn'],
   ['wt', 'dt'], ['pl', 'dg'], ['own', 'do']];
 let dcsData = null, dcsOutlines = null, dcsLoading = null;
 
@@ -6293,7 +6294,9 @@ function drawDcsCompanies() {
 // Gjenværende reserver per 1. januar per felt (ENS «Ressourceopgørelse og
 // prognoser», tabell 1). Egen årsakse; periodevelgeren gjelder ikke.
 const DCS_RES = [['oe', 'Oil equivalents'], ['liq', 'Oil'], ['gas', 'Gas']];
+const DCS_RES_VIEWS = [['field', 'By field'], ['cmp', 'By company'], ['life', 'Reserve life']];
 function drawDcsReserves() {
+  if (dcsF.rv === 'cmp' || dcsF.rv === 'life') return drawDcsReservesCompanies(dcsF.rv === 'life');
   const R = dcsData.reserves, k = dcsF.res;
   const years = [...new Set(Object.values(R.fields).flatMap(rows => rows.map(r => r[0])))].sort((a, b) => a - b);
   const val = r => !r ? 0 : (k === 'liq' ? (r[1] || 0) : k === 'gas' ? (r[2] || 0) : (r[1] || 0) + (r[2] || 0)) * BBL_PER_SM3;
@@ -6309,7 +6312,7 @@ function drawDcsReserves() {
   if (!series.length) setChartEmpty('No reserves data available.');
   else renderChart(labels, series.map(s => ({label: s.label, data: s.data, backgroundColor: s.color, borderWidth: 0, stack: 's'})),
     series, 'million boe', {xTitle: 'Reserves per 1 January', allTicks: true});
-  ncsToggleAbove(dcsBar(dcsPills('res', DCS_RES)));
+  ncsToggleAbove(dcsBar(dcsPills('rv', DCS_RES_VIEWS) + dcsPills('res', DCS_RES)));
   // Tabell: felt × år, med summen av feltene og ENS' rapporterte total.
   // Verdier ENS har rekonstruert eller ikke kunnet avklare er merket.
   const flag = {};
@@ -6333,6 +6336,111 @@ function drawDcsReserves() {
         <tr class="hub-row"><td>Sum of fields</td>${years.map(y => `<td>${fmt(sumY(y))}</td>`).join('')}</tr>
         <tr><td>Reported total (ENS)</td>${years.map(y => `<td>${fmt(repY(y))}</td>`).join('')}</tr></tbody>
     </table>`);
+}
+
+// ── DCS: RESERVES PER SELSKAP / RESERVELIV ──
+// Netto reserver: feltets gjenstående reserver per 1. januar i siste ENS-årgang
+// × selskapets andel i dag (ENS publiserer bare gjeldende andeler). Reserveliv
+// (R/P): netto reserver ÷ netto produksjon i kalenderåret før, med samme
+// andeler. Tyra Sydøsts produksjon telles med Tyra, der ENS fører reservene.
+// Selskaper under 1000 boe/d netto det året er utelatt fra reservelivet.
+function drawDcsReservesCompanies(life) {
+  if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+  const R = dcsData.reserves, ry = dcsResYear(), V = ry - 1;
+  const inc = R.includedIn || {};
+  const minProd = NCS_LIFE_MIN_BOED * daysInYear(V) / 1e6;
+  const g = {};
+  const get = c => g[c] = g[c] || {name: c, liq: 0, gas: 0, prod: 0, fields: {}};
+  dcsData.fields.forEach(f => {
+    const r = inc[f.slug] ? {liq: 0, gas: 0} : dcsFieldRes(f.slug, ry);
+    let prod = 0;
+    (dcsData.production.monthly[f.slug] || []).forEach(m => { if (m[0].startsWith(`${V}-`)) prod += (m[1] + m[2]) * BBL_PER_SM3; });
+    f.owners.forEach(([c, sh]) => {
+      const o = get(c), w = sh / 100;
+      o.liq += r.liq * w; o.gas += r.gas * w; o.prod += prod * w;
+      const rem = (r.liq + r.gas) * w;
+      if (rem > 0) o.fields[f.slug] = (o.fields[f.slug] || 0) + rem;
+    });
+  });
+  const all = Object.values(g).map(o => ({...o, rem: o.liq + o.gas}));
+  const n1 = v => v.toLocaleString('en', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const n0 = v => v.toLocaleString('en', {maximumFractionDigits: v < 10 ? 1 : 0});
+  const toggle = dcsBar(dcsPills('rv', DCS_RES_VIEWS));
+  const open = c => `dcsOpenCompany(${esc(jsStr(c))})`;
+  const fieldList = o => Object.entries(o.fields).sort((a, b) => b[1] - a[1]).map(([s, v]) => `${dcsName(s)} ${n0(v)}`).join(', ');
+  let list, facts, bars, legend, note, info, table, C = REMAINING_COLOR;
+  if (!life) {
+    list = all.filter(o => o.rem >= 0.05).sort((a, b) => b.rem - a.rem || a.name.localeCompare(b.name));
+    const grand = list.reduce((t, o) => t + o.rem, 0) || 1, max = list.length ? list[0].rem : 1;
+    facts = [['Companies with reserves', list.length], ['Top 3 share', `${(list.slice(0, 3).reduce((t, o) => t + o.rem, 0) / grand * 100).toFixed(0)} %`],
+             ['Largest', list.length ? list[0].name : '—'], ['DCS total', `${n0(grand)} million boe`]];
+    bars = list.map((o, i) => `<div class="lc-row" onclick="${open(o.name)}" role="link" tabindex="0" onkeydown="if(event.key==='Enter')${open(o.name)}"
+        title="${esc(`${o.name} · ${fieldList(o)}`)}">
+      <div class="lc-name" title="${esc(o.name)}">${i + 1}. <span class="lc-u">${esc(o.name)}</span></div>
+      <div class="lc-track" style="width:${(o.rem / max * 70).toFixed(1)}%">
+        ${o.liq > 0 ? `<span style="flex:${o.liq};background:${OIL_COLOR}" title="${esc(o.name)} · Oil: ${n0(o.liq)} million boe"></span>` : ''}
+        ${o.gas > 0 ? `<span style="flex:${o.gas};background:${GAS_COLOR}" title="${esc(o.name)} · Gas: ${n0(o.gas)} million boe"></span>` : ''}</div>
+      <div class="lc-val">${n0(o.rem)} · ${(o.rem / grand * 100).toFixed(1)} %</div></div>`).join('');
+    legend = `<span class="ex-leg"><span class="ex-dot" style="background:${OIL_COLOR}"></span>Oil</span>
+      <span class="ex-leg"><span class="ex-dot" style="background:${GAS_COLOR}"></span>Gas</span>`;
+    note = `Net remaining reserves 1 January ${ry}, million boe, with share of the DCS total. Hover a bar for the fields; click a company to open it in Companies.`;
+    setChartTitle('Danish Continental Shelf · Reserves', `Net remaining reserves per company, 1 January ${ry} · million boe`);
+    info = `<strong>Net reserves:</strong> each field's remaining reserves per 1 January ${ry} (ENS «Resources and forecasts», fields in production and approved developments) × the company's licence share today &nbsp;|&nbsp; <strong>Unit:</strong> million boe &nbsp;|&nbsp; ENS rounds each field to whole million m³ / bn Nm³, so small fields count as zero &nbsp;|&nbsp; ${DCS_GAS_NOTE}`;
+    table = `<caption>Net remaining reserves 1 January ${ry} · million boe · current licence shares (ENS ${esc((dcsData.ownershipUpdated || '').slice(0, 10))})</caption>
+      <thead><tr><th>Company</th><th>Oil</th><th>Gas</th><th>Total</th><th style="text-align:left">Fields</th></tr></thead>
+      <tbody>${list.map(o => `<tr><td>${rowLink(o.name, open(o.name), `Open ${o.name} in Companies`)}</td><td>${n0(o.liq)}</td><td>${n0(o.gas)}</td><td>${n0(o.rem)}</td>
+        <td style="text-align:left;white-space:normal">${esc(fieldList(o))}</td></tr>`).join('')}</tbody>`;
+    lastDatasets = [{label: 'Oil, million boe', data: list.map(o => +o.liq.toFixed(1))}, {label: 'Gas, million boe', data: list.map(o => +o.gas.toFixed(1))}];
+    pptSpec = {kind: 'cat', dir: 'bar', stacked: true, labels: list.map(o => o.name), yTitle: 'million boe',
+      series: [{name: 'Oil', type: 'bar', color: pptHex(OIL_COLOR), values: list.map(o => +o.liq.toFixed(1))},
+               {name: 'Gas', type: 'bar', color: pptHex(GAS_COLOR), values: list.map(o => +o.gas.toFixed(1))}]};
+  } else {
+    const withProd = all.filter(o => o.prod > 0);
+    const small = withProd.filter(o => o.prod < minProd).length;
+    const zero = withProd.filter(o => o.prod >= minProd && !(o.rem >= 0.05)).length;
+    list = withProd.filter(o => o.prod >= minProd && o.rem >= 0.05).map(o => ({...o, life: o.rem / o.prod}))
+      .sort((a, b) => b.life - a.life || a.name.localeCompare(b.name));
+    const totRem = list.reduce((t, o) => t + o.rem, 0), totProd = list.reduce((t, o) => t + o.prod, 0);
+    const lifes = list.map(o => o.life).sort((a, b) => a - b);
+    const median = !lifes.length ? 0 : lifes.length % 2 ? lifes[(lifes.length - 1) / 2] : (lifes[lifes.length / 2 - 1] + lifes[lifes.length / 2]) / 2;
+    const max = list.length ? list[0].life : 1;
+    facts = [['Companies ranked', list.length], ['DCS reserve life', totProd ? `${n1(totRem / totProd)} years` : '—'],
+             ['Median', `${n1(median)} years`], ['Under 5 years', list.filter(o => o.life < 5).length]];
+    bars = list.map((o, i) => `<div class="lc-row" onclick="${open(o.name)}" role="link" tabindex="0" onkeydown="if(event.key==='Enter')${open(o.name)}"
+        title="${esc(`${o.name} · ${n0(o.rem)} million boe remaining ÷ ${n0(o.prod)} million boe produced in ${V} = ${n1(o.life)} years`)}">
+      <div class="lc-name" title="${esc(o.name)}">${i + 1}. <span class="lc-u">${esc(o.name)}</span></div>
+      <div class="lc-track" style="width:${(o.life / max * 70).toFixed(1)}%"><span style="flex:1;background:${C}"></span></div>
+      <div class="lc-val">${n1(o.life)} yrs</div></div>`).join('');
+    legend = `<span class="ex-leg"><span class="ex-dot" style="background:${C}"></span>Reserve life, years</span>`;
+    note = `Net remaining reserves 1 January ${ry} ÷ net production in ${V}, years. Hover a bar for the volumes; click a company to open it in Companies.`;
+    setChartTitle('Danish Continental Shelf · Reserves', `Reserve life (R/P) per company, 1 January ${ry} · years`);
+    const left = [small ? `${small} ${small === 1 ? 'company' : 'companies'} under ${NCS_LIFE_MIN_BOED.toLocaleString('en')} boe/day net in ${V}` : '',
+                  zero ? `${zero} ${zero === 1 ? 'company' : 'companies'} without reserves` : ''].filter(Boolean);
+    info = `<strong>Reserve life (R/P):</strong> net remaining reserves per 1 January ${ry} (ENS) ÷ net production in ${V} (ENS monthly reports), both with today's licence shares &nbsp;|&nbsp; ` +
+      `<strong>DCS reserve life:</strong> total net remaining ÷ total net production of the companies in the ranking &nbsp;|&nbsp; Left out: companies without production in ${V}${left.length ? ', ' + left.join(', ') : ''}` +
+      `${Object.keys(inc).length ? ` &nbsp;|&nbsp; ${Object.entries(inc).map(([a, b]) => `${esc(dcsName(a))}'s production is counted, where ENS books its reserves in ${esc(dcsName(b))}`).join('; ')}` : ''}` +
+      ` &nbsp;|&nbsp; A high R/P can mean undeveloped or ramping-up reserves; a low R/P, a mature portfolio &nbsp;|&nbsp; ${DCS_GAS_NOTE}`;
+    table = `<caption>Reserve life per company · net remaining 1 January ${ry} ÷ net production ${V}</caption>
+      <thead><tr><th>Company</th><th>Remaining, mill boe</th><th>Production ${V}, mill boe</th><th>boe/day ${V}</th><th>Reserve life, years</th></tr></thead>
+      <tbody>${list.map(o => `<tr><td>${rowLink(o.name, open(o.name), `Open ${o.name} in Companies`)}</td><td>${n0(o.rem)}</td><td>${o.prod.toFixed(2)}</td>
+        <td>${Math.round(o.prod * 1e6 / daysInYear(V)).toLocaleString('en')}</td><td>${n1(o.life)}</td></tr>`).join('')}</tbody>`;
+    lastDatasets = [{label: `Net remaining 1 Jan ${ry}, million boe`, data: list.map(o => +o.rem.toFixed(1))},
+                    {label: `Net production ${V}, million boe`, data: list.map(o => +o.prod.toFixed(2))},
+                    {label: 'Reserve life, years', data: list.map(o => +o.life.toFixed(1))}];
+    pptSpec = {kind: 'cat', dir: 'bar', stacked: false, labels: list.map(o => o.name), yTitle: 'years',
+      series: [{name: 'Reserve life, years', type: 'bar', color: pptHex(C), values: list.map(o => +o.life.toFixed(1))}]};
+  }
+  document.getElementById('chartArea').innerHTML = `${toggle}
+    <div class="pf-facts" style="margin-bottom:10px">
+      ${facts.map(([l, v]) => `<div class="pf-fact"><span>${l}</span><strong>${esc(String(v))}</strong></div>`).join('')}
+    </div>
+    ${bars || '<div class="status">No companies to show.</div>'}
+    <div class="ex-legend">${legend}</div>
+    <div class="pf-map-note">${note}</div>`;
+  setInfo(info);
+  setChartTable(list.length ? `<table class="res-table">${table}</table>` : '');
+  lastLabels = list.map(o => o.name); lastXTitle = 'Company';
+  document.getElementById('downloadBtn').disabled = !list.length;
 }
 
 // ── DCS: VALUATION BETA ──
