@@ -3,6 +3,121 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "2 wells changed",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": [
+    "25/2-S-4 CH: completion – → 2026-11-20",
+    "25/11-G-26 BY1: completion – → 2026-11-09"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Discoveries",
+   "key": "discoveries",
+   "summary": "1 new discovery: 34/10-56 S (Rav)",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": [
+    "New: 34/10-56 S (Rav) (status: Production not evaluated, hc: GAS/CONDENSATE, year: 2026, operator: Equinor Energy AS, area: North sea)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "1 well changed",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": [
+    "34/10-56 S: content – → GAS/CONDENSATE; td – → 4959.0"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence history",
+   "key": "licence_history",
+   "summary": "updated",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence register",
+   "key": "licence_all",
+   "summary": "updated",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence transfers",
+   "key": "licence_transfers",
+   "summary": "3 new transfers",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": [
+    "2026-11-30 PL 293 B: 20 % from DNO Norge AS to Equinor Energy AS (transfer)",
+    "2026-11-30 PL 293 CS: 20 % from DNO Norge AS to Equinor Energy AS (transfer)",
+    "2026-11-30 PL 1245: 10 % from DNO Norge AS to Equinor Energy AS (transfer)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "1 licence changed",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": [
+    "923 B: validTo 1836345600000 → 1893369600000"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "1 rig move",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": [
+    "Rig DEEPSEA YANTAI moved to 63.12°N 7.95°E (sea)"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
@@ -11,6 +126,81 @@
     "02:41"
    ],
    "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-02",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-02: USD 9.8416, EUR 10.6840, GBP 12.8129, SEK 0.9515, DKK 1.4296, CHF 11.5841, CAD 6.9031"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Price history",
+   "key": "price_history",
+   "summary": "updated",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-01",
+   "times_utc": [
+    "03:54"
+   ],
+   "facts": [
+    "2026-12-01: 85.39 EUR/MWh",
+    "Change from 2026-11-30 (86.34) to 2026-12-01: -0.94 EUR/MWh"
+   ]
   }
  ]
 }
