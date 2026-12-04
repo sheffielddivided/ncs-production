@@ -14,12 +14,12 @@
   "https://news.cision.com/okea/ListItems?format=rss": {
    "company": "OKEA ASA",
    "title": "Cision News",
-   "n": 30
+   "n": 32
   },
   "https://news.cision.com/var-energi-asa/ListItems?format=rss": {
    "company": "Vår Energi ASA",
    "title": "Cision News",
-   "n": 31
+   "n": 32
   },
   "https://kommunikasjon.ntb.no/rss/releases/latest?publisherId=16387318": {
    "company": "Petoro AS",
@@ -29,7 +29,7 @@
   "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no": {
    "company": "ConocoPhillips Skandinavia AS",
    "title": "\"site:www.conocophillips.no\" - Google Nyheter",
-   "n": 53
+   "n": 58
   },
   "https://news.google.com/rss/search?q=site:https://nordic.totalenergies.com/nb&hl=no&gl=NO&ceid=NO:no": {
    "company": "TotalEnergies EP Norge AS",
@@ -44,7 +44,7 @@
   "https://newsweb.oslobors.no/search?category=&issuer=1015&fromDate=&toDate=&market=&messageTitle=": {
    "company": "DNO Norge AS",
    "title": "NewsWeb · DNO ASA",
-   "n": 54
+   "n": 55
   },
   "https://newsweb.oslobors.no/search?category=&issuer=1309": {
    "company": "Equinor Energy AS",
@@ -73,6 +73,34 @@
   }
  },
  "items": [
+  {
+   "f": "https://newsweb.oslobors.no/search?category=&issuer=1015&fromDate=&toDate=&market=&messageTitle=",
+   "t": "DNO Announces First Oil from Bestla Field",
+   "u": "https://newsweb.oslobors.no/message/688059",
+   "d": "2026-12-03",
+   "s": "Additional regulated information required to be disclosed under the laws of a member state"
+  },
+  {
+   "f": "https://news.cision.com/var-energi-asa/ListItems?format=rss",
+   "t": "Vår Energi receives credit rating upgrade from Moody’s",
+   "u": "https://news.cision.com/var-energi-asa/r/var-energi-receives-credit-rating-upgrade-from-moody-s,c4432784",
+   "d": "2026-12-03",
+   "s": "Sandnes, Norway, 3 December 2026: Vår Energi ASA (OSE: VAR, “Vår Energi”, “the Company”) has been upgraded by Moody’s Ratings (“Moody’s”) to a long-term issuer credit rating of Baa2 from Baa3, with a stable outlook. The upgrade reflects the material strengthening of Vår Energi’s business profile, …"
+  },
+  {
+   "f": "https://news.cision.com/okea/ListItems?format=rss",
+   "t": "OKEA ASA increases ownership in the Brage hub",
+   "u": "https://news.cision.com/okea/r/okea-asa-increases-ownership-in-the-brage-hub,c4432754",
+   "d": "2026-12-03",
+   "s": "Trondheim, 3 December 2026 - OKEA ASA (OSE: OKEA) has entered into a sale and purchase agreement with Lime Petroleum AS (\"LIME\") to acquire its 33.8434% working interest (\"WI\") in the Brage field and 17% WI in the Bestla field for a cash consideration of USD 190 million. Highlights · Acquisition of …"
+  },
+  {
+   "f": "https://news.cision.com/okea/ListItems?format=rss",
+   "t": "OKEA ASA – Production from Bestla ahead of schedule",
+   "u": "https://news.cision.com/okea/r/okea-asa---production-from-bestla-ahead-of-schedule,c4432718",
+   "d": "2026-12-03",
+   "s": "(Trondheim, 3 December 2026) OKEA ASA (OSE: OKEA) has started production from the Bestla field. The project was completed ahead of schedule and below budget. Gross production is expected to reach approximately 25,000 barrels of oil equivalent per day at plateau. “Bestla shows how we use existing …"
+  },
   {
    "f": "https://www.orlen.pl/en/about-the-company/media/press-releases-categories/upstream",
    "t": "ORLEN makes new gas and condensate discovery in the North Sea",
@@ -4277,6 +4305,13 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Bærekraftig utvikling - ConocoPhillips Norway",
+   "u": "https://news.google.com/rss/articles/CBMif0FVX3lxTE91azlybDRGMjd6TjNCQ2FOSUlIVkZXVUNIUkhwcEN5R2V5QTdTM1MtM0NzM3hDRzJ5cW5SZWhQazFiYjJfcXh1NHNheWdpWEZ2SXp5am5yaF9WeHZiRUVRZFZFSW5hOUxXUUNNVTFmMjd4VlhRZm5USTU5alkwVW8?oc=5",
+   "d": "2025-01-17",
+   "s": "Bærekraftig utvikling ConocoPhillips Norway"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
    "t": "Sikkerhet, helse og sikring - ConocoPhillips Norway",
    "u": "https://news.google.com/rss/articles/CBMiekFVX3lxTE1wRW1xY0pwZ3MtQXBiQi1adG9MdG1oRjFfaC1nOGdLWFhseEgyMHdJRUZ3NlFjZFRibTFqT01SSU42WHFoX3FDdlJvSTJLTW1XYjV0cmJkSmFubHNqV0VUckxoWTlJdGxiVU5ZN0h4MGFOZVZEdzZVUk1R?oc=5",
    "d": "2025-01-17",
@@ -4410,6 +4445,13 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNO ASA - Kapitalforhøyelse i forbindelse med oppfyllelse av opsjonsavtaler - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMivgFBVV95cUxPQjVwbmVaTXhuYlFPZnp1bl91WVRTMGxFRWRWcl8yYi1oQXVPWEc4RGdUYzNuZVRkUUNPbEFPckZJNGpSdk1zUXhablpGQ0xoSW9SODB1TExORzBCb1JYdUY3OTg5MHY3eGxuazdTeEdXUE9WWkV1UGlYczNtQnZHajl5YUQ3UnJqaUdVaS1SM3NyTTlZZDBuTGlPS281WVdiZDAtUTZrSmVvYVNYelFJUkV2OWNCUUV6c1RXUjJR?oc=5",
+   "d": "2024-08-28",
+   "s": "DNO ASA - Kapitalforhøyelse i forbindelse med oppfyllelse av opsjonsavtaler dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
    "t": "Produksjonsrekord igjen for DNO - Januar-produksjonen over 21.000 fat pr. dag | Announcements | Investors - dno.no",
    "u": "https://news.google.com/rss/articles/CBMivAFBVV95cUxOM0xrSDFJQldyV1FFR193ZEFzRlJia1RQSjRFcXppbmtMdEtUMExqVmo3dkJOUVJ2bzBfN1ZhM2RvZHE1WDItYjI0V2oxREpyNi1zaHNFLVIzS1ZDdVJOTmlubTNmOXFTM2xGYnVSMlJmNGlERzlzUlFOOTFINktMR2VBZHRUUW9KWE1fYWVXaXhlZXdxVkVFWndWV3hnWWxfdFdmWmYzNDZ1YVQyZXZvcGxhekNpOHQ5NFd3YQ?oc=5",
    "d": "2024-08-28",
@@ -4480,10 +4522,24 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNO har fullført boring av Tasour 3 i Blokk 32 Yemen | Announcements | Investors - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMiogFBVV95cUxPU3lhSmhWa0ctdXdMMXVadkYxeXpoLWNmWXM0OXVPYVIxZG1DRW1KQTNaenFIb083MGFiSmNoSm9yVndJdV9yUGVpdi1xOXhMWFdFMHpNekRuMW9zOGRubkpBQ0dyakg3cFkzNzZEMzJTYUlsRVBsS1g1ajdCc1J3QW5lWGJ0RTJrUktBck5QQ2RoUjg2cDZwOGZ6MzAtdkFTOFE?oc=5",
+   "d": "2024-08-28",
+   "s": "DNO har fullført boring av Tasour 3 i Blokk 32 Yemen | Announcements | Investors dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
    "t": "DNO har fullført avgrensningsboring i Blokk 32, Yemen | Announcements | Investors | DNO ASA - dno.no",
    "u": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNelU5Y09vZThqRGYwQmFrdnBpX0s3eEEzQWFuREdVSHAzblQtU1FrN2ZCSGtXWHF5STQtdWdrcWhGM29TWTVsRlhVRy1aT1JvQVUwSjhmZnBwSUlmSkFJbG02TVJwNV9hTXB6d1drOTVBUWl3aTA2M3J0dWtSZk1WTEk5cXhVVGQ4czkzcmduQmFRdWkyUHBIMmRlLW8tQ2xoN2c?oc=5",
    "d": "2024-08-28",
    "s": "DNO har fullført avgrensningsboring i Blokk 32, Yemen | Announcements | Investors | DNO ASA dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNO ASA - Foreløpig ingen utvidelse av obligasjonslån - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNZ3hGamROMDJmdmlFT0NHWGE3TkhjSjZvYmFFYUczd1lPMUs0a19CRGJIWWVSMHdUUlRkdUs1Mk9fM3FfUGtvVnUtUExnZUlHQWJRRzBEaW1WYW9hekNOSGJsYk9nMTYxdzA0TlJCeFVwWTh3WURuV2pUZUFidHAzMU1kRXNuQmxmMmZwX1AzUVNXZW0wREZ1UlEyWENvRFlHekE?oc=5",
+   "d": "2024-08-28",
+   "s": "DNO ASA - Foreløpig ingen utvidelse av obligasjonslån dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4501,6 +4557,20 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNO - Resultat fra boring på PL 006 (Tyr prospektet) | Announcements | Investors | DNO ASA - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMinAFBVV95cUxNcngyTHRXVkFOWGd0RVpIdi1oWWoxcVZIOXRrM3Y4YkhnT0RhNWQ3UXBDTXIzTW1RVEFpOUJMVGY1cXlud2Rrb0QtU2ZuN1IwTk9DNnVHVk53OTVMTlo5TVZfbE04bmhtOFVfaHBPYUh0LWJUT19KRnhETnpyZmFVTENxdlVXZTh5VHM0WWFjWlJkcVJnVHEta0Y2TUg?oc=5",
+   "d": "2024-08-28",
+   "s": "DNO - Resultat fra boring på PL 006 (Tyr prospektet) | Announcements | Investors | DNO ASA dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "UTVIDELSE AV OBLIGASJONSLÅN ISIN NO 001 022658.2 | Announcements | Investors - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMimwFBVV95cUxPVXdoLW1VVmxibHM0VnR1R1loN3NrYXcyb0cwTmFYNlNsSHdIck9DeURSTWEtQ2xLa20yNzNuZjBxelpNRXkzMjB0UTM1YjhGckgyS2lUYkd1V2FhLVktSFFOXy01d0hBZVhNWFRnbkl4UHFmam1BZ0RmR0FoV0FSNXh3cXVQcVMxWFI3NzQ5SnZhNHRBWktWRnNYNA?oc=5",
+   "d": "2024-08-28",
+   "s": "UTVIDELSE AV OBLIGASJONSLÅN ISIN NO 001 022658.2 | Announcements | Investors dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
    "t": "Nærståendes erverv og salg av aksjer i DNO ASA - dno.no",
    "u": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOemNlVVBXdms5d2VITU9MX0sxOWRjS1pwU0l3dnVOOU5kMkh3RC1VWEdFVUdQTXRpNVhYLWptUk4talpmWmk0SUZxTnkyWGw0QTJKS1NVeFFBaGE5VHJHTGxvMlh3OGNmYmlwR21KVWh3c3E1MzVrQVoxRWxFZ3EwelY3QnN1aWI3LWV3d2lvb2t0bTFxRmN3MWJhRQ?oc=5",
    "d": "2024-08-28",
@@ -4515,10 +4585,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO vurderer hale- og småfelt på norsk sokkel | Announcements | Investors | DNO ASA - dno.no",
+   "t": "DNO vurderer hale- og småfelt på norsk sokkel | Announcements | Investors - dno.no",
    "u": "https://news.google.com/rss/articles/CBMimAFBVV95cUxNaDVqVzh1aS0tbC1yYWxSTm5va2VLUFBCaU1EUUVKaDlaZzYtaWZEbjluOUVFaE5UUEZjLVdOWTBEbTd2R2dQWGNoX2ZmUUxLSklqT3RhZDRYczVrQ2YwOE1sV3JDeGFQWlF1ejdnUVlHQ2VCMGp0X1V6UUhRc0hMMlA2VllYeV9hSm1SUHFNTDk1NWlMYVBwcw?oc=5",
    "d": "2024-08-28",
-   "s": "DNO vurderer hale- og småfelt på norsk sokkel | Announcements | Investors | DNO ASA dno.no"
+   "s": "DNO vurderer hale- og småfelt på norsk sokkel | Announcements | Investors dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4526,6 +4596,13 @@
    "u": "https://news.google.com/rss/articles/CBMilwFBVV95cUxQYmtYSE95SEJxOW8zWE8zNmdPN1JJNGtDQlE2bHdzcTNpX3hwdVdTUG9rdzlVdjVVSldaSW5JV1ZXRGFJU3lBMFpTaHhnUE5xaVJuMDBTdXppa3lucExyVnl3Sy1DS2hLRnI5ajZuMnlEN2VpNXBteUdyUUFBQzVKM045bWI0X3dhQ1V1elUweEpWc1VSYlQ4?oc=5",
    "d": "2024-08-28",
    "s": "DNOs oljeproduksjon i august - 13.783 fat pr. dag | Announcements | Investors dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNOs novemberproduksjon over 24.000 fat pr. dag | Announcements | Investors | DNO ASA - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMilwFBVV95cUxOSFh5MU9OeXg5Y1N6RnY4SzIyZ0J2VUFkM284UldiVVJIeFNjN0ExWXBfMVFMeU56UEx1aUdiZDJkYWZHcXlPZHNzNm1uSFpGalktQWh0aUJTN3g3bGdNbDRlSDlYRUpPeThzYjJnQUlyMTBnYl9RbXVITHRKcFZOdTkyRVE2eVFpdWhFanhJUWE1OGJtSGNR?oc=5",
+   "d": "2024-08-28",
+   "s": "DNOs novemberproduksjon over 24.000 fat pr. dag | Announcements | Investors | DNO ASA dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4571,6 +4648,20 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "April-produksjonen ble 29.113 fat pr. dag - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMijwFBVV95cUxNMVJlTmxQTmM0RkNXU3ZDQjd5WWg2VGxsaFUtT1FVNDZUdm03Q0xzTG1tMmdUXzRPSDRrQlp5R1NLNHZRVmdWNmFJbU9DQm9DM1l2OXVZS3gyZmhORnNlZV9GbXRHXzlGZVZteDBjYUo0VXZkaVdaUHNVc2tjUkFhQy1lVzkwWTlBUERXMFd0TQ?oc=5",
+   "d": "2024-08-28",
+   "s": "April-produksjonen ble 29.113 fat pr. dag dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Nye andeler for DNO i PL 203-området | Announcements | Investors | DNO ASA - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMijAFBVV95cUxQRmx4azEzVDFLRFVJWjlVcXBmTmN1MGlJbEhLbV9UOFJ4LXFkWlRYM2UtU2dPWmFCb2tZd1dXTkZDYzVPZWV1X3NYTEEzdkhncE1RZHl1c1hXc0s5MFBZaFU0OVNtNVlUZnlZZDUyVVlpMmxoNURMNVB1LVNpSEFjczlHMnJJS3dpX2JkaA?oc=5",
+   "d": "2024-08-28",
+   "s": "Nye andeler for DNO i PL 203-området | Announcements | Investors | DNO ASA dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
    "t": "DNO øker til 100% i Irsk oljeselskap | Announcements | Investors | DNO ASA - dno.no",
    "u": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxQOFYtLVZjZG53a0hubUtEMlNxdnEzZTF2VFdfNW5DdHFzY0FjdmowYzc3aVl6cUFOY1hVMENtMmZrTDNTNTRidzNJbTc0RU00ZzR2SnU2RHRyTmJHUHVHZDA5X2xUWVhqTzhrMWxwMnBHck5JYnU0QWZpTFJqalNueEVvTWl4TmJvblg0?oc=5",
    "d": "2024-08-28",
@@ -4599,10 +4690,24 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNO ASA - Kjøp av små aksjeposter (2) - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNX24tZkYydzdwT1BkU0RodVh3ZGp1M2FYX1g5alo0QXpuNC1pOFhsd2daeGw5d3FBRVRtZUpUSVhCYko5WHFYOU56YnhLdGpfMFhfeEozRTBLTXRsZXhzd1dNMHlKT3ZRVTV2YVkzUEs5ci1NZEpsTUZDY0JQa2JaVWozVmZzR3BkVHc?oc=5",
+   "d": "2024-08-28",
+   "s": "DNO ASA - Kjøp av små aksjeposter (2) dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
    "t": "DNO KJØPER 10% AV OLJEFELTET GLITNE | Announcements | Investors | DNO ASA - dno.no",
    "u": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNUFBZSG9Scjkzd04wNThaZWcxbTA1NXIwVTMzalNxZjViY2J6dm5oaXVNc2dUWWVzemFERUZLbnNEcjJkV0hkV3A3THdUdlE4a2d4MkxvWFZEcUVwVUQycGo1dVA2Rl9lOE1OZmk3cHVESlNkejFSYV95bVh5Y21welRtOUNmdEFnbWc?oc=5",
    "d": "2024-08-28",
    "s": "DNO KJØPER 10% AV OLJEFELTET GLITNE | Announcements | Investors | DNO ASA dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNO ASA - KJØP AV SMÅ AKSJEPOSTER (4) - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMiigFBVV95cUxNOFlCNFVSMnNtQWZQclh0cDJQNW5DV282N21ZQWZpRDZ1bXlRXzFOOUNVckFLRWJ3YzdHaGc1UTBGZmJCWG9FZFpWNWFwcU9aY2t3WkZvMEdOWVJMaWZhazZYVU16YXF2aXVVX0EzdGt4SnQyWkdlWUg2ZVdnMWVCY0d4VDFONVNuMXc?oc=5",
+   "d": "2024-08-28",
+   "s": "DNO ASA - KJØP AV SMÅ AKSJEPOSTER (4) dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4620,6 +4725,13 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNO OVERTAR 24.45 % I BLOKK 53, YEMEN | Announcements | Investors | DNO ASA - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMihwFBVV95cUxPczVjOUZvVE1ueTJ2V0NuQ0h4S0Z2aTZULTRQMzdEZnRoTHhHS3IwOGNjNG5sYzZma0pjbkYtS0xZR1gyVlRhaEdrQ1Z4VEk5R25XVXhORmVXOFJoOGktX2h3VlVfTVlqeVFhSWk2S3JvcUZoVWVSWTRzVDRWTnlQRzNJdmJhMUk?oc=5",
+   "d": "2024-08-28",
+   "s": "DNO OVERTAR 24.45 % I BLOKK 53, YEMEN | Announcements | Investors | DNO ASA dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
    "t": "KJØP AV SMÅ AKSJEPOSTER - dno.no",
    "u": "https://news.google.com/rss/articles/CBMihwFBVV95cUxOWWRBal9UbW9nQlhXb09QdWVpZkwtQjV4NWJpLUxac3FfeUtiWmROWnN5OTI3T1BLcEZiV0FFWkF0cktMa0NIYlJmTWhGNF8yTTlKX0pjaV9HR2JBRE1IS2tPMzNlUzJieVhwcmx1ZU5hTUNFazVweDlEdk1DSlRoaFB0b3o4MFE?oc=5",
    "d": "2024-08-28",
@@ -4627,10 +4739,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO VIL TILBAKE PÅ NORSK SOKKEL | Announcements | Investors | DNO ASA - dno.no",
+   "t": "DNO VIL TILBAKE PÅ NORSK SOKKEL | Announcements | Investors - dno.no",
    "u": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPcWhITmFMZFltT2t3b2tja0JMTVc3Mm95MGVqam1NQi1EZVlFdzJaNjBNZ3RrZmtXcEF1ekV5aXcwdk5fMGZYLWc3S01sMlprZ1h3SkRmMUFSek85R0QtZ0ZBajFtZ2IyMGo5MGFrRklwbXJJYkJRX2IzNnJNa2M4R0pzM3dIQQ?oc=5",
    "d": "2024-08-28",
-   "s": "DNO VIL TILBAKE PÅ NORSK SOKKEL | Announcements | Investors | DNO ASA dno.no"
+   "s": "DNO VIL TILBAKE PÅ NORSK SOKKEL | Announcements | Investors dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4645,6 +4757,13 @@
    "u": "https://news.google.com/rss/articles/CBMigwFBVV95cUxNeHB4VTR0S2lUVzNsS3BLbFpza0QxRnlkUW5rZ3plMm45Z0dWcUdrRzhhUjVzZHoyZ2ZfZFdhMTVTNXQtcHZfWUVmeGt5cFo3VC1ONTk3VzNLeDdNZmV4bk5NRkpGMXgzb3NjV1poMmZPLUVPeThuTy1JRkc1X01pV1BPMA?oc=5",
    "d": "2024-08-28",
    "s": "DNO ASA - KJØP AV EGNE AKSJER (2) dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Kjøp av egne aksjer - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQd3NiVFkzaTlkdGp6bXdnUEtuTnhEdTVFaWwzT2RLWDBtU2U0aDVucTVTUTBuMUhFLXpocUhqZ0N6TU1meWRZbGN0cWFvVF8yS1NnLVJ3ZjBBbkhCbGVHeVpEWlBMNUlhUFlwUVJLRGFPM2xUQWhHNVdmZXAxeUk2SA?oc=5",
+   "d": "2024-08-28",
+   "s": "Kjøp av egne aksjer dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -4701,6 +4820,13 @@
    "u": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxNMjhhVzRfbldCQ19pR0JERmNvc1lBX3VFcXgxeTVnY0RiZjAzSG9vWThreWRveHViRzZnSHI0anlBel9ad0xCOXBDZGJXX0VJTk9vcjkxbFdjemJTTmZQOExwYzdSSW1TOVF4cUZ5U3MyT3Q1RXh3emhodUQxemxTX202eFd3MUg4ZjVjZm5WV2FZZW4wSmVTSUhsWGdCUTYxUV9sT0tSR0ZzYklaVzlQaW5WT2d4ZTlCdnJuMWh4eXNiV3ZRMTJFSkVQZVREYXdmVDVLY1BVTkRrcF9tYlNNVmpOODRCdw?oc=5",
    "d": "2024-08-28",
    "s": "DNO - Supplerende opplysninger - tvungen innløsning av aksjeeiere som eier 33 eller færre aksjer i DNO ASA dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Supplerende opplysninger i forbindelse med tvungen innløsning av aksjeeiere som eier 33 eller færre aksjer i DNO ASA. - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxPd0RxSEtsUU1ES0dZU2VRbUZpLXlOTEVNcVZxcWg5blAwZmplbEFxOGNWMmdKV1dWdkFmY0RNZWthaXBIZmRxX21iN0E5UDR3VzVUVndCb0Z4S3FBT3FCdFk0dkNBOHhicDhwak9MandPSzNmRW9Pa1F3ZVNlZktGUTZ0NV81OUJ3d3B1eG5lUnljWkt2ZHF0Vml6MkluYXZBMHRsWTgzNzJJdmpHaF9oekctWndPaGw5NHlHdzZzWlNJcWJZdUpETGpkeDB2YlRVc3BYNW1WV0xFRE5GVjhlRlM4ckVTX2JpbE1sTmRKbHRyTWJEMHBfUw?oc=5",
+   "d": "2024-08-28",
+   "s": "Supplerende opplysninger i forbindelse med tvungen innløsning av aksjeeiere som eier 33 eller færre aksjer i DNO ASA. dno.no"
   },
   {
    "f": "https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/",
@@ -5319,6 +5445,13 @@
    "s": "All Presentations dno.no"
   },
   {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNO: Broom utbygging godkjent | Announcements | Investors - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMigAFBVV95cUxNOEt6QXlCbDJ6bzMybHJ6Z0N1WVdZM3pJS1czWkJhQmJXWWJFNlpVZURxLVEyNlJVRms5Z1lWY01URG9rTWFmUnc1TlAyZ1UtbU04Z19oZVRpS2gxLVZ6dWxlUWo1aFNXVUotZVpmeThPc08xZmRyazJLOEoxaGgxSQ?oc=5",
+   "d": "2022-09-04",
+   "s": "DNO: Broom utbygging godkjent | Announcements | Investors dno.no"
+  },
+  {
    "f": "https://news.google.com/rss/search?q=site:https://nordic.totalenergies.com/nb&hl=no&gl=NO&ceid=NO:no",
    "t": "Generelle vilkår og betingelser for bruk | TotalEnergies - TotalEnergies Nordic",
    "u": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9QZnBENW1sa2N1NVNaR050NHdlS1NKdGE2ZlFhVENIcGRMR2hQVG1ENDhMVWt6RFc1RmlzOVRNa19BeHBpTS1sVGg2bWJ5TFpYTFNULXJXQm1yWVhvVEhtZ0o4T0x0b3JSem5rUW1vbw?oc=5",
@@ -5331,6 +5464,13 @@
    "u": "https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/harbour-energys-half-year-results-2022/",
    "d": "2022-08-25",
    "s": "Harbour Energy plc is pleased to announce its half-year results for the period ended 30 June 2022."
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Bli bedre kjent med ConocoPhillips på ONS - ConocoPhillips Norway",
+   "u": "https://news.google.com/rss/articles/CBMinwFBVV95cUxNOF9CeXZPWWRfR2dkWlFwQjh3V294MFBHd1FXNVpJUXA4Z05hZUJsMk91TzBILU5sLXFHVFBjNnNJVHBRblE0bjhhaGh3TkdTSzlRMWlzeHhEaEVlSnRfZ1BidG1TMGV3aUlSOXVjRUZ0b1l5bHdySnd6SUw2RzZsYWg4amlQazBxcW5EOUV2VGhya09FREw4dVZodlF4NGs?oc=5",
+   "d": "2022-08-22",
+   "s": "Bli bedre kjent med ConocoPhillips på ONS ConocoPhillips Norway"
   },
   {
    "f": "https://kommunikasjon.ntb.no/rss/releases/latest?publisherId=16387318",
@@ -5530,10 +5670,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO ASA - Fullmakt til erverv av egne aksjer - dno.no",
+   "t": "Fullmakt til erverv av egne aksjer - dno.no",
    "u": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNNEpZbXFBMm83dG51UTJGNlFqWk5pNDd6Z3RsenlRLXhUdkt6b2h1SV9Ha0JjbWJiR0pDMGstcEtMMlZmU0NGMXBSWDJIYjI3dGJNVXlPLWdFWjBtOHd3alExWUtIWWpBVDBfRFpXM2V6UWNVQ2ZUeUN3TEtqRWpxQ2p2RkFMeklEdlFOdTN3UHo0dTg?oc=5",
    "d": "2021-09-23",
-   "s": "DNO ASA - Fullmakt til erverv av egne aksjer dno.no"
+   "s": "Fullmakt til erverv av egne aksjer dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:https://nordic.totalenergies.com/nb&hl=no&gl=NO&ceid=NO:no",
@@ -5565,10 +5705,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Aksjeopsjoner til selskapets styre, ledelse og prosjektmedarbeidere - dno.no",
+   "t": "Aksjeopsjoner til selskapets styre, ledelse og prosjektmedarbeidere | Announcements | Investors - dno.no",
    "u": "https://news.google.com/rss/articles/CBMiswFBVV95cUxOem82Zm80a3JvNGJkSWhGdkhNVFdRTS12bVhlX2ZDc216ZzZYUm9FU2ttTER0ZEw0UV9fTXJKX1hpT0ZnSUtrTFdVZ1IzdHVXbDd4Z0UxU3dlNHZmQXNwdlR0b0V3dHo5eTBqZ0t4VHhEVk5ZcFRJeFlYbXJtdUhRLVhwRlBkaWp2VFlVdGxqMkVhMlNabThTdGthWDM4UDU1MlRhek5YNU9FSzVoaEp6MFBrNA?oc=5",
    "d": "2021-07-27",
-   "s": "Aksjeopsjoner til selskapets styre, ledelse og prosjektmedarbeidere dno.no"
+   "s": "Aksjeopsjoner til selskapets styre, ledelse og prosjektmedarbeidere | Announcements | Investors dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -5632,6 +5772,13 @@
    "u": "https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/share-consolidation-total-voting-rights-2021/",
    "d": "2021-06-25",
    "s": "Harbour confirms that the Share Consolidation will become effective such that shareholders who were on the Company’s register of members at 6:00pm on 24 June 2021 will hold 1 New Ordinary Share of 0.002 pence each for every 20 Existing Ordinary Shares of 0.0001 pence each previously held."
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "DNO ASA - Information about Independent Oil Tools ASA - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOaE5HN3VOWFlpMmxoTjRMTU41QkktQ1YwbDA4UnNFQnd6MV9TLTJlLXVuYl9MRmZmRnpibl9JWWJBcWJ6WE1nbTI1QXBXbVFoVmxpem9vRk12REZlWDlUaFo3YWRacHY2NlllUWkzbm0wdG94SFR0Tk9FQlNyWG9nT2UwMjhJVkdQWUZGaTQ4X3o0SmFOZWtJRHQ5NXZQdmc?oc=5",
+   "d": "2021-06-25",
+   "s": "DNO ASA - Information about Independent Oil Tools ASA dno.no"
   },
   {
    "f": "https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/",
@@ -5754,10 +5901,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Fisjon av Offshore & Services - dno.no",
+   "t": "DNO ASA - Fisjon av Offshore & Services - dno.no",
    "u": "https://news.google.com/rss/articles/CBMiigFBVV95cUxQdkxXWjk5Z2ctLTJwbEFFMkVrOTlIdFdNOWUxMkxLWFF4cV9wLTVmaXhCa1hNaHdIRFdwRl9zVHhnNVJ1a3BBM3k2ZmFUalQ3MFZfSWlQUllST2VBQXh3NFZ6ZEUwRkpxYUhVMDc0T1FYNWRJeDFRaXlWb2dvWFFsUkZ4bFJxTWVveGc?oc=5",
    "d": "2020-12-09",
-   "s": "Fisjon av Offshore & Services dno.no"
+   "s": "DNO ASA - Fisjon av Offshore & Services dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -5796,10 +5943,17 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO ASA - Presentasjon Pareto Oil and Offshore Conference - dno.no",
+   "t": "Meldepliktig handel - dno.no",
+   "u": "https://news.google.com/rss/articles/CBMidEFVX3lxTE9LWF9OUlgwcTVqLXd0LVh2ZVFLTDk1UlM2d0lBQWF3Zk5qb1ZfR2dLSWlwejdYdGIzTE5LRUlfLV9odmwzLURjRUYwdFZkZElhdE4ta1FQY1p5UjNRZk1yZmduQm5BLVZZWFBwcjV0TjFHaEw0?oc=5",
+   "d": "2020-11-28",
+   "s": "Meldepliktig handel dno.no"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Presentasjon Pareto Oil and Offshore Conference - dno.no",
    "u": "https://news.google.com/rss/articles/CBMipAFBVV95cUxPTnQ2ZFB4X3BWWFBma2RDekc2dFVPMW0wdUs5R1piUEEwelVpT3lNcGhhU0ZPWVJBeUtOUVNJWnFSRmVvNmNCYm5nZ0UzbGctdUlHZEIxb2g0TVc2cGdLOGpCdFJDVi1aMS1DaEhBRk9ObVJjSzVmV2JRdXVkVW1wYklMS09EZ1h2VVgwLWJDYnZGR2JyNVJSMjJJbFoyTWFsVllQNA?oc=5",
    "d": "2020-11-19",
-   "s": "DNO ASA - Presentasjon Pareto Oil and Offshore Conference dno.no"
+   "s": "Presentasjon Pareto Oil and Offshore Conference dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
@@ -5807,118 +5961,6 @@
    "u": "https://news.google.com/rss/articles/CBMiogFBVV95cUxNRXNrUFNfdUhXMkxLQ1h6eGt3Y0FUYmpNSkJEV2RZbWdmU1dtUVRrSGFNT3dBX01QVTJLMFotWjRqZDU4dTkyQUNqNXE1TDExeW16dkZmMGR5R0xvQ0dBckJ1QV9YNk1aUDhLNXRxMVNrZjZFYUczV3AtTEpIMGpMdTgxSXdaUXNNWFFPYWdjTDEzTzNmTDBYUV9BYTZDMUpGVFE?oc=5",
    "d": "2020-11-19",
    "s": "DNO ASA - Information about Independent Oil Tools ASA (1) dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "REGNSKAPSMESSIGE VURDERINGER 4. KVARTAL 2002 - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMilAFBVV95cUxNbG8zaEI4UU9xc25XREVXSTdVbmJTQWs1elNhRU9Vb3hNLU1RQWhETXFNZGQ1OWM3NkY2UDJKd1pReGEtS2kzcEttWm5mRzM1TjhCZmdoMkFCdm5VYlBvX1ZIYWxQMmh0ejZkNGF2UU00aFZ3ZEtKWTBFYjdzRHV2MS1YX1VaVUxJclFOdWVuYlQ1X3VJ?oc=5",
-   "d": "2020-11-19",
-   "s": "REGNSKAPSMESSIGE VURDERINGER 4. KVARTAL 2002 dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO ASA - Ordinær Generalforsamling - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxPRWc3cTZRWjhRdlZpWjdvbUVQdlIweHBJX3VmMnpVQnctUG5JTUVnS1lsUG1hdmtudG5JV29mc3hxMWFnZ1hwQWxiT2UxQjJkNnVCWnM2TUw4bndYc2dvbkhuWUl5ZVRUWGowR3JkdjZpcUF0MWtienhOR09hXzlGdktBeEhhMDc5?oc=5",
-   "d": "2020-11-19",
-   "s": "DNO ASA - Ordinær Generalforsamling dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Dokumenter til generalforsamling | Announcements | Investors - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMihgFBVV95cUxPSHZ3eW5uVk9GdEwyR3BLaHg5LV95bjF3bHFMT0NscnhHOHZhcVVVLWpuaVd3bDVVR2lEOG9qUkNCS1ZVVVZFSC1TZ2RLVXd3MFlWdWVOME90dkhWMUYxYUc3Q0ZTWlRsak5kYnhfLXBfU1FzRWpYUjNzVDJkSVJ0QTI5Skpudw?oc=5",
-   "d": "2020-11-19",
-   "s": "Dokumenter til generalforsamling | Announcements | Investors dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Oljefunn vest for Tasour-feltet - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMihAFBVV95cUxNei1WbERuSWUxc0VyWFJwTUJIVUhiNnFWamhOMTBteXJSNjVLMDBma1h1OXU4M3ROamR6UjdPQS1VbndlOG5NeVFjd0tGZ2hsRm9PbzJoSlFObC1BVzVfQUowNTFuX3RXNEhfdmo0aEZPZDFPRDFKWGEtR25QUUk3bUsxcU0?oc=5",
-   "d": "2020-11-19",
-   "s": "Oljefunn vest for Tasour-feltet dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Generalforsamlingsdokumenter - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQd3FmbWNMVVBDN3RqdlMwMmFzMVU5Y0tDTm1FZFBqalIzWDN5TERKeEtLZEp2M05iUzh5MjdVUnVYRFJIMkZxSEVrNC0yR3I4XzRNSGVlbVg4cjNWdHE2LWdJUnVWSlk0OTNLWmJYbmdqZjc5MXFoS0pmTnZkcUtSQw?oc=5",
-   "d": "2020-11-19",
-   "s": "Generalforsamlingsdokumenter dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "RETTET EMISJON - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1nUDZiU18xMkR1d1VfalR5N2c5SUtLQ1lVRnIwZkZxRUtvcDFJWG1jbmJiNmMxamdBN19WVnhKY1lSa0pLS3FmczZpWU5GbGRpZHRVeHlPdXg4d1JSTGxzTi1OdjhVZXJmNmlmSWJ3?oc=5",
-   "d": "2020-11-19",
-   "s": "RETTET EMISJON dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Status - Yemen - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMia0FVX3lxTE93SFFLTHNQdVJDV1BPQkpMQ2lEYmNJSWhMVjJSNjBOd21DeG5oZ1RKOWJTZGFTaXg3aFNFam5fZURDNGo3eE5lQ0dkbHNfSFdkYS0zWDNsNE5RQ2UzSUVUVXBlTExubzNGRFc4?oc=5",
-   "d": "2020-11-19",
-   "s": "Status - Yemen dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "MØTESEDDEL FULLMAKT UTEN STEMMEINSTRUKS - DNO ASA",
-   "u": "https://news.google.com/rss/articles/CBMiUkFVX3lxTE1pdWs4LTZDc3VOTHpid2lZeWhsX0F6ZkZweGhPcTBrUmRzREI5QVI1YlhUQmdGYm1ySkxhNTQ3eEJpWUhabjUtM01pSUdMalR1THc?oc=5",
-   "d": "2020-11-19",
-   "s": "MØTESEDDEL FULLMAKT UTEN STEMMEINSTRUKS DNO ASA"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO International ASA - Tom Bratlie joins DNO International ASA as communication director - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMizwFBVV95cUxOSHljLVhiY0dPbFdwV1RxYjBqcFhmV1FwVncyTGI1Y1c2SG9FSHZSNFltVElBdmdYYUVtM0tmc0tEMzFHS1FIWXpfSFFiYklOM1ROd011ZE90dHJSWmIyWHBVeEk3ZU1CWi1uTW1KaTJHM3BtR0tVdHJyd20wUTU3ZTd6Zl83NnVPMXJBRV9lSXUzV0IwNUNKbmhLV0I1anZKWXZPaWFWYkFkaDVseUVXcEI0Qm5waFZtQWFZZmYyXzc0dWFYX3VmZ28tbXdrRkU?oc=5",
-   "d": "2020-11-18",
-   "s": "DNO International ASA - Tom Bratlie joins DNO International ASA as communication director dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO International ASA - Presentation at Pareto Oil & Offshore Conference | Announcements | Investors | DNO ASA - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMitgFBVV95cUxNNWtSamFMOEZNV0lUeFBHdGtpbWdMNzYwNFpMZ0hnLTVFWENTSE9IbklUWEowblR1dFFUcXdzOWlHNmZ6TWk2NFM5UnlBbGk0WTF4b0JwRmNodEwwN3Q2bWZJNmt2Qllyb1kwcFhFa2tHOF9RVWVvR1ZUcWV1cnhDdm1fUENQaE13SzlIRVItTkNDUzUwMlRKSDdrQkNqenF4TC1oQjZaZFJRSmN0MEFEbGpQcF92Zw?oc=5",
-   "d": "2020-11-18",
-   "s": "DNO International ASA - Presentation at Pareto Oil & Offshore Conference | Announcements | Investors | DNO ASA dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO International ASA - Disclosure of Voting Rights (1) | Announcements | Investors - DNO ASA",
-   "u": "https://news.google.com/rss/articles/CBMinwFBVV95cUxOWVBCYnp0b3FfZVg0YVYyNFpaSk8yVGI5WlJiN0ozaUdoM3J0Q2xta1g2bFpuLUtpR194UF9rejgwc2tzN2p1WktSaUswejBSN3JBazNmSXFrVklhZklOTUh3ZkR3OEtVZ1NqZ3lKb0xhXzR6akpzemttNjNqVUJvR0plMnFRaEhPR3QtT1ZOcTd2Q2FGTnFUVjhGUC1RZVE?oc=5",
-   "d": "2020-11-18",
-   "s": "DNO International ASA - Disclosure of Voting Rights (1) | Announcements | Investors DNO ASA"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Petrolia Drilling ASA - Flagging DNO ASA / IOT AS (1) | Announcements | Investors - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMimgFBVV95cUxPak1sOVpnNG9ybXV4b2tpUGNKSVA5OGlZekZrLW1JU2FLN045OUVmcFl1NW9pem5BbXpIZmVZaUpJNDhoQnl4SFR2QzlVdjB4MVd0Z3lLcGJaczhybU1LNkxGUXYyQjY5UjN6aHhyRFc1ank5Y2xVMjM3TjRDQzJUMk1kWFFkdTlJX1JMSjRvaGNhYmRpYmFOdXBn?oc=5",
-   "d": "2020-11-18",
-   "s": "Petrolia Drilling ASA - Flagging DNO ASA / IOT AS (1) | Announcements | Investors dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "DNO International ASA - Notification of trade | Announcements | Investors | DNO ASA - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMilAFBVV95cUxPSTc0Tm5Mc3RkOUdoMGZLZnN5dm9FYVhpcWJtY0lJYzNXdVJqaXc4dU0wdEFteU5xZTN5TENIMWZ0Sm5HM1l1OE1fWHJmQkhxbkRvUk5vYUtlblp6Vl9HXy1EOHA0NG1rd1JDaE84QzloSmQ5ZWtmQ0Fxbml5X2dXODJLTFdVVjd1elhGX3hNdEczUmRL?oc=5",
-   "d": "2020-11-18",
-   "s": "DNO International ASA - Notification of trade | Announcements | Investors | DNO ASA dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Ordinær generalforsamling i DNO ASA | Announcements | Investors - DNO ASA",
-   "u": "https://news.google.com/rss/articles/CBMiiwFBVV95cUxOYXE0TFh0ZkNoSjE0LURiR2NtazJjT1p4RVlnN3JwVHZFVWZ4M25JVUJUSXJURHktcEhwVFBOdTRwSUJ6N0h1WkFQQWRzQ2pfNHhKX290V0NyT3FzVXQwMXk1WDhMVW9Mbk1VSFZvSE15TkMzSnN6VmI1azUzSkRlTUI5R1dscjVBQW5N?oc=5",
-   "d": "2020-11-18",
-   "s": "Ordinær generalforsamling i DNO ASA | Announcements | Investors DNO ASA"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Generalforsamlingsprotokoll DNO ASA - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPUEstVmwtQUMzWlh3NC1ZZkNyM1dMU2IyVWVMbzRiSGRvSFhMLVpXQlNSVDJpeXpoR2U4dGUySlNDYU1HcGk0a2cySUVWRmgzSnBrcnR2RDhkb3dmemxySXNYMkNEVmRfZ05IWXdXeU1GbWZJRTB6dk9ScUZjcjdPbzdtTFBBdzQwRUE?oc=5",
-   "d": "2020-11-18",
-   "s": "Generalforsamlingsprotokoll DNO ASA dno.no"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Updated Corporate Presentation - dno.no",
-   "u": "https://news.google.com/rss/articles/CBMiiAFBVV95cUxORXFiR0QtWnVfb25pRFZxWDNYZ2p2NHdtZ1haeDRWSTQtN0E5N2FmcUJJSkRkcTRreFZlSkFqcFM2aWNacTdoWUwtaVJBWU1PbW85Y1RITmphQWM2eVZpQ0p1T0dOSUh3RXFCa2NWRmZZMkJWMnRhSjZkWEVtVm1Ha1JWMGd3d0VW?oc=5",
-   "d": "2020-11-18",
-   "s": "Updated Corporate Presentation dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
@@ -5978,6 +6020,13 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Bærekraftig utvikling - ConocoPhillips Norway",
+   "u": "https://news.google.com/rss/articles/CBMie0FVX3lxTE9sVTNHeVRqZll1X0VQT21ISnZzY213ZzlmbEQyUjltVzJ5dnF2NkVjTU92NXRrZzd0RG9tZW9XcTJ4LVNPZTB1RXVYeEdaV1JZZUs5cFZqVnhraG1la1g4dElRTG5TTmwwSUxSMGFpUmV2cW9nUGVYTE5IVQ?oc=5",
+   "d": "2020-09-22",
+   "s": "Bærekraftig utvikling ConocoPhillips Norway"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
    "t": "Hvem vi er - ConocoPhillips Norway",
    "u": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE5WeFhyYTVGb0Ztb24xcVVNLW8xN2ZRSGlHR2k3Q1BrQW5uNElrMEYzSXZ3bVRmQVdTT2pDRW56dEdsal9zeWdxbjdOdkFNUzhiVFhxSGcwRQ?oc=5",
    "d": "2020-09-22",
@@ -5992,6 +6041,13 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "I gang med rekruttering til 2021 - ConocoPhillips Norway",
+   "u": "https://news.google.com/rss/articles/CBMikwFBVV95cUxNQWlKNVhCZ2lNZ2pOTHdmeW81ZHpUT3FUNjN4dDhYX094dklUUWtIRXBJbWxlcWlmVE1TQmlLN3BvZlBZMlkzV3ZHaGMwSTg3dktwUE1OVlVwMDZ4bXF5aU5QV2FzN1JPa3drQm9lMTl4RnV6NDhKU2lKRDY4eHlXLUc1UER5YmdoRzR4VVVROWFXc2s?oc=5",
+   "d": "2020-09-07",
+   "s": "I gang med rekruttering til 2021 ConocoPhillips Norway"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
    "t": "Steinar Våge er ny sjef i ConocoPhillips - ConocoPhillips Norway",
    "u": "https://news.google.com/rss/articles/CBMingFBVV95cUxQNmwwRTdIazgwZDZLcG13dmYzZXpsaGFBUm5qTFNGT2FjeURGRC1xZkR2alFvQkEyeVVybnNZVEc1YXdhbjdCQm1CXzNUQ2RpR2hHTWU5ZTU3d0JYX0x3aE10RkhtZ3J6SlJaLTRpMVFtLXY3ZFB1cnA5dHMyRGhleUlOTUhSZE1zOUVCaWh5THZLek0zUzNENkx4TERZZw?oc=5",
    "d": "2020-08-06",
@@ -6003,6 +6059,13 @@
    "u": "https://news.google.com/rss/articles/CBMiowFBVV95cUxQWnRhVjFQZGdacTc3YzBrSDdkQVFVUW01Ui0ycGxVYURLYmpOeWlpRDdQVGoxMjZSaG0xYVpuVHVWLUQtODBRRmdCcVE2eXVmT2hGNHR3SklVUUFQWFFpNXQtbkpxWkpteEY0V3UyRG1JSWJIUzRRckxzR3ExbERGSVU3NjkwRW5GVWs5bjZVNlZZWVBaall2RDBMdlhFeXc4V1RV?oc=5",
    "d": "2020-03-27",
    "s": "40 år siden Alexander L. Kielland-katastrofen ConocoPhillips Norway"
+  },
+  {
+   "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "Fem utvinningstillatelser tildelt ConocoPhillips - ConocoPhillips Norway",
+   "u": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxNYmdwX3dreFRfQ1RpSV9TbEs5TE1EZkJXZ3ZwNFIwYUZKMzZkWThNUm5aaVQ5TGpkTFlNRGJhTDFDQWVzUmJNeFhfVXBYTkpzMzdJcUlkbThsRTJETTdObFh2T1FNUWZPNDRrTmx2VFYzeVhaMFc4X1ZPQTJYVE1HOGlOMmMzeG9sQlJ1cjlBUERsazBHRmcxTnd5aUJWS2x5aFlWTW8zd3k?oc=5",
+   "d": "2020-02-06",
+   "s": "Fem utvinningstillatelser tildelt ConocoPhillips ConocoPhillips Norway"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:www.conocophillips.no&hl=no&gl=NO&ceid=NO:no",
