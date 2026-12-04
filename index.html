@@ -27911,11 +27911,31 @@ function licTlSpark() {
 function licTlMapHtml(t, d0) {
   const coast = ((bundle.coastline && bundle.coastline.rings) || []);
   const fields = Object.values((bundle.field_outlines && bundle.field_outlines.fields) || {}).flat();
+  // Ringene klippes mot rammen (Sutherland-Hodgman). Å bare hoppe over
+  // punkter utenfor gir rette snarveier på tvers av store landmasser
+  // (Russland), som da fylles feil og ser inverterte ut.
+  const x0 = -40, x1 = t.W + 40, y0 = -40, y1 = t.H + 40;
+  const clip = pts => {
+    for (const [inside, cut] of [
+      [p => p[0] >= x0, (a, b) => [x0, a[1] + (x0 - a[0]) / (b[0] - a[0]) * (b[1] - a[1])]],
+      [p => p[0] <= x1, (a, b) => [x1, a[1] + (x1 - a[0]) / (b[0] - a[0]) * (b[1] - a[1])]],
+      [p => p[1] >= y0, (a, b) => [a[0] + (y0 - a[1]) / (b[1] - a[1]) * (b[0] - a[0]), y0]],
+      [p => p[1] <= y1, (a, b) => [a[0] + (y1 - a[1]) / (b[1] - a[1]) * (b[0] - a[0]), y1]]]) {
+      if (!pts.length) break;
+      const out = [];
+      let prev = pts[pts.length - 1];
+      for (const p of pts) {
+        if (inside(p)) { if (!inside(prev)) out.push(cut(prev, p)); out.push(p); }
+        else if (inside(prev)) out.push(cut(prev, p));
+        prev = p;
+      }
+      pts = out;
+    }
+    return pts;
+  };
   const ringPath = rings => rings.map(r => {
     let s = '', lx = NaN, ly = NaN, n = 0;
-    for (const [x, y] of r) {
-      const X = t.px(x), Y = t.py(y);
-      if (X < -40 || X > t.W + 40 || Y < -40 || Y > t.H + 40) continue;
+    for (const [X, Y] of clip(r.map(([x, y]) => [t.px(x), t.py(y)]))) {
       if (n && Math.abs(X - lx) < 1.5 && Math.abs(Y - ly) < 1.5) continue;
       s += (n ? 'L' : 'M') + X.toFixed(1) + ' ' + Y.toFixed(1); lx = X; ly = Y; n++;
     }
