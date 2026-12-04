@@ -3,12 +3,234 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Companies",
+   "key": "companies",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "2 wells changed",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": [
+    "6507/2-8: formationAtTd updated",
+    "7220/5-4: formationAtTd, hcFormation updated"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Facilities",
+   "key": "facilities",
+   "summary": "1 facility changed",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": [
+    "BESTLA: phase INSTALLATION → IN SERVICE; startup 1609459200000 → 1796256000000"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "2 revised events",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": [
+    "Revised unplanned event at Åsgard (Inactive): 2026-12-02 12:40 – 2026-12-03 06:00, 5.5 of 26.5 mcm/d unavailable",
+    "Revised planned event at Sleipner (Active): 2027-09-02 06:00 – 2027-09-07 06:00, 11.3 of 11.3 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Havtil cases",
+   "key": "havtil",
+   "summary": "3 new cases (2 inspection, 1 consent)",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": [
+    "2026-12-03 inspection: Equinor – styring av risiko i bore- og brønnaktiviteter (Equinor; ) – 3 nonconformities; 3 improvement points. Havindustritilsynet (Havtil) har ført tilsyn med Equinors styring av risiko i bore- og brønnaktiviteter.",
+    "2026-12-03 inspection: Equinor – Hammerfest LNG -oppfølging etter gransking og pålegg - materialhåndtering og arbeid i høyden (Equinor; ) – 1 nonconformities. Havindustritilsynet (Havtil) har ført tilsyn med Equinors oppfølging etter tilsyn og gransking med pålegg innen materialhåndtering og arbeid i høyden.",
+    "2026-12-03 consent: Aker BP – samtykke til bruk av deler av Hugin A (Aker BP; HUGIN A). Havindustritilsynet (Havtil) har gitt Aker BP samtykke til å ta i bruk deler av innretningen Hugin A."
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "3 Havtil cases, 2 rig moves",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": [
+    "Rig COSLInnovator moved to 34/10-56 S (well)",
+    "Rig COSLProspector moved to 35/6-7 S (well)",
+    "Havtil inspection: Equinor – styring av risiko i bore- og brønnaktiviteter, 3 nonconformities",
+    "Havtil inspection: Equinor – Hammerfest LNG -oppfølging etter gransking og pålegg - materialhåndtering og arbeid i høyden, 1 nonconformities",
+    "Havtil consent: Aker BP – samtykke til bruk av deler av Hugin A"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "1 new call",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": [
+    "NORNE: 1 new tanker call"
+   ]
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "04:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Brent (EIA)",
+   "key": "brent_eia",
+   "summary": "through 2026-12-01",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": [
+    "2026-11-25: 96.11 USD/bbl",
+    "2026-11-26: 98.14 USD/bbl",
+    "2026-11-27: 99.91 USD/bbl",
+    "2026-11-30: 99.13 USD/bbl",
+    "2026-12-01: 98.28 USD/bbl",
+    "Change from 2026-11-24 (91.80) to 2026-12-01: 6.48 USD/bbl"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-03",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-03: USD 9.8615, EUR 10.6770, GBP 12.8022, SEK 0.9514, DKK 1.4287, CHF 11.6219, CAD 6.9156"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-02",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": [
+    "2026-12-02: 84.56 EUR/MWh",
+    "Change from 2026-12-01 (85.39) to 2026-12-02: -0.83 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK licences",
+   "key": "ukcs_licences",
+   "summary": "updated",
+   "times_utc": [
+    "05:20"
    ],
    "facts": []
   },
