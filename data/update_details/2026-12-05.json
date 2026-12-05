@@ -156,7 +156,8 @@
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
-    "08:03"
+    "08:03",
+    "18:11"
    ],
    "facts": []
   },
@@ -295,7 +296,8 @@
    "summary": "added",
    "times_utc": [
     "12:05",
-    "12:19"
+    "12:19",
+    "17:48"
    ],
    "facts": []
   },
@@ -316,6 +318,16 @@
    "summary": "added",
    "times_utc": [
     "12:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_se_catalog",
+   "key": "argentina_se_catalog",
+   "summary": "added",
+   "times_utc": [
+    "17:48"
    ],
    "facts": []
   },
