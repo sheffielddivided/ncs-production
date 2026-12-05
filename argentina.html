@@ -233,9 +233,9 @@ const SSPM_OF = {'YPF': 'YPF', 'Pan American Energy': 'Pan American Energy', 'Pl
 // ── TILSTAND ─────────────────────────────────────────────────────────────────
 // cs = konsesjon i faktaarket, wl = brønn i faktaarket
 const DEFAULTS = {v: 'production', g: 'total', p: 'oil', per: 'a', u: 'bbl', from: '2000', dk: 'wells', ct: '', rk: 'vm', q: '', c: '',
-                  ml: 'type', mw: 'vm', mo: 'pw', ext: 'nqn', cs: '', wl: '', sp: 'res'};
+                  ml: 'type', mw: 'vm', mo: 'pw', ext: 'nqn', cs: '', wl: '', sa: '', sp: 'res'};
 let S = {...DEFAULTS};
-let D = null, W = null, G = null, COAST = null;
+let D = null, W = null, G = null, COAST = null, SE = null, SEW = null;
 let A = [];                 // konsesjoner som objekter
 const charts = {};
 
@@ -387,6 +387,165 @@ const areaClass = a => /unconventional/i.test(a.type) ? (/exploration/i.test(a.t
 const AREA_CLASS = {unc: {label: 'Unconventional concession', color: '#ce0f69'}, conv: {label: 'Conventional concession', color: '#4993b4'},
                     expl: {label: 'Exploration permit / evaluation', color: '#e8c942'}, open: {label: 'No contract or reverted', color: '#c9ced6'}};
 
+// ── SE: PRODUKSJON PER BRØNN OG FRAKKING (fetch_argentina_se.py, kjøres lokalt) ──
+// Filene finnes bare når skriptet er kjørt; siden virker uten dem.
+const normName = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const normKey = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+const normSigla = s => String(s || '').toUpperCase().replace(/\s+/g, '').replace(/\((H|D|V)\)$/, '');
+const SE_MODES = ['basin', 'province', 'resource'];
+const BASIN_COLOR = {'Neuquina': '#ce0f69', 'Golfo San Jorge': '#4993b4', 'Austral': '#00b373', 'Noroeste': '#f68d2e', 'Cuyana': '#e8c942'};
+let SEA = [], SEA_BY = {}, SEA_NQ = {};
+function prepSe() {
+  SEA = SE.areas.map(r => Object.fromEntries(SE.areaCols.map((k, i) => [k, r[i]])));
+  SEA.forEach(a => { SEA_BY[a.key] = a; if (normName(a.province) === 'NEUQUEN') SEA_NQ[normName(a.name)] = a; });
+}
+const seAreaFor = a => SE ? SEA_NQ[normName(a.name)] : null;
+const seKeyOf = w => normKey(w.province) + '|' + normKey(w.area);
+const seLabel = (kind, k) => kind === 'resource' ? (RESV[k === 'NA' ? '' : k] || {label: k}).label : k;
+const seColor = (kind, k, j) => kind === 'basin' ? (BASIN_COLOR[k] || PALETTE[(j + 5) % 8]) : kind === 'resource' ? (RESV[k === 'NA' ? '' : k] || {color: OTHER_COLOR}).color : PALETTE[j % 8];
+const wellObj = r => Object.fromEntries(SE.wellCols.map((k, i) => [k, r[i]]));
+const oilF = () => S.u === 'm3' ? 1 : BBL_PER_M3;          // m³ → valgt enhet
+async function loadSeWells() {
+  if (SEW || !SE) return;
+  const d = await loadJson('data/argentina_se_wells.json').catch(() => null);
+  SEW = {by: {}, list: []};
+  if (!d) return;
+  SEW.list = d.wells.map(r => Object.fromEntries(d.cols.map((k, i) => [k, r[i]])));
+  SEW.list.forEach(w => { if (w.sigla) SEW.by[normSigla(w.sigla)] = w; });
+}
+function seProdData(kind, p, ps) {
+  const grp = SE[kind], idxAll = ps.flatMap(x => x.idx);
+  const items = Object.entries(grp).map(([k, v]) => ({k, a: arr(v[p])})).map(x => ({...x, tot: idxAll.reduce((s, i) => s + (x.a[i] || 0), 0)}))
+    .filter(x => x.tot > 0).sort((a, b) => b.tot - a.tot);
+  const top = items.slice(0, 8), rest = items.slice(8);
+  const ds = top.map((x, j) => ({label: seLabel(kind, x.k), data: perDay(x.a, ps, p), backgroundColor: seColor(kind, x.k, j)}));
+  if (rest.length) ds.push({label: 'Other', data: perDay(MONTHS.map((_, i) => rest.reduce((s, x) => s + (x.a[i] || 0), 0)), ps, p), backgroundColor: OTHER_COLOR});
+  return ds;
+}
+function topWellTable(list, kind) {
+  const ws = list.map(wellObj);
+  const f = oilF(), u = S.u === 'm3' ? 'm³' : 'bbl';
+  return `<table class="res-table"><thead><tr><th>Well</th><th class="l">Concession</th><th class="l">Province</th><th class="l">Operator</th><th class="l">Reservoir</th><th>First production</th>
+    <th>Oil, last 12 m (${u}/day)</th><th>Gas, last 12 m (thousand m³/day)</th><th>Peak month, oil (${u}/day)</th><th>Cumulative oil (thousand ${u})</th></tr></thead><tbody>
+    ${ws.map(w => { const k = seKeyOf(w), a = SEA_BY[k];
+      return `<tr><td>${esc(w.sigla || w.id)}${w.vm ? ' <span class="tag vm">VM</span>' : ''}</td><td class="l">${a ? `<button class="row-link" onclick="openSeArea(${jsq(k)})">${esc(w.area)}</button>` : esc(w.area)}</td>
+      <td class="l">${esc(w.province)}</td><td class="l">${esc(w.company)}</td><td class="l">${w.res ? `<span class="tag ${String(w.res).toLowerCase()}">${esc((RESV[w.res] || {label: w.res}).label)}</span>` : '–'}</td>
+      <td>${ymTxt(w.first)}</td><td>${fmt(w.l12Oil / 365 * f)}</td><td>${fmt(w.l12Gas / 365, 1)}</td><td>${fmt(w.peakOil * f)}</td><td>${fmt(w.cumOil * f / 1000, 1)}</td></tr>`; }).join('')}
+    </tbody></table>`;
+}
+function seVmHtml() {
+  if (!SE) return `<div class="info-box">Type curves, production per well and fracturing design from SE («Capítulo IV» and «Adjunto IV») appear here once they have been fetched with <code>fetch_argentina_se.py</code> (SE's portal cannot be reached from servers; the script runs on an ordinary internet connection).</div>`;
+  const u = S.u === 'm3' ? 'm³' : 'bbl';
+  return `<div class="grid2">${chartCard('tcChart', 'Type curves: Vaca Muerta horizontal oil wells', `Average oil rate (${u}/day) by month on production, one line per start year · SE well production, ${ymTxt(SE.first)}–${ymTxt(SE.last)}`)}
+      ${chartCard('c12Chart', 'First-year oil per well', `Cumulative oil in the first 12 months (thousand ${u}) and per 1,000 m of lateral (line, right axis), by start year`)}</div>` +
+    (SE.frac ? `<div class="grid2">${chartCard('fracLatChart', 'Completion design: Vaca Muerta', 'Median lateral length (m, bars) and stages per well (line, right axis), by year of fracturing · SE Adjunto IV')}
+      ${chartCard('fracSandChart', 'Sand and water per well', 'Median sand (tonnes, bars) and water (thousand m³, line, right axis) per horizontal Vaca Muerta well')}</div>` : '') +
+    `<div class="tbl-sec">Top oil wells in Argentina<small>Last 12 months to ${ymTxt(SE.last)} · SE Capítulo IV · click a concession for its production</small></div>
+    <div class="table-wrap scroll" style="max-height:440px">${topWellTable(SE.topOil.slice(0, 100), 'oil')}</div>`;
+}
+function drawSeVm() {
+  if (!SE) return;
+  const f = oilF(), tc = (SE.typeCurves || {}).oil || {}, ys = Object.keys(tc).sort();
+  const n = Math.max(0, ...ys.map(y => tc[y].rate.length));
+  const shade = j => `hsl(330, 75%, ${Math.round(80 - (ys.length > 1 ? j / (ys.length - 1) : 1) * 52)}%)`;
+  barChart('tcChart', Array.from({length: n}, (_, i) => String(i + 1)),
+    ys.map((y, j) => lineDs(`${y} (${tc[y].wells} wells)`, tc[y].rate.map(v => v * f), shade(j), {borderWidth: 1.8})), (S.u === 'm3' ? 'm³' : 'bbl') + '/day',
+    {stacked: false, noFooter: true, ticks: 16, titleFn: i => `Month ${i + 1} on production`, legend: ys.map((y, j) => ({label: y, color: shade(j)}))});
+  barChart('c12Chart', ys, [{label: 'First 12 months per well', data: ys.map(y => tc[y].cum12 == null ? null : tc[y].cum12 * f / 1000), backgroundColor: '#7d2248', borderWidth: 0, yAxisID: 'y', dec: 1},
+    lineDs('Per 1,000 m of lateral', ys.map(y => tc[y].cum12PerKm == null ? null : tc[y].cum12PerKm * f / 1000), '#f68d2e', {yAxisID: 'y2', dec: 1, unit: 'thousand ' + (S.u === 'm3' ? 'm³' : 'bbl')})],
+    'thousand ' + (S.u === 'm3' ? 'm³' : 'bbl'), {stacked: false, noFooter: true, y2: 'per 1,000 m', dec: 1});
+  if (SE.frac) {
+    const fc = SE.frac.yearCols, rows = SE.frac.vm.map(r => Object.fromEntries(fc.map((k, i) => [k, r[i]]))).filter(r => r.hz >= 5);
+    barChart('fracLatChart', rows.map(r => r.year), [{label: 'Median lateral', data: rows.map(r => r.lateral), backgroundColor: '#7d2248', borderWidth: 0, yAxisID: 'y'},
+      lineDs('Stages per well', rows.map(r => r.stages), '#f68d2e', {yAxisID: 'y2', unit: 'stages'})], 'metres', {stacked: false, noFooter: true, y2: 'stages',
+      titleFn: i => `${rows[i].year} · ${fmt(rows[i].hz)} horizontal wells fractured`});
+    barChart('fracSandChart', rows.map(r => r.year), [{label: 'Median sand per well', data: rows.map(r => r.sandPerWell), backgroundColor: '#e8c942', borderWidth: 0, yAxisID: 'y'},
+      lineDs('Median water per well', rows.map(r => r.waterPerWell == null ? null : r.waterPerWell / 1000), '#4993b4', {yAxisID: 'y2', unit: 'thousand m³', dec: 1})], 'tonnes',
+      {stacked: false, noFooter: true, y2: 'thousand m³'});
+  }
+}
+function seAreasHtml() {
+  if (!SE) return '';
+  return chartCard('seAreaChart', 'Largest producing concessions, all provinces', `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)}, average of the last 12 months to ${ymTxt(SE.last)} · colour = basin · SE Capítulo IV · click a bar`, {h: 560}) +
+    `<div class="tbl-sec">Production by concession, all provinces<small>${fmt(SEA.length)} concessions with production since ${SE.first.slice(0, 4)} · sum of the wells' declarations to SE · click for the production history</small></div>
+    <div class="table-wrap scroll" style="max-height:560px" id="seAreaTable"></div>`;
+}
+const l12Day = (a, p) => p === 'oil' ? (a.l12Oil || 0) * 1000 / 365 * oilF() : (a.l12Gas || 0) / 365;
+function drawSeAreas() {
+  if (!SE) return;
+  const p = S.p, top = SEA.slice().sort((a, b) => l12Day(b, p) - l12Day(a, p)).slice(0, 25);
+  barChart('seAreaChart', top.map(a => `${a.name} (${a.province})`), [{label: p === 'oil' ? 'Oil' : 'Gas', data: top.map(a => l12Day(a, p)), backgroundColor: top.map((a, j) => seColor('basin', a.basin, j)), borderWidth: 0}],
+    unitOf(p), {horizontal: true, noFooter: true, dec: p === 'gas' ? 2 : 0, legend: [...new Set(top.map(a => a.basin))].map((b, j) => ({label: b, color: seColor('basin', b, j)})), onClick: i => openSeArea(top[i].key)});
+  drawSeAreaTable();
+}
+function drawSeAreaTable() {
+  const el = document.getElementById('seAreaTable'); if (!el) return;
+  const q = S.q.trim().toLowerCase();
+  const rows = SEA.filter(a => !q || [a.name, a.province, a.basin, a.op].some(s => String(s || '').toLowerCase().includes(q)))
+    .sort((a, b) => (l12Day(b, 'oil') * 1e-3 * (S.u === 'm3' ? BBL_PER_M3 : 1) + l12Day(b, 'gas') * 6.29) - (l12Day(a, 'oil') * 1e-3 * (S.u === 'm3' ? BBL_PER_M3 : 1) + l12Day(a, 'gas') * 6.29));
+  const f = oilF(), u = S.u === 'm3' ? 'm³' : 'bbl';
+  el.innerHTML = `<table class="res-table"><thead><tr><th>Concession</th><th class="l">Province</th><th class="l">Basin</th><th class="l">Operator</th><th>Oil (${u}/day)</th><th>Gas (million m³/day)</th>
+    <th>Cumulative oil (million ${u})</th><th>Cumulative gas (billion m³)</th><th>Wells</th><th>Producing</th><th>Vaca Muerta wells</th></tr></thead><tbody>
+    ${rows.slice(0, 500).map(a => `<tr class="click" onclick="openSeArea(${jsq(a.key)})"><td><button class="row-link">${esc(a.name)}</button></td><td class="l">${esc(a.province)}</td>
+      <td class="l"><span class="dot" style="background:${seColor('basin', a.basin, 7)}"></span>${esc(a.basin)}</td><td class="l">${esc(a.op)}</td><td>${fmt(l12Day(a, 'oil'))}</td><td>${fmt(l12Day(a, 'gas'), 2)}</td>
+      <td>${fmt(a.cumOil * f / 1000, 2)}</td><td>${fmt(a.cumGas / 1000, 2)}</td><td>${fmt(a.wells)}</td><td>${fmt(a.producing)}</td><td>${fmt(a.vmWells)}</td></tr>`).join('')}
+    </tbody></table>`;
+}
+// Produksjonskort til faktaarkene; diagrammet tegnes av drawSeProd
+function seProdCard(sa) {
+  if (!sa) return SE ? '' : '';
+  const f = oilF(), u = S.u === 'm3' ? 'm³' : 'bbl';
+  return `<div class="pf-card"><h3>Production <small>· monthly since ${ymTxt(sa.oil ? sa.oil.start : SE.first)}, SE Capítulo IV (sum of the wells' declarations)</small></h3>
+    <div class="pf-facts">${[['Oil, last 12 months', `${fmt(l12Day(sa, 'oil'))} ${u}/day`], ['Gas, last 12 months', `${fmt(l12Day(sa, 'gas'), 2)} million m³/day`],
+      [`Cumulative oil since ${SE.first.slice(0, 4)}`, `${fmt(sa.cumOil * f / 1000, 2)} million ${u}`], [`Cumulative gas since ${SE.first.slice(0, 4)}`, `${fmt(sa.cumGas / 1000, 2)} billion m³`],
+      ['Wells with production', `${fmt(sa.wells)} (${fmt(sa.producing)} in ${ymTxt(SE.last)})`], ['Operator in SE\'s data', sa.op || '–']]
+      .map(([k, v]) => `<div class="pf-fact"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>
+    <div class="chart-container short" style="margin-top:8px"><canvas id="sheetSeProd"></canvas></div><div id="sheetSeProdLeg"></div></div>`;
+}
+function drawSeProd(sa) {
+  if (!sa || !document.getElementById('sheetSeProd')) return;
+  const o = arr(sa.oil), g = arr(sa.gas), from = (sa.oil || sa.gas).start.slice(0, 4);
+  const pm = periods('m', from, SE.last);
+  barChart('sheetSeProd', pm.map(x => x.label), [{label: 'Oil', data: perDay(o, pm, 'oil'), backgroundColor: '#ce0f69', borderWidth: 0, yAxisID: 'y'},
+    lineDs('Gas', perDay(g, pm, 'gas'), '#f68d2e', {yAxisID: 'y2', unit: 'million m³/day', dec: 2})], unitOf('oil'),
+    {stacked: false, noFooter: true, ticks: 10, y2: 'million m³/day', titleFn: i => ymTxt(pm[i].key)});
+}
+async function openSeArea(key, quiet) {
+  const sa = SEA_BY[key]; if (!sa) return;
+  if (!quiet && S.sa !== key) { S.sa = key; S.cs = ''; S.wl = ''; writeUrl(true); }
+  document.getElementById('sheet').classList.add('open'); document.body.classList.add('sheet-open');
+  const panel = document.getElementById('sheetPanel');
+  const nq = normName(sa.province) === 'NEUQUEN' ? A.find(a => normName(a.name) === normName(sa.name)) : null;
+  const tops = SE.topOil.concat(SE.topGas).map(wellObj).filter(w => seKeyOf(w) === key);
+  const seen = new Set(), tw = tops.filter(w => !seen.has(w.id) && seen.add(w.id)).sort((a, b) => b.l12Oil - a.l12Oil);
+  panel.innerHTML = `<div class="wd-head"><div><h2>${esc(sa.name)}</h2><div class="wd-sub">${esc(sa.province)} · ${esc(sa.basin)} basin · ${esc(sa.op || '')}</div></div>
+      <button class="wd-close" onclick="closeSheet()" aria-label="Close">✕</button></div>
+    ${seProdCard(sa)}
+    ${nq ? `<div class="pf-card"><button class="row-link" onclick="openArea(${jsq(nq.key)})">Open the Neuquén concession factsheet (holders, wells, map) →</button></div>` : ''}
+    ${tw.length ? `<div class="pf-card"><h3>Among the country's top wells <small>· last 12 months</small></h3><div class="table-wrap scroll">${topWellTable(tw.map(w => SE.wellCols.map(k => w[k])), 'oil')}</div></div>` : ''}
+    <div class="source-note">Source: Secretaría de Energía, production per well (Capítulo IV), datos.energia.gob.ar, CC BY 4.0. Fetched ${esc(SE.fetched)}.</div>`;
+  drawSeProd(sa);
+}
+async function fillSeWell(w) {
+  const el = document.getElementById('seWell'); if (!el || !SE) return;
+  await loadSeWells();
+  const s = SEW.by[normSigla(w.name)];
+  if (!document.getElementById('seWell')) return;
+  if (!s) { el.innerHTML = `<div class="pf-card"><div class="pf-note">No production under this name in SE's well data (${ymTxt(SE.first)}–${ymTxt(SE.last)}).</div></div>`; return; }
+  const f = oilF(), u = S.u === 'm3' ? 'm³' : 'bbl';
+  el.innerHTML = `<div class="pf-card"><h3>Production <small>· SE Capítulo IV, ${ymTxt(s.first)}–${ymTxt(s.last)}</small></h3>
+    <div class="pf-facts">${[['Oil, last 12 months', `${fmt(s.l12Oil / 365 * f)} ${u}/day`], ['Gas, last 12 months', `${fmt(s.l12Gas / 365, 1)} thousand m³/day`],
+      ['Peak month, oil', `${fmt(s.peakOil * f)} ${u}/day`], ['Peak month, gas', `${fmt(s.peakGas, 1)} thousand m³/day`],
+      [`Cumulative oil since ${SE.first.slice(0, 4)}`, `${fmt(s.cumOil * f / 1000, 1)} thousand ${u}`], [`Cumulative gas since ${SE.first.slice(0, 4)}`, `${fmt(s.cumGas / 1000, 2)} million m³`],
+      ['Formation (SE)', s.form || '–'], ['Extraction', s.lift || '–'], ['Status (SE)', s.state || '–']]
+      .map(([k, v]) => `<div class="pf-fact"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>
+    <div class="chart-container short" style="margin-top:8px"><canvas id="sheetSeWell"></canvas></div><div id="sheetSeWellLeg"></div></div>`;
+  const ys = s.oilY.map((_, i) => String(+s.y0 + i));
+  barChart('sheetSeWell', ys, [{label: 'Oil', data: s.oilY.map((v, i) => v * f / (+ys[i] % 4 ? 365 : 366)), backgroundColor: '#ce0f69', borderWidth: 0, yAxisID: 'y'},
+    lineDs('Gas', s.gasY.map((v, i) => v / (+ys[i] % 4 ? 365 : 366)), '#f68d2e', {yAxisID: 'y2', unit: 'thousand m³/day', dec: 1})], u + '/day (annual average)',
+    {stacked: false, noFooter: true, y2: 'thousand m³/day'});
+}
+
 // ── VISNINGER ────────────────────────────────────────────────────────────────
 function render() {
   document.getElementById('tabs').innerHTML = TABS.map(([id, t]) =>
@@ -398,6 +557,7 @@ function render() {
     infra: viewInfra, map: viewMap, checks: viewChecks})[S.v]();
   if (S.cs && areaBy(S.cs)) openArea(S.cs, true);
   else if (S.wl) openWell(S.wl, true);
+  else if (S.sa && SE && SEA_BY[S.sa]) openSeArea(S.sa, true);
   else hideSheet();
 }
 const setControls = html => { document.getElementById('controls').innerHTML = html; };
@@ -420,9 +580,10 @@ function prepNational() {
 
 // ── PRODUCTION ──
 function viewProduction() {
-  const hist = S.g === 'history';
+  if (!SE && SE_MODES.includes(S.g)) S.g = 'total';
+  const hist = S.g === 'history', seMode = SE_MODES.includes(S.g);
   setControls(
-    pills('g', [['total', 'Total'], ['nqn', 'Neuquén vs rest'], ['company', 'By company'], ['history', 'Since 1984 (EIA)']], 'Show') +
+    pills('g', [['total', 'Total'], ['nqn', 'Neuquén vs rest'], ['company', 'By company']].concat(SE ? [['basin', 'By basin'], ['province', 'By province'], ['resource', 'Shale / tight / conventional']] : []).concat([['history', 'Since 1984 (EIA)']]), 'Show') +
     pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') +
     pills('per', [['m', 'Monthly'], ['a', 'Annual']], 'Period') + select('from', fromOpts(hist ? '1984' : '1996'), 'From') + (S.p === 'oil' ? unitPills() : ''));
   const p = S.p, unit = unitOf(p);
@@ -430,7 +591,8 @@ function viewProduction() {
   let from = S.from, datasets = [], note = '';
   if (S.g === 'nqn' && from < '2012') from = '2012';
   if (S.g === 'company' && from < '1999') from = '1999';
-  const ps = periods(S.per, hist ? from : (from < '1996' ? '1996' : from), hist && p === 'oil' ? lastOf(NAT.eiaCrude) : last);
+  if (seMode && from < SE.first.slice(0, 4)) from = SE.first.slice(0, 4);
+  const ps = periods(S.per, hist ? from : (from < '1996' ? '1996' : from), seMode ? SE.last : hist && p === 'oil' ? lastOf(NAT.eiaCrude) : last);
   if (S.g === 'total') {
     datasets = [{label: p === 'oil' ? 'Oil' : 'Gas', data: perDay(nat, ps, p), backgroundColor: p === 'oil' ? '#ce0f69' : '#f68d2e'}];
     if (p === 'oil' && D.national.oilJodiFrom) note = ` From ${ymTxt(D.national.oilJodiFrom)} the oil figures are SE's own numbers as reported to JODI (the SE series on datos.gob.ar ends in ${ymTxt(D.national.oilSspmEnd)}); the two agree to within 0.1 % in the months where both exist.`;
@@ -442,6 +604,9 @@ function viewProduction() {
     datasets = [{label: 'Rest of Argentina', data: perDay(rest, ps2, p), backgroundColor: '#4993b4'}, {label: 'Neuquén', data: perDay(nq, ps2, p), backgroundColor: '#ce0f69'}];
     ps.length = 0; ps.push(...ps2);
     note = ` Neuquén's figures are from the province's monthly statistical reports (to ${ymTxt(nqLast)}); oil there includes condensate and natural gasoline. The rest is the national total minus Neuquén. The province publishes with a long delay.`;
+  } else if (seMode) {
+    datasets = seProdData(S.g, p, ps);
+    note = ` ${{basin: 'Basins', province: 'Provinces', resource: 'Resource types'}[S.g]} are summed from the wells' monthly declarations to SE (Capítulo IV, ${ymTxt(SE.first)}–${ymTxt(SE.last)}, fetched ${SE.fetched}). «Shale» and «tight» are SE's own classification of unconventional wells.`;
   } else if (S.g === 'company') {
     const idxAll = ps.flatMap(x => x.idx);
     const cos = NAT.co.map(c => ({...c, tot: idxAll.reduce((s, i) => s + (c[p][i] || 0), 0)})).filter(c => c.tot > 0).sort((a, b) => b.tot - a.tot);
@@ -477,7 +642,7 @@ function viewProduction() {
     ${kpi('Wells completed', fmt(w12), `last 12 months to ${ymTxt(wL)}, all provinces`)}
     ${kpi('Wells in Neuquén register', fmt(D.nqnWells), `${fmt(D.nqnRaw.vmRecords)} Vaca Muerta completions`)}
   </div>`;
-  const ttl = {total: 'Production', nqn: 'Production: Neuquén and the rest of the country', company: 'Production by company', history: 'Production since 1984'}[S.g];
+  const ttl = {total: 'Production', nqn: 'Production: Neuquén and the rest of the country', company: 'Production by company', history: 'Production since 1984', basin: 'Production by basin', province: 'Production by province', resource: 'Production by resource type'}[S.g];
   setView(kpis + chartCard('prodChart', `Argentina · ${ttl}`, `${p === 'oil' ? 'Oil (incl. condensate)' : 'Natural gas'} · ${hist && p === 'gas' ? 'million m³/day, annual' : unit}, ${S.per === 'm' && !(hist && p === 'gas') ? 'monthly' : 'annual average'}`, {cls: 'tall'}) +
     `<div class="info-box"><strong>Source:</strong> Secretaría de Energía (SE), national oil and gas production by month from 1996 via the open-data portal datos.gob.ar. Oil includes condensate; gas is gross production as reported (before reinjection, flaring and own use). Oil is converted at ${BBL_PER_M3} bbl/m³.${note}${S.per === 'a' && ps.some(x => x.ytd) ? ` <strong>*</strong> = year to date.` : ''}</div>` +
     `<div class="grid2">${chartCard('expChart', 'Crude exports and refinery runs', 'Annual average · exports from JODI (SE\'s reporting; gap Aug 2020–Dec 2024) · crude processed in refineries from SE')}
@@ -549,11 +714,12 @@ function viewVacaMuerta() {
       ${D.windows.map(w => `<tr><td><span class="dot" style="background:${WIN_COLOR[w.name] || OTHER_COLOR}"></span>${esc(w.name)}</td><td>${fmt(w.km2)}</td><td>${pct(w.km2 / D.windows.reduce((s, x) => s + (x.km2 || 0), 0))}</td></tr>`).join('')}
       <tr class="total-row"><td>Total</td><td>${fmt(D.windows.reduce((s, x) => s + (x.km2 || 0), 0))}</td><td></td></tr></tbody></table></div>
       <div class="map-box map-small" id="vmMap" style="margin-top:10px"></div></div></div>` +
+    seVmHtml() +
     `<div class="tbl-sec">Concessions with the most Vaca Muerta wells<small>Click for the concession factsheet</small></div>
     <div class="table-wrap scroll" style="max-height:440px"><table class="res-table"><thead><tr><th>Concession</th><th class="l">Operator</th><th class="l">Type</th><th>Vaca Muerta wells</th><th>Horizontal</th><th>Spudded last 12 m</th><th>First</th><th>Latest</th><th>Area (km²)</th><th>Expires</th></tr></thead><tbody>
     ${areas.map(a => `<tr class="click" onclick="openArea(${jsq(a.key)})"><td><button class="row-link">${esc(a.name)}</button></td><td class="l">${esc(a.op || '–')}</td><td class="l">${esc(a.type)}</td><td>${fmt(a.vm)}</td><td>${fmt(a.hz)}</td><td>${fmt(a.l12)}</td><td>${ymTxt(a.first)}</td><td>${ymTxt(a.last)}</td><td>${fmt(a.legal || a.gis)}</td><td>${a.end ? a.end.slice(0, 4) : '–'}</td></tr>`).join('')}
     </tbody></table></div>
-    <div class="info-box"><strong>Source:</strong> Province of Neuquén, hydrocarbons GeoServer (well register, concession areas, fluid windows) and monthly statistical reports. A well counts as Vaca Muerta when Vaca Muerta (VMUT) is among its producing formations. The register is updated by the operators and lags: wells spudded in recent months are often missing. National well-level production (SE «Capítulo IV») is not yet included — see Data & checks.</div>`);
+    <div class="info-box"><strong>Source:</strong> Province of Neuquén, hydrocarbons GeoServer (well register, concession areas, fluid windows) and monthly statistical reports. A well counts as Vaca Muerta when Vaca Muerta (VMUT) is among its producing formations. The register is updated by the operators and lags: wells spudded in recent months are often missing. ${SE ? ` Type curves, top wells and fracturing design: SE, Capítulo IV and Adjunto IV (datos.energia.gob.ar, CC BY 4.0), fetched ${esc(SE.fetched)}. Type curves include horizontal Vaca Muerta shale wells that started producing after ${ymTxt(SE.first)}; a cohort's curve stops where fewer than five wells have that many months of history.` : ' National well-level production (SE «Capítulo IV») is not yet fetched — see Data & checks.'}</div>`);
   // Brønner per år
   const yy = yrs.filter(y => y <= yMax[yMax.length - 1]);
   if (S.sp === 'op') {
@@ -575,6 +741,7 @@ function viewVacaMuerta() {
     {label: 'Oil', data: perDay(NAT.nqOil, pm, 'oil'), backgroundColor: '#ce0f69', borderWidth: 0, yAxisID: 'y'},
     lineDs('Gas', perDay(NAT.nqGas, pm, 'gas'), '#f68d2e', {yAxisID: 'y2', unit: 'million m³/day', dec: 1})], unitOf('oil'),
     {stacked: false, noFooter: true, ticks: 12, y2: 'million m³/day', titleFn: i => ymTxt(pm[i].key)});
+  drawSeVm();
   Promise.all([loadGeo(), loadCoast()]).then(() => {
     const el = document.getElementById('vmMap'); if (!el || S.v !== 'vacamuerta') return;
     drawMap(el, {fit: [-70.6, -39.6, -67.9, -36.9], windows: true, wells: 'vm', areas: false, pipes: false, noClick: false, provLabels: false});
@@ -644,7 +811,7 @@ const AREA_RANK = {vm: ['Vaca Muerta wells', a => a.vm, 'wells'], wells: ['All w
                    km2: ['Area', a => a.legal || a.gis, 'km²'], active: ['Active wells', a => a.active, 'wells']};
 function viewConcessions() {
   setControls(pills('ct', [['', 'All'], ['unc', 'Unconventional'], ['conv', 'Conventional'], ['expl', 'Exploration'], ['open', 'Open / reverted']], 'Type') +
-    pills('rk', Object.entries(AREA_RANK).map(([k, v]) => [k, v[0].replace('Wells spudded in the last 12 months', 'Last 12 months')]), 'Rank by') + search('Concession or company', 'drawAreaTable'));
+    pills('rk', Object.entries(AREA_RANK).map(([k, v]) => [k, v[0].replace('Wells spudded in the last 12 months', 'Last 12 months')]), 'Rank by') + (SE ? pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'All provinces') + (S.p === 'oil' ? unitPills() : '') : '') + search('Concession or company', 'drawAreaTables'));
   const [ttl, val, unit] = AREA_RANK[S.rk] || AREA_RANK.vm;
   const pool = areaPool(), top = pool.filter(a => val(a) > 0).sort((a, b) => val(b) - val(a)).slice(0, 25);
   const cls = Object.keys(AREA_CLASS).map(k => ({k, n: A.filter(a => areaClass(a) === k).length, km: A.filter(a => areaClass(a) === k).reduce((s, a) => s + (a.legal || a.gis || 0), 0)}));
@@ -661,7 +828,7 @@ function viewConcessions() {
     `<div class="grid2">${chartCard('expiryChart', 'When the contracts end', 'Area (km²) by year the contract expires, conventional and unconventional')}
       ${chartCard('typeChart', 'Acreage by contract type', 'km² · Province of Neuquén')}</div>` +
     `<div class="tbl-sec">All areas<small>${fmt(pool.length)} areas · operator, holder and shares as recorded by the province</small></div>
-    <div class="table-wrap scroll" style="max-height:560px" id="areaTable"></div>`);
+    <div class="table-wrap scroll" style="max-height:560px" id="areaTable"></div>` + seAreasHtml());
   barChart('areaChart', top.map(a => a.name), [{label: ttl, data: top.map(val), backgroundColor: top.map(a => colorFor('grp', a.grp)), borderWidth: 0}], unit,
     {horizontal: true, noFooter: true, legend: [...new Set(top.map(a => a.grp))].slice(0, 10).map(g => ({label: g || 'No operator', color: colorFor('grp', g)})), onClick: i => openArea(top[i].key)});
   const ys = [...new Set(A.filter(a => a.end && areaClass(a) !== 'open').map(a => a.end.slice(0, 4)))].sort();
@@ -670,7 +837,9 @@ function viewConcessions() {
   const types = [...new Set(A.map(a => a.type))].map(t => [t, A.filter(a => a.type === t).reduce((s, a) => s + (a.legal || a.gis || 0), 0)]).sort((a, b) => b[1] - a[1]);
   barChart('typeChart', types.map(t => t[0]), [{label: 'Area', data: types.map(t => t[1]), backgroundColor: types.map(t => AREA_CLASS[areaClass({type: t[0]})].color), borderWidth: 0}], 'km²', {horizontal: true, legend: false, noFooter: true});
   drawAreaTable();
+  drawSeAreas();
 }
+function drawAreaTables() { drawAreaTable(); drawSeAreaTable(); }
 function drawAreaTable() {
   const el = document.getElementById('areaTable'); if (!el) return;
   const val = (AREA_RANK[S.rk] || AREA_RANK.vm)[1];
@@ -732,7 +901,8 @@ function viewCompany() {
     return;
   }
   const g = st.find(x => x.name === S.c) || {name: S.c, opAreas: 0, opKm: 0, netKm: 0, partAreas: 0, vm: 0, wells: 0, l12: 0, active: 0};
-  const sspm = SSPM_OF[S.c] && NAT.co.find(c => c.name === SSPM_OF[S.c]);
+  const seCo = SE && SE.company[S.c];
+  const sspm = seCo ? {name: 'Capítulo IV, sum of the company\'s wells', oil: arr(seCo.oil), gas: arr(seCo.gas)} : SSPM_OF[S.c] && NAT.co.find(c => c.name === SSPM_OF[S.c]);
   const areas = A.map(a => ({a, share: a.partners.filter(p => groupOf(p[0]) === S.c).reduce((s, p) => s + p[1], 0), op: a.grp === S.c})).filter(x => x.share > 0 || x.op)
     .sort((x, y) => (y.a.vm - x.a.vm) || ((y.a.legal || 0) - (x.a.legal || 0)));
   const wl = W.list.filter(w => w.grp === S.c), ys = [...new Set(wl.map(wellYear).filter(y => y >= '2000'))].sort();
@@ -746,7 +916,7 @@ function viewCompany() {
       ${kpi('Wells operated', fmt(g.wells), `${fmt(g.active)} active · ${fmt(g.vm)} Vaca Muerta`)}
       ${kpi('Spudded last 12 months', fmt(g.l12), 'Neuquén register')}
     </div>` +
-    (sspm ? chartCard('coProd', `${esc(S.c)} · production in Argentina`, `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)} · all provinces, SE company table («${esc(sspm.name)}»)`) : '') +
+    (sspm ? chartCard('coProd', `${esc(S.c)} · production in Argentina`, `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)} · all provinces, ${seCo ? 'SE well production (Capítulo IV)' : `SE company table («${esc(sspm.name)}»)`}`) : '') +
     chartCard('coWells', `${esc(S.c)} · wells spudded in Neuquén`, 'Operator today · by reservoir type') +
     `<div class="tbl-sec">Areas in Neuquén<small>Operated or with a share · click for the factsheet</small></div>
     <div class="table-wrap scroll" style="max-height:480px"><table class="res-table"><thead><tr><th>Area</th><th class="l">Type</th><th class="l">Operator</th><th>Share</th><th>Area (km²)</th><th>Net km²</th><th>Wells</th><th>Vaca Muerta</th><th>Expires</th></tr></thead><tbody>
@@ -818,12 +988,14 @@ const SOURCES = [
 function viewChecks() {
   setControls('');
   const st = D.status || {};
-  const chks = D.checks || [];
+  const chks = (D.checks || []).concat(SE ? SE.checks : []);
   const cnt = k => chks.filter(c => c.status === k).length;
   setView(`<div class="kpis">${kpi('Checks passed', fmt(cnt('ok')), `of ${fmt(chks.length)}`)}${kpi('Explained differences', fmt(cnt('soft')), 'shown with the numbers')}${kpi('Source errors corrected', fmt(cnt('fixed')), 'see below')}${kpi('Data fetched', esc(D.fetched), 'twice a week')}</div>
     <div class="tbl-sec">Sources</div>
     <div class="table-wrap"><table class="res-table"><thead><tr><th>Source</th><th class="l">Content</th><th class="l">Latest run</th></tr></thead><tbody>
     ${SOURCES.map(([n, c, k, u]) => `<tr><td><a class="row-link" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></td><td class="l wrap">${esc(c)}</td><td class="l">${k ? `<span class="badge ${st[k] === 'ok' ? 'ok' : 'stale'}">${st[k] === 'ok' ? 'updated' : 'previous data kept'}</span>` : ''}</td></tr>`).join('')}
+    <tr><td><a class="row-link" href="https://datos.energia.gob.ar/" target="_blank" rel="noopener">Secretaría de Energía, datos.energia.gob.ar</a></td><td class="l wrap">Production per well by month (Capítulo IV) and fracturing data per well (Adjunto IV). The portal refuses servers, so this is fetched by hand with fetch_argentina_se.py</td>
+      <td class="l">${SE ? `<span class="badge ok">fetched ${esc(SE.fetched)}</span><br><small>${ymTxt(SE.first)}–${ymTxt(SE.last)}</small>` : '<span class="badge missing">not fetched</span>'}</td></tr>
     </tbody></table></div>
     <div class="grid2">${chartCard('ckOil', 'Crude oil: three sources', 'Thousand bbl/day, annual average · SE (bars) against EIA and JODI (lines)')}${chartCard('ckShare', 'Neuquén\'s share of Argentina', '% of national production · provincial reports against SE totals')}</div>
     <div class="grid2">${chartCard('ckGas', 'Gas: SE gross production vs EIA dry gas', 'Billion m³ per year · the gap is reinjection, flaring, own use and NGL')}${chartCard('ckWells', 'Wells: Neuquén register vs national count', 'Neuquén by spud year (excl. injectors) and SE wells completed, all provinces')}</div>
@@ -833,7 +1005,8 @@ function viewChecks() {
       <td class="l"><span class="badge ${esc(c.status)}">${esc({ok: 'OK', soft: 'difference', fixed: 'corrected', hard: 'failed', missing: 'no data'}[c.status] || c.status)}</span></td><td class="l wrap">${esc(c.note || '')}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="card"><div class="chart-title">Not included yet</div><ul class="note-list">
-      <li><b>Production per well, field and concession</b> (SE «Capítulo IV» and the unconventional production table), <b>fracturing data</b> (Adjunto IV: stages, lateral length, sand and water), <b>SE's concession map</b> and <b>reserves</b>: published on datos.energia.gob.ar and energia.gob.ar, which refuse connections from data centres (tested December 2026). They can be added once fetched through a proxy, as for Brazil's ANP.</li>
+      ${SE ? '' : `<li><b>Production per well, field and concession</b> (SE «Capítulo IV») and <b>fracturing data</b> (Adjunto IV: stages, lateral length, sand and water): published on datos.energia.gob.ar, which refuses connections from data centres, GitHub Actions and Cloudflare (tested December 2026). They are fetched by hand with <code>fetch_argentina_se.py</code> from an ordinary internet connection.</li>`}
+      <li><b>SE's concession map</b> and <b>reserves</b>: on the same portal; next step once the catalogue has been fetched.</li>
       <li><b>Wells and concessions outside Neuquén</b> (Mendoza, Río Negro, Chubut, Santa Cruz, Tierra del Fuego, Salta): the provinces do not publish machine-readable registers; SE's national well register is on the same blocked portal.</li>
       <li><b>Neuquén production by concession and by conventional/tight/shale</b>: in the provincial reports only as charts.</li>
     </ul></div>
@@ -974,7 +1147,7 @@ function bbox(pts, pad) { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1])
 // ── FAKTAARK: KONSESJON ──────────────────────────────────────────────────────
 async function openArea(key, quiet) {
   const a = areaBy(key); if (!a) return;
-  if (!quiet && S.cs !== key) { S.cs = key; S.wl = ''; writeUrl(true); }
+  if (!quiet && S.cs !== key) { S.cs = key; S.wl = ''; S.sa = ''; writeUrl(true); }
   document.getElementById('sheet').classList.add('open'); document.body.classList.add('sheet-open');
   const panel = document.getElementById('sheetPanel');
   if (!W || !G || !COAST) { panel.innerHTML = loading(); await Promise.all([loadWells(), loadGeo(), loadCoast()]); if (S.cs !== key) return; }
@@ -1001,6 +1174,7 @@ async function openArea(key, quiet) {
       <div class="pill-group" style="margin-bottom:8px">${[['res', 'Reservoir'], ['cls', 'Trajectory']].map(([v, t]) => `<button class="pill-btn${(S.sp === 'res' ? 'res' : 'cls') === v ? ' active' : ''}" onclick="S.sp='${v}';writeUrl();openArea(${jsq(key)},true)">${t}</button>`).join('')}</div>
       ${wl.length ? '<div class="chart-container short"><canvas id="sheetChart"></canvas></div>' : '<div class="pf-note">No wells in the provincial register.</div>'}</div>
     ${Object.keys(fields).length ? `<div class="pf-card"><h3>Fields (yacimientos) <small>· wells per field</small></h3><div class="pf-facts">${Object.entries(fields).sort((x, y) => y[1] - x[1]).slice(0, 18).map(([f, n]) => `<div class="pf-fact"><span>${esc(f)}</span><strong>${fmt(n)} wells</strong></div>`).join('')}</div></div>` : ''}
+    ${seProdCard(seAreaFor(a))}
     <div class="pf-card"><h3>Map <small>· outline and wells (pink = Vaca Muerta)</small></h3><div class="map-box map-small" id="sheetMap"></div></div>
     ${recent.length ? `<div class="pf-card"><h3>Latest wells <small>· ${fmt(recent.length)} with a spud date</small></h3><div class="table-wrap scroll" style="max-height:360px">${wellTableHtml(recent, 60)}</div></div>` : ''}
     <div class="source-note">Source: Province of Neuquén, hydrocarbons GeoServer (areas and wells).</div>`;
@@ -1010,6 +1184,7 @@ async function openArea(key, quiet) {
       : [['H', '#ce0f69'], ['D', '#f68d2e'], ['V', '#4993b4'], ['', OTHER_COLOR]].map(([k, c]) => ({label: WCLS[k] || 'Not stated', data: ys.map(y => wl.filter(w => wellYear(w) === y && w.cls === k).length), backgroundColor: c}));
     barChart('sheetChart', ys, ds.filter(d => d.data.some(v => v)).map(d => ({...d, borderWidth: 1, borderColor: '#fff'})), 'wells', {ticks: 25});
   }
+  drawSeProd(seAreaFor(a));
   const el = document.getElementById('sheetMap'), ring = G.areas[key];
   const pts = (ring ? ring.flat() : []).concat(wl.filter(w => w.lon != null).map(w => [w.lon, w.lat]));
   if (el && pts.length) drawMap(el, {fit: bbox(pts, 0.04), only: [key], wells: 'area:' + a.id, pipes: true, noClick: false});
@@ -1030,7 +1205,7 @@ function pieSvg(parts) {
 
 // ── FAKTAARK: BRØNN ──────────────────────────────────────────────────────────
 async function openWell(uwi, quiet) {
-  if (!quiet && S.wl !== uwi) { S.wl = uwi; S.cs = ''; writeUrl(true); }
+  if (!quiet && S.wl !== uwi) { S.wl = uwi; S.cs = ''; S.sa = ''; writeUrl(true); }
   document.getElementById('sheet').classList.add('open'); document.body.classList.add('sheet-open');
   const panel = document.getElementById('sheetPanel');
   if (!W || !G || !COAST) { panel.innerHTML = loading(); await Promise.all([loadWells(), loadGeo(), loadCoast()]); if (S.wl !== uwi) return; }
@@ -1047,8 +1222,10 @@ async function openWell(uwi, quiet) {
       <button class="wd-close" onclick="closeSheet()" aria-label="Close">✕</button></div>
     <div class="pf-card"><div class="pf-facts">${facts.map(([k, v]) => `<div class="pf-fact"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>
       ${a ? `<div class="pf-note"><button class="row-link" onclick="openArea(${jsq(a.key)})">Open the concession factsheet →</button></div>` : ''}</div>
+    <div id="seWell"></div>
     <div class="pf-card"><h3>Map</h3><div class="map-box map-small" id="sheetMap"></div></div>
-    <div class="source-note">Source: Province of Neuquén, hydrocarbons GeoServer (well register). Production per well is published by SE («Capítulo IV»), which this page cannot fetch yet.</div>`;
+    <div class="source-note">Source: Province of Neuquén, hydrocarbons GeoServer (well register)${SE ? '; production from SE, Capítulo IV (datos.energia.gob.ar, CC BY 4.0)' : '. Production per well (SE «Capítulo IV») is not fetched yet'}.</div>`;
+  fillSeWell(w);
   const el = document.getElementById('sheetMap');
   if (el && w.lon != null) drawMap(el, {fit: bbox([[w.lon, w.lat]], 0.08), only: a ? [a.key] : [], wells: 'well:' + w.uwi, pipes: true, noClick: true});
   else if (el) el.innerHTML = '<div class="status">No position</div>';
@@ -1058,8 +1235,8 @@ function hideSheet() {
   document.body.classList.remove('sheet-open');
   Object.keys(charts).filter(k => k.startsWith('sheet')).forEach(k => { charts[k].destroy(); delete charts[k]; });
 }
-function closeSheet() { hideSheet(); if (S.cs || S.wl) { S.cs = ''; S.wl = ''; writeUrl(true); } }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.cs || S.wl)) closeSheet(); });
+function closeSheet() { hideSheet(); if (S.cs || S.wl || S.sa) { S.cs = ''; S.wl = ''; S.sa = ''; writeUrl(true); } }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && (S.cs || S.wl || S.sa)) closeSheet(); });
 
 // ── OPPSTART ─────────────────────────────────────────────────────────────────
 async function init() {
@@ -1067,6 +1244,8 @@ async function init() {
   try { D = await loadJson('data/argentina.json'); }
   catch (e) { setView(`<div class="status">Could not load data/argentina.json (${esc(e.message)}).</div>`); return; }
   A = (D.areas || []).map(r => Object.fromEntries(D.areaCols.map((k, i) => [k, r[i]])));
+  SE = await loadJson('data/argentina_se.json').catch(() => null);
+  if (SE) prepSe();
   buildMonths();
   prepNational();
   const grpKm = {}; A.forEach(a => { if (a.grp) grpKm[a.grp] = (grpKm[a.grp] || 0) + (a.vm || 0) * 10 + (a.legal || a.gis || 0) / 100; });

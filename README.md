@@ -114,6 +114,10 @@ som statiske JSON-filer i dette repoet.
 | `data/argentina.json` | Argentina: månedsserier (olje, gass, raffinering, Neuquén), selskaper, boring, EIA, JODI, Neuquéns 219 områder med eiere, rørledninger, anlegg, venting, seismikk, fluidvinduer og kontrollene |
 | `data/argentina_wells.json` | Neuquéns brønnregister (om lag 17 000 brønner med posisjon, operatør, type, reservoar, formasjoner, datoer, dybde). Lastes ved behov |
 | `data/argentina_geo.json` | Omriss for kartene: Neuquéns områder, rørledninger, fluidvinduer, 3D-seismikk og provinsgrenser (IGN via georef) |
+| `fetch_argentina_se.py` | **Kjøres for hånd på egen maskin** (SEs portal `datos.energia.gob.ar` avviser datasentre, GitHub Actions og Cloudflare). Laster ned SEs produksjon per brønn og måned (Capítulo IV, årsfiler fra 2012) og frakkingdata per brønn (Adjunto IV) til `~/.cache/ncs-argentina-se`, og skriver sammendragene under. Kontrollerer summen av brønnene mot landets serie og Neuquéns rapporter, duplikater, ufullstendig siste måned og samsvar med Neuquéns brønnregister; harde avvik stopper uten å skrive. Kolonnene finnes ved navn med alternativer; ukjent format gir en liste over filens kolonner. Krever `requests`. Se `python3 fetch_argentina_se.py --help` |
+| `data/argentina_se.json` | Fra `fetch_argentina_se.py`: produksjon per basseng, provins, ressurstype (skifer/tight/konvensjonell), konsern og konsesjon (alle provinser), felt per år, toppbrønner, typekurver og førsteårsproduksjon for Vaca Muerta, frakkingdesign per år og kontrollene. Siden virker uten filen |
+| `data/argentina_se_wells.json` | Fra `fetch_argentina_se.py`: brønner i Neuquén og Vaca Muerta med årlig produksjon, kumulativt og siste 12 måneder; vises i brønnarket. Lastes ved behov |
+| `data/argentina_se_catalog.json` | Fra `fetch_argentina_se.py`: alle datasettene på SEs portal (grunnlag for konsesjoner og reserver) |
 | `data/argentina_coast.json` | Kystlinje for Argentina (Natural Earth 10m, `make_coastline.py --box`) |
 | `cloudflare/anp-proxy/` | Cloudflare Worker som henter ANPs filer for `update-anp.yml`, fordi gov.br bryter tilkoblinger fra GitHub Actions. Bare GET med token, bare `https://www.gov.br/anp/`. Oppsett i mappens README; `fetch_anp.py` bruker den når `ANP_PROXY` og `ANP_PROXY_TOKEN` er satt. Holdes utenfor nettstedet (`.htaccess`, FTP-publiseringen) |
 | `updates.html` | Oppdateringsloggen: hva som er endret i dataene, dag for dag, gruppert per seksjon (NCS, aktivitet, nyheter, markeder, andre sokler, endringer gjort i appen), med høydepunkter eller alt. Lenket nederst på forsiden |
@@ -256,7 +260,8 @@ OGOR-A-produksjon, reserveestimater, brønner, innretninger og lease-eiere for G
 Argentinske data (argentina.html): [Secretaría de Energía via datos.gob.ar](https://datos.gob.ar/) (CC BY 4.0),
 [Provincia del Neuquén, Ministerio de Energía y Recursos Naturales](https://hidrocarburos.energianeuquen.gob.ar/),
 [U.S. EIA](https://www.eia.gov/international/data/country/ARG) og [JODI](https://www.jodidata.org/).
-Oppdateres av `update-argentina.yml` tirsdag og fredag.
+Oppdateres av `update-argentina.yml` tirsdag og fredag. Produksjon per brønn og frakking fra
+[SEs portal datos.energia.gob.ar](http://datos.energia.gob.ar/) (CC BY 4.0) hentes for hånd med `fetch_argentina_se.py`.
 
 Tilsynssaker: [Havindustritilsynet (Havtil)](https://www.havtil.no). Havtils
 materiale kan gjenbrukes fritt i alle formater og medier når Havtil krediteres.
