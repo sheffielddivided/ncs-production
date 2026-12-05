@@ -1,0 +1,61 @@
+name: Test Argentina-proxy
+
+# Midlertidig: sjekker om Cloudflare-Workeren (cloudflare/argentina-proxy/)
+# når SEs portal, og lister datasettene vi trenger. Kjører bare ved push av
+# denne filen på utviklingsgrenen, skriver ingenting. Slettes etter testen.
+on:
+  push:
+    branches: ['claude/focused-wozniak-t46hik']
+    paths: ['.github/workflows/probe-argentina.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Test via proxy
+        env:
+          AR_PROXY: ${{ secrets.AR_PROXY }}
+          AR_PROXY_TOKEN: ${{ secrets.AR_PROXY_TOKEN }}
+        shell: python
+        run: |
+          import json, os, time, urllib.parse, urllib.request
+          P = os.environ.get('AR_PROXY', '').strip().rstrip('/')
+          T = os.environ.get('AR_PROXY_TOKEN', '').strip()
+          print('AR_PROXY satt:', bool(P), ' AR_PROXY_TOKEN satt:', bool(T))
+          def get(url, n=None):
+              q = P + '/?url=' + urllib.parse.quote(url, safe='')
+              req = urllib.request.Request(q, headers={'Authorization': 'Bearer ' + T, 'User-Agent': 'Mozilla/5.0'})
+              if n: req.add_header('Range', f'bytes=0-{n}')
+              t = time.time()
+              try:
+                  with urllib.request.urlopen(req, timeout=90) as r:
+                      b = r.read(n or 50_000_000)
+                      print(f'  {r.status} {len(b)}B {time.time()-t:.1f}s {r.headers.get("content-type")}  {url}')
+                      return b
+              except urllib.error.HTTPError as e:
+                  print(f'  HTTP {e.code} {time.time()-t:.1f}s {e.read()[:200]!r}  {url}')
+              except Exception as e:
+                  print(f'  FEIL {e!r} {time.time()-t:.1f}s  {url}')
+          for u in ['http://datos.energia.gob.ar/api/3/action/package_list',
+                    'https://www.energia.gob.ar/',
+                    'https://estadisticasenergia.mecon.gob.ar/',
+                    'https://sig.energia.gob.ar/visor/']:
+              get(u, 2000 if 'package_list' not in u else None)
+          b = get('http://datos.energia.gob.ar/api/3/action/package_list')
+          if b:
+              names = json.loads(b)['result']
+              print('Antall datasett:', len(names))
+              keys = ('produccion', 'pozo', 'fractura', 'concesion', 'reserva', 'regalia', 'perfora', 'sesco', 'no-convencional', 'adjunto')
+              hits = [n for n in names if any(k in n for k in keys)]
+              print('Relevante:', len(hits))
+              for n in hits[:80]:
+                  p = get('http://datos.energia.gob.ar/api/3/action/package_show?id=' + n)
+                  if not p: continue
+                  r = json.loads(p)['result']
+                  print(f'### {n} | {r.get("title")} | {r.get("metadata_modified")} | lisens {r.get("license_id")}')
+                  for res in r.get('resources', [])[:8]:
+                      print(f'     - {res.get("format")} {res.get("size")} {res.get("last_modified") or res.get("created")} {res.get("url")}')
