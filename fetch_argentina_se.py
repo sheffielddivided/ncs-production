@@ -508,6 +508,7 @@ class Agg:
         mk = lambda: [array.array('d', [0.0]) * n, array.array('d', [0.0]) * n]  # noqa: E731
         self.nat = mk() + [array.array('d', [0.0]) * n]
         self.reporting = [0] * n
+        self.other_year = 0
         self.by = {k: collections.defaultdict(mk) for k in ('basin', 'province', 'resource', 'company', 'area')}
         self.area_meta = {}
         self.field_year = collections.defaultdict(lambda: collections.defaultdict(lambda: [0.0, 0.0]))
@@ -523,18 +524,24 @@ class Agg:
         return w
 
 
-def read_cap4(path, label, agg):
+def read_cap4(path, label, agg, year=None):
+    """Leser én årsfil. Med year tas bare rader for det året med: noen filer
+    (særlig DDJJ-variantene) har også sene erklæringer for året før, som
+    ellers ville blitt telt to ganger."""
     cols, rd = open_csv(path)
     c = resolve(cols, CAP4, label)
     g = lambda row, k: row[c[k]] if c[k] is not None and c[k] < len(row) else ''  # noqa: E731
     seen = set()
-    n = 0
+    n = other = 0
     for row in rd:
         if not row or len(row) < 5:
             continue
         try:
             ymk = f'{int(float(g(row, "year"))):04d}{int(float(g(row, "month"))):02d}'
         except ValueError:
+            continue
+        if year and ymk[:4] != str(year):
+            other += 1
             continue
         i = agg.mi.get(ymk)
         if i is None:
@@ -584,7 +591,8 @@ def read_cap4(path, label, agg):
                              'lift': clean(g(row, 'lift')), 'state': clean(g(row, 'state')),
                              'x': num(g(row, 'x')) or None, 'y': num(g(row, 'y')) or None}
     agg.rows += n
-    log(f'    {n:,} rader')
+    agg.other_year += other
+    log(f'    {n:,} rader' + (f' ({other:,} rader for andre år hoppet over)' if other else ''))
     return n
 
 
@@ -898,7 +906,7 @@ def build(first_year, out_dir):
     agg = Agg(first_ym, f'{max(paths)}12')
     for y, p in paths.items():
         log(f'  leser {y}')
-        read_cap4(p, f'Capítulo IV {y}', agg)
+        read_cap4(p, f'Capítulo IV {y}', agg, y)
     if not agg.rows:
         raise SystemExit('Ingen rader lest fra Capítulo IV.')
     last_seen = max(agg.seen_months)
@@ -933,6 +941,10 @@ def build(first_year, out_dir):
                               f'(SE\'s portal is down and the Wayback Machine has none). ' if missing else '')
                              + f'The well data end in {max(paths)}.'
                              + (f' Later years ({", ".join(map(str, dropped_years))}) are left out so the series has no gap.' if dropped_years else '')))
+    if agg.other_year:
+        checks.append(FA.chk('cap4-otheryear', 'Capítulo IV: rows for another year in a yearly file', 'Rows skipped', '', '', agg.other_year,
+                             None, None, 'fixed', 'Some yearly files also hold late declarations for other years. Each file is only used '
+                             'for its own year, so those months are not counted twice.'))
     checks.append(FA.chk('cap4-dupes', 'Capítulo IV: duplicate rows', 'Rows with the same well and month', '', '', agg.dupes, None, None,
                          'ok' if agg.dupes == 0 else 'soft', 'Duplicates are counted once (the first row is kept).' if agg.dupes else 'No duplicates.'))
 
