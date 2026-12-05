@@ -153,28 +153,27 @@ def reachable(url):
 
 WAYBACK = 'https://web.archive.org'
 USE_WAYBACK = False   # settes når SEs nedlastingsserver ikke svarer
+MIN_ARCHIVED = 20000  # kortere arkivposter er tomme filer eller feilsider
 
 
 def wayback(url):
-    """Nyeste arkiverte kopi (status 200) av en SE-fil i Internet Archives
-    Wayback Machine. Gir (tidsstempel, adresse til råfila) eller None."""
+    """Arkivkopiene (status 200, ikke «revisit») av en SE-fil i Internet
+    Archives Wayback Machine, nyeste først: [(tidsstempel, lengde, original)]."""
     key = url.split('://', 1)[-1]
     for attempt in range(5):
         try:
             r = S.get(f'{WAYBACK}/cdx/search/cdx', timeout=90,
-                      params={'url': key, 'filter': 'statuscode:200', 'fl': 'timestamp,length', 'output': 'json', 'limit': -1})
+                      params=[('url', key), ('filter', 'statuscode:200'), ('filter', '!mimetype:warc/revisit'),
+                              ('fl', 'timestamp,length,original'), ('output', 'json'), ('limit', '-25')])
             if r.status_code == 429 or r.status_code >= 500:
                 raise ConnectionError(f'HTTP {r.status_code}')
             r.raise_for_status()
             rows = r.json()[1:] if r.text.strip() else []
-            if not rows:
-                return None
-            ts = rows[-1][0]
-            return ts, f'{WAYBACK}/web/{ts}id_/{url}'
+            return sorted(((t, int(n) if str(n).isdigit() else 0, o) for t, n, o in rows), reverse=True)
         except Exception as e:  # noqa: BLE001
             if attempt == 4:
                 log(f'    Wayback Machine svarer ikke ({e})')
-                return None
+                return []
             time.sleep(20 * (attempt + 1))
 
 
@@ -268,11 +267,13 @@ def download(res, label, always_check=True):
         log(f'  {label}: bruker mellomlageret')
         return path
     if USE_WAYBACK and not OFFLINE:
-        snap = res.get('_wayback') or wayback(url)
+        snap = res.get('_wayback')
         if not snap:
-            return None
+            caps = [c for c in wayback(url) if c[1] >= MIN_ARCHIVED]
+            if not caps:
+                return None
+            snap = res['_wayback'] = (caps[0][0], f'{WAYBACK}/web/{caps[0][0]}id_/{caps[0][2]}')
         stamp, src = f'wayback:{snap[0]}', snap[1]
-        res['_wayback'] = snap
     have = os.path.exists(path) and idx.get(url, {}).get('stamp')
     if OFFLINE:
         if not os.path.exists(path):
@@ -297,6 +298,10 @@ def download(res, label, always_check=True):
             break
         except Exception as e:  # noqa: BLE001
             n = last = 0
+            code = getattr(getattr(e, 'response', None), 'status_code', None)
+            if USE_WAYBACK and code in (403, 404, 410):
+                log(f'    Wayback Machine: {code}, prøver neste kopi')
+                return None
             if attempt == 3:
                 if USE_WAYBACK:
                     log(f'    Nedlastingen fra Wayback Machine feilet: {e}')
@@ -757,25 +762,51 @@ def build(first_year, out_dir):
     if not OFFLINE and not reachable(next(iter(cap4.values()))[1]['url']):
         USE_WAYBACK = True
         log('Nedlastingsserveren datos.energia.gob.ar svarer ikke; henter SEs filer fra arkivkopiene i Wayback Machine (web.archive.org).')
-    paths = {}
+    paths, missing = {}, []
     for y, (p, r) in list(cap4.items()):
         got = None
-        for alt in [r] + r.get('_alt', []):
-            got = download(alt, f'Capítulo IV {y}', always_check=y >= this_year - 2)
+        alts = [r] + r.get('_alt', [])
+        if USE_WAYBACK and not OFFLINE:
+            idx = load_index()
+            fresh = y >= this_year - 2 or REFRESH
+            cached = [a for a in alts if a['url'] in idx and os.path.exists(os.path.join(CACHE, idx[a['url']]['file']))]
+            if cached and not fresh:
+                got, alt = download(cached[0], f'Capítulo IV {y}', always_check=False), cached[0]
+            else:
+                # alle arkivkopiene av alle filene for året, nyeste først
+                caps = sorted(((t, n, o, a) for a in alts for t, n, o in wayback(a['url']) if n >= MIN_ARCHIVED),
+                              key=lambda c: c[0], reverse=True)
+                for t, n, o, a in caps[:8]:
+                    a = dict(a, _wayback=(t, f'{WAYBACK}/web/{t}id_/{o}'))
+                    got = download(a, f'Capítulo IV {y}', always_check=True)
+                    if got and os.path.getsize(got) > 100_000:
+                        alt = a
+                        break
+                    got = None
             if got:
                 cap4[y] = (p, alt)
-                break
+        else:
+            for alt in alts:
+                got = download(alt, f'Capítulo IV {y}', always_check=y >= this_year - 2)
+                if got:
+                    cap4[y] = (p, alt)
+                    break
         if got:
             paths[y] = got
         else:
-            log(f'  Capítulo IV {y}: ingen arkivkopi i Wayback Machine; året hoppes over')
+            log(f'  Capítulo IV {y}: ingen brukbar arkivkopi i Wayback Machine')
+            missing.append(y)
             del cap4[y]
     if not paths:
         raise SystemExit('Fant ingen av årsfilene, verken på SEs server eller i Wayback Machine.')
+    # Bare sammenhengende år: mangler et år, brukes årene før det
     years = sorted(paths)
-    gaps = [y for y in range(years[0], years[-1]) if y not in paths]
-    if gaps:
-        raise SystemExit(f'Mangler årsfiler midt i perioden ({gaps}); serien ville fått hull. Prøv igjen senere.')
+    cut = next((y for y in range(years[0], years[-1] + 1) if y not in paths), None)
+    dropped_years = [y for y in years if cut and y > cut]
+    for y in dropped_years:
+        del paths[y], cap4[y]
+    if cut and cut <= years[-1]:
+        log(f'  Capítulo IV {cut} mangler; bruker {min(paths)}–{max(paths)}' + (f' (hopper over {dropped_years})' if dropped_years else ''))
     frac_path = download(frac[1], 'Adjunto IV') if frac else None
 
     first_ym = f'{min(paths)}01'
@@ -805,6 +836,12 @@ def build(first_year, out_dir):
                          None, 'fixed' if dropped else 'ok',
                          (f'Fewer wells reported in {", ".join(dropped)} than usual; those months are left out until the operators have reported.'
                           if dropped else 'The latest month has a normal number of reporting wells.')))
+    if missing:
+        checks.append(FA.chk('cap4-archive', 'Capítulo IV: yearly files available', 'SE yearly files (portal or Wayback Machine)', '',
+                             f'{min(paths)}–{max(paths)}', len(paths), None, None, 'soft',
+                             f'No usable copy of the {", ".join(map(str, missing))} file{"s" if len(missing) > 1 else ""} could be fetched '
+                             f'(SE\'s portal is down and the Wayback Machine has none); the well data end in {max(paths)}.'
+                             + (f' Later years ({", ".join(map(str, dropped_years))}) are left out so the series has no gap.' if dropped_years else '')))
     checks.append(FA.chk('cap4-dupes', 'Capítulo IV: duplicate rows', 'Rows with the same well and month', '', '', agg.dupes, None, None,
                          'ok' if agg.dupes == 0 else 'soft', 'Duplicates are counted once (the first row is kept).' if agg.dupes else 'No duplicates.'))
 
