@@ -177,6 +177,63 @@ def wayback(url):
             time.sleep(20 * (attempt + 1))
 
 
+def wayback_prefix(prefix):
+    """Alle arkivkopiene (status 200) under en adresse, f.eks. hele SE-datasettet:
+    [(tidsstempel, lengde, original)]. Finner også filer som ikke lenger står i katalogen."""
+    key = prefix.split('://', 1)[-1]
+    for attempt in range(5):
+        try:
+            r = S.get(f'{WAYBACK}/cdx/search/cdx', timeout=180,
+                      params=[('url', key), ('matchType', 'prefix'), ('filter', 'statuscode:200'),
+                              ('filter', '!mimetype:warc/revisit'), ('fl', 'timestamp,length,original'),
+                              ('output', 'json'), ('limit', '20000')])
+            if r.status_code == 429 or r.status_code >= 500:
+                raise ConnectionError(f'HTTP {r.status_code}')
+            r.raise_for_status()
+            rows = r.json()[1:] if r.text.strip() else []
+            return [(t, int(n) if str(n).isdigit() else 0, o) for t, n, o in rows]
+        except Exception as e:  # noqa: BLE001
+            if attempt == 4:
+                log(f'    Wayback Machine svarer ikke på søket ({e})')
+                return []
+            time.sleep(20 * (attempt + 1))
+
+
+CAP4_SKIP = ('no-convencional', 'no convencional', 'serie', 'agrupad', 'padron', 'padrn', 'listado', 'antig', 'shapefile')
+
+
+def archived_cap4(cap4):
+    """Capítulo IV-filer i arkivet under datasettene i katalogen, per år:
+    {år: [(tidsstempel, lengde, original, ddjj)]}."""
+    prefixes = {r['url'].split('/resource/')[0] + '/resource/' for _, (p, r) in cap4.items() if '/resource/' in r['url']}
+    out = collections.defaultdict(list)
+    for pre in sorted(prefixes):
+        caps = wayback_prefix(pre)
+        log(f'  Wayback Machine: {len(caps)} arkivkopier under {pre.split("://")[-1][:60]}…')
+        for t, n, o in caps:
+            name = fold(o.rsplit('/', 1)[-1])
+            if not name.endswith('.csv') or 'pozo' not in name or 'produc' not in name or any(k in name for k in CAP4_SKIP):
+                continue
+            m = re.search(r'(19|20)\d\d', name)
+            if m:
+                out[int(m.group(0))].append((t, n, 'http://' + o.split('://', 1)[-1], 'ddjj' in name or 'abiertas' in name))
+    return out
+
+
+def months_in(path, year):
+    """Månedene i en årsfil som hører til året (for å se om fila er komplett)."""
+    cols, rd = open_csv(path)
+    c = resolve(cols, {k: CAP4[k] for k in ('year', 'month')}, 'månedssjekk')
+    ms = set()
+    for row in rd:
+        try:
+            if int(float(row[c['year']])) == year:
+                ms.add(int(float(row[c['month']])))
+        except (ValueError, IndexError):
+            continue
+    return ms
+
+
 def compact_catalog(pkgs):
     return [{'name': p.get('name'), 'title': p.get('title'), 'modified': (p.get('metadata_modified') or '')[:10],
              'license': p.get('license_id'), 'org': (p.get('organization') or {}).get('title'),
@@ -260,6 +317,8 @@ def download(res, label, always_check=True):
     url = res['url']
     idx = load_index()
     name = re.sub(r'[^A-Za-z0-9._-]+', '_', url.split('/')[-1])[-120:] or 'file'
+    if any(v.get('file') == name for u, v in idx.items() if u != url) and '/resource/' in url:
+        name = url.split('/resource/')[1].split('/')[0][:8] + '_' + name
     path = os.path.join(CACHE, name)
     stamp = f"{res.get('last_modified') or res.get('created') or ''}|{res.get('size') or ''}"
     src = url
@@ -762,7 +821,8 @@ def build(first_year, out_dir):
     if not OFFLINE and not reachable(next(iter(cap4.values()))[1]['url']):
         USE_WAYBACK = True
         log('Nedlastingsserveren datos.energia.gob.ar svarer ikke; henter SEs filer fra arkivkopiene i Wayback Machine (web.archive.org).')
-    paths, missing = {}, []
+    paths, missing, partial, used_ddjj = {}, [], [], []
+    extra = archived_cap4(cap4) if USE_WAYBACK and not OFFLINE else {}
     for y, (p, r) in list(cap4.items()):
         got = None
         alts = [r] + r.get('_alt', [])
@@ -773,16 +833,32 @@ def build(first_year, out_dir):
             if cached and not fresh:
                 got, alt = download(cached[0], f'Capítulo IV {y}', always_check=False), cached[0]
             else:
-                # alle arkivkopiene av alle filene for året, nyeste først
-                caps = sorted(((t, n, o, a) for a in alts for t, n, o in wayback(a['url']) if n >= MIN_ARCHIVED),
-                              key=lambda c: c[0], reverse=True)
-                for t, n, o, a in caps[:8]:
+                # alle arkivkopiene av alle filene for året: katalogens filer og det som
+                # ellers finnes i arkivet under datasettet; vanlige filer før DDJJ-variantene,
+                # nyeste kopi først. Et år må ha alle tolv månedene (unntatt det siste).
+                caps = [(t, n, o, False, a) for a in alts for t, n, o in wayback(a['url'])]
+                known = {(c[0], c[2].split('://')[-1]) for c in caps}
+                caps += [(t, n, o, dd, {'url': o, 'name': o.rsplit('/', 1)[-1]}) for t, n, o, dd in extra.get(y, [])
+                         if (t, o.split('://')[-1]) not in known]
+                caps = sorted((c for c in caps if c[1] >= MIN_ARCHIVED), key=lambda c: (c[3], -int(c[0])))
+                best = None
+                for t, n, o, dd, a in caps[:12]:
                     a = dict(a, _wayback=(t, f'{WAYBACK}/web/{t}id_/{o}'))
-                    got = download(a, f'Capítulo IV {y}', always_check=True)
-                    if got and os.path.getsize(got) > 100_000:
-                        alt = a
+                    f = download(a, f'Capítulo IV {y}' + (' (DDJJ)' if dd else ''), always_check=True)
+                    if not f or os.path.getsize(f) < 100_000:
+                        continue
+                    ms = months_in(f, y)
+                    log(f'    {len(ms)} måneder av {y} i kopien fra {t[:8]}')
+                    if not best or len(ms) > best[0]:
+                        best = (len(ms), f, a, dd)
+                    if len(ms) == 12:
                         break
-                    got = None
+                if best:
+                    got, alt = best[1], best[2]
+                    if best[0] < 12:
+                        partial.append(y)
+                    if best[3]:
+                        used_ddjj.append(y)
             if got:
                 cap4[y] = (p, alt)
         else:
@@ -802,11 +878,14 @@ def build(first_year, out_dir):
     # Bare sammenhengende år: mangler et år, brukes årene før det
     years = sorted(paths)
     cut = next((y for y in range(years[0], years[-1] + 1) if y not in paths), None)
-    dropped_years = [y for y in years if cut and y > cut]
+    first_partial = min((y for y in partial if y < years[-1]), default=None)
+    if first_partial and (not cut or first_partial + 1 < cut):
+        cut = first_partial + 1   # et ufullstendig år kan bare være det siste
+    dropped_years = [y for y in years if cut and y >= cut and y in paths]
     for y in dropped_years:
         del paths[y], cap4[y]
     if cut and cut <= years[-1]:
-        log(f'  Capítulo IV {cut} mangler; bruker {min(paths)}–{max(paths)}' + (f' (hopper over {dropped_years})' if dropped_years else ''))
+        log(f'  Capítulo IV: bruker sammenhengende {min(paths)}–{max(paths)}' + (f' (hopper over {dropped_years})' if dropped_years else ''))
     frac_path = download(frac[1], 'Adjunto IV') if frac else None
 
     first_ym = f'{min(paths)}01'
@@ -836,11 +915,17 @@ def build(first_year, out_dir):
                          None, 'fixed' if dropped else 'ok',
                          (f'Fewer wells reported in {", ".join(dropped)} than usual; those months are left out until the operators have reported.'
                           if dropped else 'The latest month has a normal number of reporting wells.')))
-    if missing:
+    if used_ddjj:
+        checks.append(FA.chk('cap4-ddjj', 'Capítulo IV: files with open declarations', 'SE yearly files', '', ', '.join(map(str, used_ddjj)),
+                             len(used_ddjj), None, None, 'soft',
+                             'No archived copy of the ordinary yearly file was found for these years, so SE\'s variant that also includes '
+                             'declarations still open («DDJJ abiertas y cerradas») is used. Figures may be revised when the declarations close.'))
+    if missing or dropped_years:
         checks.append(FA.chk('cap4-archive', 'Capítulo IV: yearly files available', 'SE yearly files (portal or Wayback Machine)', '',
                              f'{min(paths)}–{max(paths)}', len(paths), None, None, 'soft',
-                             f'No usable copy of the {", ".join(map(str, missing))} file{"s" if len(missing) > 1 else ""} could be fetched '
-                             f'(SE\'s portal is down and the Wayback Machine has none); the well data end in {max(paths)}.'
+                             (f'No usable copy of the {", ".join(map(str, missing))} file{"s" if len(missing) > 1 else ""} could be fetched '
+                              f'(SE\'s portal is down and the Wayback Machine has none). ' if missing else '')
+                             + f'The well data end in {max(paths)}.'
                              + (f' Later years ({", ".join(map(str, dropped_years))}) are left out so the series has no gap.' if dropped_years else '')))
     checks.append(FA.chk('cap4-dupes', 'Capítulo IV: duplicate rows', 'Rows with the same well and month', '', '', agg.dupes, None, None,
                          'ok' if agg.dupes == 0 else 'soft', 'Duplicates are counted once (the first row is kept).' if agg.dupes else 'No duplicates.'))
