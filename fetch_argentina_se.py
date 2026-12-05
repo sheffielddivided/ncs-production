@@ -953,6 +953,29 @@ def build(first_year, out_dir):
         D = json.load(open(ARGENTINA_JSON, encoding='utf-8'))
     except (OSError, ValueError):
         D = {}
+    # Arkivkopier tatt kort etter et årsskifte mangler sene erklæringer, også
+    # midt i serien (desember i en kopi fra januar). Serien kuttes før første
+    # måned de siste fire årene der summen av brønnene avviker over 3 % fra
+    # landets serie, så ingen ufullstendig måned lagres.
+    if D.get('national'):
+        no, ng = ser_dict(D['national']['oil']), ser_dict(D['national']['gas'])
+        li0 = agg.mi[last]
+        bad = None
+        for i in range(max(0, li0 - 47), li0 + 1):
+            m = agg.months[i]
+            if no.get(m) and ng.get(m) and (abs(agg.nat[0][i] / no[m] - 1) > 0.03 or abs(agg.nat[1][i] / ng[m] - 1) > 0.03):
+                bad = m
+                break
+        if bad:
+            cut_to = FA.ym_add(bad, -1)
+            i = agg.mi[bad]
+            checks.append(FA.chk('cap4-incomplete', 'Capítulo IV: months with incomplete declarations', 'Sum of wells', 'SE national series',
+                                 f'{bad}–{last}', FA.rnd(agg.nat[0][i], 1), FA.rnd(no[bad], 1), agg.nat[0][i] / no[bad] - 1, 'fixed',
+                                 f'From {bad} the sum of the wells differs by more than 3 % from SE\'s national series '
+                                 f'(oil {(agg.nat[0][i] / no[bad] - 1) * 100:+.1f} %, gas {(agg.nat[1][i] / ng[bad] - 1) * 100:+.1f} %): '
+                                 f'the archived file was copied before all operators had reported. The well data stop at {cut_to}.'))
+            log(f'  {bad}: summen av brønnene avviker fra landets serie; bruker data til {cut_to}')
+            last = cut_to
     nat_oil = {m: agg.nat[0][i] for i, m in enumerate(agg.months) if m <= last}
     nat_gas = {m: agg.nat[1][i] for i, m in enumerate(agg.months) if m <= last}
     if D.get('national'):
