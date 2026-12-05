@@ -279,6 +279,16 @@
    "facts": []
   },
   {
+   "section": "Other shelves",
+   "source": "US Gulf of Mexico (BOEM)",
+   "key": "gom",
+   "summary": "production through September 2026",
+   "times_utc": [
+    "15:38"
+   ],
+   "facts": []
+  },
+  {
    "section": "Other",
    "source": "argentina",
    "key": "argentina",
@@ -326,6 +336,16 @@
    "summary": "updated",
    "times_utc": [
     "08:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "gom_company",
+   "key": "gom_company",
+   "summary": "updated",
+   "times_utc": [
+    "15:38"
    ],
    "facts": []
   }
