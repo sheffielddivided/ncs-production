@@ -599,7 +599,7 @@ function viewProduction() {
   const ps = periods(S.per, hist ? from : (from < '1996' ? '1996' : from), seMode ? (SE ? SE.last : basinLast) : hist && p === 'oil' ? lastOf(NAT.eiaCrude) : last);
   if (S.g === 'total') {
     datasets = [{label: p === 'oil' ? 'Oil' : 'Gas', data: perDay(nat, ps, p), backgroundColor: p === 'oil' ? '#ce0f69' : '#f68d2e'}];
-    if (p === 'oil' && D.national.oilJodiFrom) note = ` From ${ymTxt(D.national.oilJodiFrom)} the oil figures are SE's own numbers as reported to JODI (the SE series on datos.gob.ar ends in ${ymTxt(D.national.oilSspmEnd)}); the two agree to within 0.1 % in the months where both exist.`;
+    if (p === 'oil' && (D.national.oilIndFrom || D.national.oilJodiFrom)) note = ' From ' + [D.national.oilIndFrom && `${ymTxt(D.national.oilIndFrom)} the oil figures come from SE's crude series in the production indicators (41.3_PC_0_A_14), which is updated faster; it agrees with the main SE series to within 0.6 % in every month since 2015`, D.national.oilJodiFrom && `${ymTxt(D.national.oilJodiFrom)} they are SE's own numbers as reported to JODI`].filter(Boolean).join(', and from ') + ` (the main SE series on datos.gob.ar ends in ${ymTxt(D.national.oilSspmEnd)}).`;
   } else if (S.g === 'nqn') {
     const nq = p === 'oil' ? NAT.nqOil : NAT.nqGas;
     const rest = nat.map((v, i) => v != null && nq[i] != null ? Math.max(0, v - nq[i]) : null);
@@ -642,7 +642,7 @@ function viewProduction() {
   const nqL = lastOf(NAT.nqOil), nqShare = nqL ? NAT.nqOil[MI[nqL]] / NAT.oil[MI[nqL]] : null;
   const wL = lastOf(NAT.wells); let w12 = 0; for (let k = 0; k < 12; k++) w12 += NAT.wells[MI[ymAdd(wL, -k)]] || 0;
   const kpis = `<div class="kpis">
-    ${kpi(`Oil · ${ymTxt(oL)}`, fmt(avgDay(NAT.oil, oL, oL, 'oil')), unitOf('oil') + (oL >= (D.national.oilJodiFrom || '9') ? ' · via JODI' : ''))}
+    ${kpi(`Oil · ${ymTxt(oL)}`, fmt(avgDay(NAT.oil, oL, oL, 'oil')), unitOf('oil') + (oL >= (D.national.oilJodiFrom || '9') ? ' · via JODI' : oL >= (D.national.oilIndFrom || '9') ? ' · SE indicator series' : ''))}
     ${kpi('Oil · last 12 months', fmt(oil12), `${unitOf('oil')} · ${sgn(oil12 / oilPrev - 1)} year on year`)}
     ${kpi(`Gas · last 12 months`, fmt(gas12, 1), `${unitOf('gas')} · ${sgn(gas12 / gasPrev - 1)} y/y · to ${ymTxt(gL)}`)}
     ${kpi('Neuquén share of oil', pct(nqShare), nqL ? ymTxt(nqL) + ', provincial report' : '')}
@@ -989,6 +989,7 @@ const SOURCES = [
   ['Province of Neuquén, hydrocarbons GeoServer', 'Well register, concession areas with holders and shares, pipelines, facilities, fluid windows, 3D seismic, venting permits', 'neuquen', 'https://hidrocarburos.energianeuquen.gob.ar/portalgis/web/'],
   ['Province of Neuquén, monthly statistical reports', 'Provincial oil and gas production by month (PDF tables)', 'neuquenReports', 'https://hidrocarburos.energianeuquen.gob.ar/infoestadistica'],
   ['U.S. EIA, International data (bulk file)', 'Crude oil and NGL by month from 1984, gas balance by year from 1980', 'eia', 'https://www.eia.gov/international/data/country/ARG'],
+  ['SE production indicators', 'Crude oil production by month (series 41.3_PC_0_A_14), updated a few months ahead of the main SE series; extends it', 'oilInd', 'https://apis.datos.gob.ar/series/api/series/?ids=41.3_PC_0_A_14&format=csv'],
   ['JODI Oil', 'Crude oil production, exports and imports by month (2002–), as reported by SE', 'jodi', 'https://www.jodidata.org/oil/'],
   ['IGN via georef (datos.gob.ar)', 'Province boundaries for the maps', null, 'https://datos.gob.ar/dataset/jgm-servicio-normalizacion-direcciones-unidades-territoriales-argentina'],
 ];
@@ -1001,8 +1002,8 @@ function viewChecks() {
     <div class="tbl-sec">Sources</div>
     <div class="table-wrap"><table class="res-table"><thead><tr><th>Source</th><th class="l">Content</th><th class="l">Latest run</th></tr></thead><tbody>
     ${SOURCES.map(([n, c, k, u]) => `<tr><td><a class="row-link" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></td><td class="l wrap">${esc(c)}</td><td class="l">${k ? `<span class="badge ${st[k] === 'ok' ? 'ok' : 'stale'}">${st[k] === 'ok' ? 'updated' : 'previous data kept'}</span>` : ''}</td></tr>`).join('')}
-    <tr><td><a class="row-link" href="https://datos.energia.gob.ar/" target="_blank" rel="noopener">Secretaría de Energía, datos.energia.gob.ar</a></td><td class="l wrap">Production per well by month (Capítulo IV) and fracturing data per well (Adjunto IV). The portal refuses servers, so this is fetched by hand with fetch_argentina_se.py</td>
-      <td class="l">${SE ? `<span class="badge ok">fetched ${esc(SE.fetched)}</span><br><small>${ymTxt(SE.first)}–${ymTxt(SE.last)}</small>` : '<span class="badge missing">not fetched</span>'}</td></tr>
+    <tr><td><a class="row-link" href="https://datos.energia.gob.ar/" target="_blank" rel="noopener">Secretaría de Energía, datos.energia.gob.ar</a></td><td class="l wrap">Production per well by month (Capítulo IV) and fracturing data per well (Adjunto IV). The portal has not answered since mid-2026; SE's own files are then taken from the copies archived by the Internet Archive's Wayback Machine${SE && SE.source && SE.source.via === 'wayback' ? ` (archived ${esc([...new Set(Object.values(SE.source.capIV).map(c => c.archived).filter(Boolean))].sort().pop() || '?')} for the latest year)` : ''}</td>
+      <td class="l">${SE ? `<span class="badge ok">fetched ${esc(SE.fetched)}</span><br><small>${ymTxt(SE.first)}–${ymTxt(SE.last)}${SE.source && SE.source.via === 'wayback' ? ' · via Wayback Machine' : ''}</small>` : '<span class="badge missing">not fetched</span>'}</td></tr>
     </tbody></table></div>
     <div class="grid2">${chartCard('ckOil', 'Crude oil: three sources', 'Thousand bbl/day, annual average · SE (bars) against EIA and JODI (lines)')}${chartCard('ckShare', 'Neuquén\'s share of Argentina', '% of national production · provincial reports against SE totals')}</div>
     <div class="grid2">${chartCard('ckGas', 'Gas: SE gross production vs EIA dry gas', 'Billion m³ per year · the gap is reinjection, flaring, own use and NGL')}${chartCard('ckWells', 'Wells: Neuquén register vs national count', 'Neuquén by spud year (excl. injectors) and SE wells completed, all provinces')}</div>
@@ -1012,7 +1013,7 @@ function viewChecks() {
       <td class="l"><span class="badge ${esc(c.status)}">${esc({ok: 'OK', soft: 'difference', fixed: 'corrected', hard: 'failed', missing: 'no data'}[c.status] || c.status)}</span></td><td class="l wrap">${esc(c.note || '')}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="card"><div class="chart-title">Not included yet</div><ul class="note-list">
-      ${SE ? '' : `<li><b>Production per well, field and concession</b> (SE «Capítulo IV») and <b>fracturing data</b> (Adjunto IV: stages, lateral length, sand and water): published on datos.energia.gob.ar, which refuses connections from data centres, GitHub Actions and Cloudflare (tested December 2026). They are fetched by hand with <code>fetch_argentina_se.py</code> from an ordinary internet connection.</li>`}
+      ${SE ? '' : `<li><b>Production per well, field and concession</b> (SE «Capítulo IV») and <b>fracturing data</b> (Adjunto IV: stages, lateral length, sand and water): published on datos.energia.gob.ar, which has not answered since mid-2026. The update now takes SE's own yearly files from the Wayback Machine's archived copies; until that has run, this part is empty.</li>`}
       <li><b>SE's concession map</b> and <b>reserves</b>: on the same portal; next step once the catalogue has been fetched.</li>
       <li><b>Wells and concessions outside Neuquén</b> (Mendoza, Río Negro, Chubut, Santa Cruz, Tierra del Fuego, Salta): the provinces do not publish machine-readable registers; SE's national well register is on the same blocked portal.</li>
       <li><b>Neuquén production by concession and by conventional/tight/shale</b>: in the provincial reports only as charts.</li>

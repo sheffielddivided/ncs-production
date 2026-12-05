@@ -22,7 +22,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
 
@@ -47,8 +47,10 @@ jobs:
         run: python fetch_argentina.py --cache .argentina-cache
 
       # SEs portal (produksjon per brønn, frakking) har vært utilgjengelig fra
-      # hele verden siden sommeren 2026. Steget prøver hver gang og hopper over
-      # når portalen ikke svarer; en feil her stopper ikke resten av jobben.
+      # hele verden siden sommeren 2026. Svarer den ikke, hentes SEs egne
+      # årsfiler fra arkivkopiene i Wayback Machine (web.archive.org); de
+      # mellomlagres, så bare de siste årene sjekkes på nytt. En feil her
+      # stopper ikke resten av jobben.
       - name: Mellomlager for SEs brønnfiler
         uses: actions/cache@v4
         with:
@@ -56,7 +58,7 @@ jobs:
           key: argentina-se-${{ github.run_id }}
           restore-keys: argentina-se-
 
-      - name: Hent brønnproduksjon og frakking fra SE (hvis portalen svarer)
+      - name: Hent brønnproduksjon og frakking fra SE (portalen eller Wayback Machine)
         continue-on-error: true
         timeout-minutes: 60
         run: python fetch_argentina_se.py --skip-if-down --cache .argentina-se-cache

@@ -30,7 +30,10 @@ automatisk og åpent:
       kondensat og NGL per måned fra 1984, gassbalanse per år fra 1980
     - JODI Oil (årlige CSV-er): råoljeproduksjon og -eksport per måned
       fra 2002. JODI-tallene er SEs egne og brukes til å forlenge
-      oljeserien der SSPM slutter
+      oljeserien der de andre SE-seriene slutter
+  SEs råoljeserie i produksjonsindikatorene (41.3_PC_0_A_14, series-API-et)
+  oppdateres noen måneder før SSPM-serien og forlenger den; de to
+  sammenlignes måned for måned fra 2015 (innenfor 1 %).
   Kart: provinsgrensene fra georef (IGN, infra.datos.gob.ar/georef).
 
 Kontroller (exit 1, ingenting skrives):
@@ -84,6 +87,7 @@ SERIES_API = 'https://apis.datos.gob.ar/series/api/series/'
 SER_OIL = '363.3_PRODUCCIONUDO__28'      # Producción de Petróleo Crudo, tusen m³ per måned
 SER_PROC = '363.3_PETROLEO_CADO__24'     # Petróleo crudo procesado, tusen m³ per måned
 SER_GAS = '364.3_PRODUCCIoNRAL__25'      # Producción de gas natural, mill. m³ per måned
+SER_OIL_IND = '41.3_PC_0_A_14'           # Petróleo crudo (Indicadores de producción industrial), tusen m³ per måned; oppdateres raskere enn SER_OIL
 SSPM_COMPANY = 'https://infra.datos.gob.ar/catalog/sspm/dataset/365/distribution/365.3/download/actividad-empresas.csv'
 SSPM_WELLS = 'https://infra.datos.gob.ar/catalog/sspm/dataset/366/distribution/366.3/download/actividad-pozos.csv'
 NQN_WFS = 'https://hidrocarburos.energianeuquen.gob.ar/geoserver/Hidrocarburos/ows'
@@ -295,6 +299,18 @@ def fetch_national():
         raise DataError('For kort SSPM-serie')
     log(f'  olje {min(oil)}–{max(oil)}, gass {min(gas)}–{max(gas)}')
     return oil, gas, proc
+
+
+def fetch_oil_ind():
+    log('Indicadores de producción: råolje (41.3_PC_0_A_14)')
+    s, units = series_api([SER_OIL_IND])
+    if 'miles' not in (units[0] or '').lower():
+        raise DataError(f'Uventet enhet i {SER_OIL_IND}: {units}')
+    o = s[SER_OIL_IND]
+    if len(o) < 300:
+        raise DataError(f'For kort serie {SER_OIL_IND}')
+    log(f'  {min(o)}–{max(o)}')
+    return o
 
 
 # SESCO per basseng (SE via datos.gob.ar): olje i m³, gass i tusen m³ per måned.
@@ -1017,12 +1033,32 @@ def build():
     basins = optional('basins', fetch_basins) or prev.get('basins')
     jodi = optional('jodi', fetch_jodi) or prev.get('jodi')
 
-    # Landets olje: SSPM, forlenget med JODI (SEs egne tall til JODI) etter siste SSPM-måned
+    oil_ind = optional('oilInd', fetch_oil_ind)
+    if oil_ind is None and prev.get('national', {}).get('oilInd'):
+        oil_ind = ser_dict(prev['national']['oilInd'])
+
+    # Landets olje: SSPM, forlenget først med SEs råoljeserie i produksjonsindikatorene
+    # (41.3_PC_0_A_14) og deretter med JODI (SEs egne tall til JODI) etter siste måned
     oil_all = dict(oil)
-    jodi_from = None
+    ind_from = jodi_from = None
+    if oil_ind:
+        ext = {m: v for m, v in oil_ind.items() if m > max(oil)}
+        if ext:
+            ind_from = min(ext)
+            oil_all.update(ext)
+        both = sorted(m for m in oil if m in oil_ind and m >= '2015')
+        worst = max(both, key=lambda m: abs(oil_ind[m] / oil[m] - 1)) if both else None
+        dev = (oil_ind[worst] / oil[worst] - 1) if worst else None
+        checks.append(chk('oil-sspm-ind', 'National crude oil: SE (SSPM) vs SE production indicators (41.3)', 'SE via datos.gob.ar (363.3)',
+                          'SE production indicators (41.3_PC_0_A_14)', f'{both[0][:4]}–{both[-1][:4]}' if both else '',
+                          oil[both[-1]] if both else None, oil_ind[both[-1]] if both else None, dev,
+                          'ok' if dev is not None and abs(dev) <= 0.01 else 'soft',
+                          f'Largest monthly difference since 2015: {dev * 100:+.2f} % ({worst}). '
+                          + (f'The indicator series extends SE\'s oil from {ind_from[:4]}-{ind_from[4:]}.' if ind_from else '')))
+        checks[-1]['unit'] = 'thousand m³/month (latest common month)'
     if jodi and jodi.get('prod'):
         jp = ser_dict(jodi['prod'])
-        last = max(oil)
+        last = max(oil_all)
         ext = {m: v for m, v in jp.items() if m > last}
         if ext:
             jodi_from = min(ext)
@@ -1106,7 +1142,8 @@ def build():
 
     months_end = max(max(oil_all), max(gas))
     nat = {
-        'oil': to_series(oil_all), 'oilJodiFrom': jodi_from, 'oilSspmEnd': max(oil),
+        'oil': to_series(oil_all), 'oilJodiFrom': jodi_from, 'oilSspmEnd': max(oil), 'oilIndFrom': ind_from,
+        'oilInd': to_series(oil_ind) if oil_ind else None,
         'gas': to_series(gas), 'proc': to_series(proc),
     }
     today = dt.date.today().isoformat()

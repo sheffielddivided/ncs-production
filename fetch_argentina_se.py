@@ -2,10 +2,13 @@
 """Argentina: produksjon per brønn (Capítulo IV) og frakkingdata (Adjunto IV)
 fra Secretaría de Energía (SE), for argentina.html.
 
-KJØRES PÅ EGEN MASKIN. SEs portal datos.energia.gob.ar avviser datasentre,
-også GitHub Actions og Cloudflare (testet desember 2026), så dette skriptet
-kan ikke gå i en workflow. Det laster ned SEs CSV-filer til et mellomlager
-utenfor repoet, regner ut sammendrag og skriver tre små filer som pushes:
+Kjøres av update-argentina.yml og kan også kjøres for hånd. SEs portal
+datos.energia.gob.ar har ikke svart fra noe sted siden sommeren 2026; da
+hentes SEs egne årsfiler fra arkivkopiene i Internet Archives Wayback
+Machine (web.archive.org, nyeste kopi med status 200). År uten arkivkopi
+hoppes over; mangler måneder midt i serien, stopper kjøringen. Filene
+lastes ned til et mellomlager utenfor repoet, og skriptet regner ut
+sammendrag og skriver tre små filer:
 
   data/argentina_se.json          landet, bassenger, provinser, ressurstype,
                                   selskaper og konsesjoner per måned; typekurver
@@ -62,6 +65,7 @@ PORTALS = ['http://datos.energia.gob.ar', 'https://datos.energia.gob.ar']
 UA = 'Mozilla/5.0 (compatible; ncs-insight data fetch)'
 ARGENTINA_JSON = 'data/argentina.json'
 NQN_WELLS_JSON = 'data/argentina_wells.json'
+CATALOG_JSON = 'data/argentina_se_catalog.json'
 AREA_FROM = '201501'       # konsesjoner per måned fra og med
 CURVE_MONTHS = 48          # lengden på typekurvene
 TOP_WELLS = 200
@@ -124,7 +128,14 @@ def catalog():
     try:
         res = ckan(MIRROR, 'package_search', tries=3, timeout=90, q='name:energia-*', rows=1000)
     except ConnectionError:
-        raise SystemExit('Får verken kontakt med SEs portal eller datos.gob.ar. Sjekk internettilkoblingen.')
+        try:
+            saved = json.load(open(CATALOG_JSON, encoding='utf-8'))
+        except (OSError, ValueError):
+            raise SystemExit('Får verken kontakt med SEs portal eller datos.gob.ar. Sjekk internettilkoblingen.')
+        log(f'Verken SEs portal eller datos.gob.ar svarer; bruker katalogen i {CATALOG_JSON} (hentet {saved.get("fetched")}).')
+        return [{**p, 'metadata_modified': p.get('modified'),
+                 'resources': [{**r, 'last_modified': r.get('modified')} for r in p.get('resources', [])]}
+                for p in saved['datasets']]
     log(f'Katalogen hentet fra speilet {MIRROR}: {len(res["results"])} datasett.')
     log('Filene ligger likevel på datos.energia.gob.ar; nedlastingen nedenfor viser om den serveren slipper deg inn.')
     return res['results']
@@ -138,6 +149,33 @@ def reachable(url):
         return ok
     except Exception:  # noqa: BLE001
         return False
+
+
+WAYBACK = 'https://web.archive.org'
+USE_WAYBACK = False   # settes når SEs nedlastingsserver ikke svarer
+
+
+def wayback(url):
+    """Nyeste arkiverte kopi (status 200) av en SE-fil i Internet Archives
+    Wayback Machine. Gir (tidsstempel, adresse til råfila) eller None."""
+    key = url.split('://', 1)[-1]
+    for attempt in range(5):
+        try:
+            r = S.get(f'{WAYBACK}/cdx/search/cdx', timeout=90,
+                      params={'url': key, 'filter': 'statuscode:200', 'fl': 'timestamp,length', 'output': 'json', 'limit': -1})
+            if r.status_code == 429 or r.status_code >= 500:
+                raise ConnectionError(f'HTTP {r.status_code}')
+            r.raise_for_status()
+            rows = r.json()[1:] if r.text.strip() else []
+            if not rows:
+                return None
+            ts = rows[-1][0]
+            return ts, f'{WAYBACK}/web/{ts}id_/{url}'
+        except Exception as e:  # noqa: BLE001
+            if attempt == 4:
+                log(f'    Wayback Machine svarer ikke ({e})')
+                return None
+            time.sleep(20 * (attempt + 1))
 
 
 def compact_catalog(pkgs):
@@ -184,10 +222,13 @@ def pick_cap4(pkgs, first_year):
             y = int(m.group(0))
             if y < first_year:
                 continue
-            prev = cands.get(y)
-            if not prev or (r.get('last_modified') or '') > (prev[1].get('last_modified') or ''):
-                cands[y] = (p, r)
-    return dict(sorted(cands.items()))
+            cands.setdefault(y, []).append((p, r))
+    out = {}
+    for y, lst in sorted(cands.items()):
+        lst.sort(key=lambda pr: pr[1].get('last_modified') or '', reverse=True)
+        p, r = lst[0]
+        out[y] = (p, {**r, '_alt': [x[1] for x in lst[1:]]})
+    return out
 
 
 def pick_frac(pkgs):
@@ -222,6 +263,16 @@ def download(res, label, always_check=True):
     name = re.sub(r'[^A-Za-z0-9._-]+', '_', url.split('/')[-1])[-120:] or 'file'
     path = os.path.join(CACHE, name)
     stamp = f"{res.get('last_modified') or res.get('created') or ''}|{res.get('size') or ''}"
+    src = url
+    if USE_WAYBACK and not OFFLINE and os.path.exists(path) and idx.get(url) and not always_check and not REFRESH:
+        log(f'  {label}: bruker mellomlageret')
+        return path
+    if USE_WAYBACK and not OFFLINE:
+        snap = res.get('_wayback') or wayback(url)
+        if not snap:
+            return None
+        stamp, src = f'wayback:{snap[0]}', snap[1]
+        res['_wayback'] = snap
     have = os.path.exists(path) and idx.get(url, {}).get('stamp')
     if OFFLINE:
         if not os.path.exists(path):
@@ -230,11 +281,11 @@ def download(res, label, always_check=True):
     if have and not REFRESH and (have == stamp and stamp != '|' or not always_check):
         log(f'  {label}: uendret, bruker mellomlageret')
         return path
-    log(f'  {label}: laster ned {url}')
+    log(f'  {label}: laster ned {src}')
     t0, n, last = time.time(), 0, 0
     for attempt in range(4):
         try:
-            with S.get(url, stream=True, timeout=120) as r:
+            with S.get(src, stream=True, timeout=180) as r:
                 r.raise_for_status()
                 with open(path + '.part', 'wb') as fh:
                     for chunk in r.iter_content(1 << 20):
@@ -247,9 +298,12 @@ def download(res, label, always_check=True):
         except Exception as e:  # noqa: BLE001
             n = last = 0
             if attempt == 3:
+                if USE_WAYBACK:
+                    log(f'    Nedlastingen fra Wayback Machine feilet: {e}')
+                    return None
                 raise SystemExit(f'Nedlastingen av {label} feilet: {e}')
             log(f'    feil ({e}), prøver igjen')
-            time.sleep(5 * (attempt + 1))
+            time.sleep((30 if USE_WAYBACK else 5) * (attempt + 1))
     os.replace(path + '.part', path)
     idx = load_index()
     idx[url] = {'stamp': stamp, 'file': name, 'bytes': n, 'at': time.strftime('%Y-%m-%d')}
@@ -699,12 +753,29 @@ def build(first_year, out_dir):
     log('Capítulo IV: ' + ', '.join(f'{y} ({p["name"]})' for y, (p, r) in cap4.items()))
     log('Adjunto IV: ' + (f'{frac[0]["name"]} / {frac[1].get("name")}' if frac else 'ikke funnet'))
     this_year = time.localtime().tm_year
+    global USE_WAYBACK
     if not OFFLINE and not reachable(next(iter(cap4.values()))[1]['url']):
-        raise SystemExit('Nedlastingsserveren datos.energia.gob.ar svarer ikke fra denne tilkoblingen.\n'
-                         'Portalen avviser datasentre, VPN-er og trolig noen bedriftsnett; prøv et annet nett (hjemme, mobil).')
+        USE_WAYBACK = True
+        log('Nedlastingsserveren datos.energia.gob.ar svarer ikke; henter SEs filer fra arkivkopiene i Wayback Machine (web.archive.org).')
     paths = {}
-    for y, (p, r) in cap4.items():
-        paths[y] = download(r, f'Capítulo IV {y}', always_check=y >= this_year - 2)
+    for y, (p, r) in list(cap4.items()):
+        got = None
+        for alt in [r] + r.get('_alt', []):
+            got = download(alt, f'Capítulo IV {y}', always_check=y >= this_year - 2)
+            if got:
+                cap4[y] = (p, alt)
+                break
+        if got:
+            paths[y] = got
+        else:
+            log(f'  Capítulo IV {y}: ingen arkivkopi i Wayback Machine; året hoppes over')
+            del cap4[y]
+    if not paths:
+        raise SystemExit('Fant ingen av årsfilene, verken på SEs server eller i Wayback Machine.')
+    years = sorted(paths)
+    gaps = [y for y in range(years[0], years[-1]) if y not in paths]
+    if gaps:
+        raise SystemExit(f'Mangler årsfiler midt i perioden ({gaps}); serien ville fått hull. Prøv igjen senere.')
     frac_path = download(frac[1], 'Adjunto IV') if frac else None
 
     first_ym = f'{min(paths)}01'
@@ -715,6 +786,10 @@ def build(first_year, out_dir):
     if not agg.rows:
         raise SystemExit('Ingen rader lest fra Capítulo IV.')
     last_seen = max(agg.seen_months)
+    holes = [m for i, m in enumerate(agg.months) if m < last_seen and not agg.reporting[i]]
+    if holes:
+        raise SystemExit(f'Månedene {", ".join(holes[:12])}{" …" if len(holes) > 12 else ""} mangler i årsfilene '
+                         '(en arkivkopi kan være tatt før året var ferdig). Ingenting er skrevet.')
 
     # Siste måned er ofte ufullstendig: færre brønner har rapportert
     checks = []
@@ -858,10 +933,12 @@ def build(first_year, out_dir):
 
     payload = {
         'fetched': time.strftime('%Y-%m-%d'),
-        'source': {'capIV': {y: {'dataset': p['name'], 'resource': r.get('name'), 'modified': (r.get('last_modified') or '')[:10]}
+        'source': {'capIV': {y: {'dataset': p['name'], 'resource': r.get('name'), 'modified': (r.get('last_modified') or '')[:10],
+                                 'archived': wb_date(r)}
                              for y, (p, r) in cap4.items()},
-                   'fracIV': {'dataset': frac[0]['name'], 'resource': frac[1].get('name'), 'modified': (frac[1].get('last_modified') or '')[:10]} if frac else None,
-                   'portal': PORTALS[0], 'license': 'CC BY 4.0'},
+                   'fracIV': {'dataset': frac[0]['name'], 'resource': frac[1].get('name'), 'modified': (frac[1].get('last_modified') or '')[:10],
+                              'archived': wb_date(frac[1])} if frac and frac_path else None,
+                   'portal': PORTALS[0], 'license': 'CC BY 4.0', 'via': 'wayback' if USE_WAYBACK else 'portal'},
         'first': first_ym, 'last': last, 'lastSeen': last_seen,
         'nat': {'oil': ser(agg.nat[0], months, last), 'gas': ser(agg.nat[1], months, last), 'water': ser(agg.nat[2], months, last)},
         'reporting': FA.to_series({m: agg.reporting[i] for i, m in enumerate(months) if m <= last}, 0),
@@ -881,6 +958,15 @@ def build(first_year, out_dir):
     write(os.path.join(out_dir, 'argentina_se_wells.json'), wells_payload)
     write(os.path.join(out_dir, 'argentina_se_catalog.json'), {'fetched': payload['fetched'], 'datasets': cat})
     log(f'\nFerdig: {agg.rows:,} rader, {len(agg.wells):,} brønner med produksjon, {first_ym}–{last}.')
+
+
+def wb_date(r):
+    """Datoen for arkivkopien i Wayback Machine (ÅÅÅÅ-MM-DD), eller None."""
+    ts = (r.get('_wayback') or [None])[0]
+    if not ts:
+        idx = load_index().get(r.get('url'), {}).get('stamp', '')
+        ts = idx[8:] if idx.startswith('wayback:') else None
+    return f'{ts[:4]}-{ts[4:6]}-{ts[6:8]}' if ts else None
 
 
 def write(path, payload):
@@ -905,14 +991,11 @@ def main():
     ap.add_argument('--list', action='store_true', help='bare test tilgangen og skriv katalogen')
     ap.add_argument('--offline', action='store_true', help='bruk bare mellomlageret')
     ap.add_argument('--refresh', action='store_true', help='last ned alle filene på nytt')
-    ap.add_argument('--skip-if-down', action='store_true', help='avslutt uten feil når SEs portal ikke svarer (for workflowen)')
+    ap.add_argument('--skip-if-down', action='store_true', help='(for workflowen) beholdes for bakoverkompatibilitet; når portalen ikke svarer, brukes Wayback Machine')
     a = ap.parse_args()
     if not os.path.exists(ARGENTINA_JSON):
         sys.exit('Kjør skriptet fra repoets rotmappe (der data/argentina.json ligger).')
     CACHE, OFFLINE, REFRESH = a.cache, a.offline, a.refresh
-    if a.skip_if_down and not reachable(PORTALS[0] + '/dataset'):
-        log('SEs portal datos.energia.gob.ar svarer ikke; hopper over (data/argentina_se*.json beholdes).')
-        return
     os.makedirs(CACHE, exist_ok=True)
     t0 = time.time()
     try:
