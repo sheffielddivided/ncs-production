@@ -297,6 +297,27 @@ def fetch_national():
     return oil, gas, proc
 
 
+# SESCO per basseng (SE via datos.gob.ar): olje i m³, gass i tusen m³ per måned.
+# Seriene ble avsluttet i juli 2018; de gir fordelingen per basseng 2009–2018.
+BASIN_SERIES = {'Austral': 1, 'Golfo San Jorge': 2, 'Neuquina': 3, 'Noroeste': 4, 'Cuyana': 5}
+
+
+def fetch_basins():
+    log('SSPM: produksjon per basseng (SESCO, 2009–2018)')
+    ids = [f'PROD_PET_SESCO_{i}' for i in BASIN_SERIES.values()] + [f'PROD_GAS_SESCO_{i}' for i in BASIN_SERIES.values()]
+    s, units = series_api(ids)
+    if any((u or '').lower() != 'm3' for u in units[:5]) or any((u or '').lower() != 'mm3' for u in units[5:]):
+        raise DataError(f'Uventede enheter i bassengseriene: {units}')
+    out = {}
+    for name, i in BASIN_SERIES.items():
+        oil = {m: v / 1000 for m, v in s[f'PROD_PET_SESCO_{i}'].items()}   # m³ → tusen m³
+        gas = {m: v / 1000 for m, v in s[f'PROD_GAS_SESCO_{i}'].items()}   # tusen m³ → mill. m³
+        if len(oil) < 60:
+            raise DataError(f'For kort bassengserie: {name}')
+        out[name] = {'oil': to_series(oil), 'gas': to_series(gas)}
+    return out
+
+
 def fetch_companies():
     log('SSPM: produksjon per selskap')
     rows = read_csv(cached(SSPM_COMPANY))
@@ -993,6 +1014,7 @@ def build():
             return None
 
     eia = optional('eia', fetch_eia) or prev.get('eia')
+    basins = optional('basins', fetch_basins) or prev.get('basins')
     jodi = optional('jodi', fetch_jodi) or prev.get('jodi')
 
     # Landets olje: SSPM, forlenget med JODI (SEs egne tall til JODI) etter siste SSPM-måned
@@ -1059,6 +1081,19 @@ def build():
         c['years'] = [[y, wy[y], rnd(ny[y], 0)] for y in yrs]
         c['unit'] = 'wells/year'
         checks.append(c)
+    if basins:
+        for p, nat_d, label in (('oil', oil, 'oil'), ('gas', gas, 'gas')):
+            tot = collections.defaultdict(float)
+            n = collections.Counter()
+            for b in basins.values():
+                for m, v in ser_dict(b[p]).items():
+                    if v is not None:
+                        tot[m] += v
+                        n[m] += 1
+            tot = {m: v for m, v in tot.items() if n[m] == len(basins)}
+            compare_years(f'basins-{p}', f'Sum of the five basins vs national {label} (SESCO, 2009–2018)', 'SESCO, sum of basins', 'SE national series',
+                          annual(tot), annual(nat_d), 0.05, 0.01, '2009', 'thousand m³ / million m³ per year', checks,
+                          'Both are SE figures; the basin series were discontinued in July 2018.')
     if nqn_rep and nqn_rep.get('oil'):
         no = ser_dict(nqn_rep['oil'])
         c = chk('nqn-share', 'Neuquén\'s share of national oil and gas', 'Neuquén monthly reports', 'SE national total',
@@ -1083,6 +1118,7 @@ def build():
         'drilling': drilling,
         'eia': eia,
         'jodi': jodi,
+        'basins': basins,
         'neuquenProd': nqn_rep,
         'checks': checks,
         'lastMonth': months_end,
