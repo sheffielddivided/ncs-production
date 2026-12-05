@@ -1,5 +1,12 @@
 # Argentina-proxy (Cloudflare Worker)
 
+> **Status desember 2026: virker ikke.** Testet fra GitHub Actions via
+> Workeren: `datos.energia.gob.ar` og `www.energia.gob.ar` gir 522
+> (Cloudflare får tidsavbrudd mot opphavsserveren),
+> `estadisticasenergia.mecon.gob.ar` 523 (ikke nåbar) og
+> `sig.energia.gob.ar` 403 Forbidden. SE stenger altså ute Cloudflare også.
+> Workeren beholdes i tilfelle SE åpner opp; prøv testen nedenfor på nytt da.
+
 Argentinas energidepartement (Secretaría de Energía, SE) avviser tilkoblinger
 fra datasentre: både dette miljøet og GitHub Actions får tidsavbrudd mot
 `datos.energia.gob.ar`, `www.energia.gob.ar` og
