@@ -222,8 +222,12 @@ def archived_cap4(cap4):
 
 def months_in(path, year):
     """Månedene i en årsfil som hører til året (for å se om fila er komplett)."""
-    cols, rd = open_csv(path)
-    c = resolve(cols, {k: CAP4[k] for k in ('year', 'month')}, 'månedssjekk')
+    try:
+        cols, rd = open_csv(path)
+        c = resolve(cols, {k: CAP4[k] for k in ('year', 'month')}, 'månedssjekk')
+    except (SchemaError, StopIteration, OSError, zipfile.BadZipFile) as e:
+        log(f'    kopien er ikke en brukbar årsfil ({str(e).splitlines()[0][:100]}); hoppes over')
+        return set()
     ms = set()
     for row in rd:
         try:
@@ -849,6 +853,8 @@ def build(first_year, out_dir):
                         continue
                     ms = months_in(f, y)
                     log(f'    {len(ms)} måneder av {y} i kopien fra {t[:8]}')
+                    if not ms:
+                        continue
                     if not best or len(ms) > best[0]:
                         best = (len(ms), f, a, dd)
                     if len(ms) == 12:
