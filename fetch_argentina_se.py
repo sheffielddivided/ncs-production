@@ -905,10 +905,14 @@ def main():
     ap.add_argument('--list', action='store_true', help='bare test tilgangen og skriv katalogen')
     ap.add_argument('--offline', action='store_true', help='bruk bare mellomlageret')
     ap.add_argument('--refresh', action='store_true', help='last ned alle filene på nytt')
+    ap.add_argument('--skip-if-down', action='store_true', help='avslutt uten feil når SEs portal ikke svarer (for workflowen)')
     a = ap.parse_args()
     if not os.path.exists(ARGENTINA_JSON):
         sys.exit('Kjør skriptet fra repoets rotmappe (der data/argentina.json ligger).')
     CACHE, OFFLINE, REFRESH = a.cache, a.offline, a.refresh
+    if a.skip_if_down and not reachable(PORTALS[0] + '/dataset'):
+        log('SEs portal datos.energia.gob.ar svarer ikke; hopper over (data/argentina_se*.json beholdes).')
+        return
     os.makedirs(CACHE, exist_ok=True)
     t0 = time.time()
     try:

@@ -261,7 +261,7 @@ Argentinske data (argentina.html): [Secretaría de Energía via datos.gob.ar](ht
 [Provincia del Neuquén, Ministerio de Energía y Recursos Naturales](https://hidrocarburos.energianeuquen.gob.ar/),
 [U.S. EIA](https://www.eia.gov/international/data/country/ARG) og [JODI](https://www.jodidata.org/).
 Oppdateres av `update-argentina.yml` tirsdag og fredag. Produksjon per brønn og frakking fra
-[SEs portal datos.energia.gob.ar](http://datos.energia.gob.ar/) (CC BY 4.0) hentes for hånd med `fetch_argentina_se.py`.
+[SEs portal datos.energia.gob.ar](http://datos.energia.gob.ar/) (CC BY 4.0) hentes med `fetch_argentina_se.py`, for hånd eller av `update-argentina.yml` når portalen svarer (den har vært utilgjengelig fra hele verden siden sommeren 2026).
 
 Tilsynssaker: [Havindustritilsynet (Havtil)](https://www.havtil.no). Havtils
 materiale kan gjenbrukes fritt i alle formater og medier når Havtil krediteres.
