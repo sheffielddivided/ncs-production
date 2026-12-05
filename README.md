@@ -109,6 +109,12 @@ som statiske JSON-filer i dette repoet.
 | `data/angola_fields.json` | Angola per felt og kvartal fra 2007: Kizomba A/B, Marimba, Kizomba-satellittene, Mondo, Saxi-Batuque, Girassol, Dália, Rosa, Pazflor, CLOV og PSVM (hele feltet, tusen fat o.e. per dag) |
 | `build_angola_history.py` | Leser tabellene med produksjon per blokk i Sonangols årsrapporter (2016–2018), ANPGs årsrapporter (2019–2020) og EITI-rapportene (2021–2022) og bygger `data/angola_history.json`. Kontrollerer kvartaler mot år, blokker mot total og totalen mot ANPGs årstall. Kjøres for hånd (`--cache D`); krever `pdftotext` |
 | `data/angola_history.json` | Angola: olje per blokk per kvartal 2016–2020 og per år 2016–2022 (fat per dag), Blokk 0 delt i område A og B, og partneres bruttotall for 2023–2024 (Afentra, Blokk 3/05). Siden fyller 2023–2024 for Blokk 15, 17 og 31 fra `angola_fields.json` |
+| `argentina.html` | Egen side for Argentina: Production (olje og gass fra 1996 per måned/år, Neuquén mot resten, per selskap, EIA-serien fra 1984; eksport, raffinering og gassbalanse; årstabell), Vaca Muerta (brønner per år per operatør eller reservoartype, målt dybde og boretid, Neuquéns produksjon, fluidvinduer med kart, konsesjoner), Drilling (SEs brønner og meter per type, Neuquéns brønnregister med søk), Concessions (Neuquéns områder med rangering, utløp og faktaark), Company (SEs selskapstabell, operatør- og nettoareal), Infrastructure (rørledninger, anlegg, venting, 3D-seismikk), Map og Data & checks (kilder og krysskontroller). Samme designsystem som `brazil.html`. Lenkes fra menyen «Other regions» i `index.html` |
+| `fetch_argentina.py` | Henter SEs serier fra `apis.datos.gob.ar` og `infra.datos.gob.ar` (produksjon, selskaper, boring), Neuquéns GeoServer (WFS: brønner, områder, rørledninger, anlegg, fluidvinduer, seismikk, venting), Neuquéns månedsrapporter (PDF via `pdftotext`), EIA-bulkfilen og JODI. Krysskontrollerer SE mot EIA og JODI, Neuquén mot landet, brønnregisteret mot SEs brønntall og eierandeler; oppdager og retter byttede kolonner i provinsrapportene. Harde avvik stopper uten å skrive. SEs portal `datos.energia.gob.ar` (Capítulo IV, Adjunto IV, konsesjoner, reserver) avviser datasentre og er ikke med. Krever `requests` og `pdftotext` |
+| `data/argentina.json` | Argentina: månedsserier (olje, gass, raffinering, Neuquén), selskaper, boring, EIA, JODI, Neuquéns 219 områder med eiere, rørledninger, anlegg, venting, seismikk, fluidvinduer og kontrollene |
+| `data/argentina_wells.json` | Neuquéns brønnregister (om lag 17 000 brønner med posisjon, operatør, type, reservoar, formasjoner, datoer, dybde). Lastes ved behov |
+| `data/argentina_geo.json` | Omriss for kartene: Neuquéns områder, rørledninger, fluidvinduer, 3D-seismikk og provinsgrenser (IGN via georef) |
+| `data/argentina_coast.json` | Kystlinje for Argentina (Natural Earth 10m, `make_coastline.py --box`) |
 | `cloudflare/anp-proxy/` | Cloudflare Worker som henter ANPs filer for `update-anp.yml`, fordi gov.br bryter tilkoblinger fra GitHub Actions. Bare GET med token, bare `https://www.gov.br/anp/`. Oppsett i mappens README; `fetch_anp.py` bruker den når `ANP_PROXY` og `ANP_PROXY_TOKEN` er satt. Holdes utenfor nettstedet (`.htaccess`, FTP-publiseringen) |
 | `updates.html` | Oppdateringsloggen: hva som er endret i dataene, dag for dag, gruppert per seksjon (NCS, aktivitet, nyheter, markeder, andre sokler, endringer gjort i appen), med høydepunkter eller alt. Lenket nederst på forsiden |
 | `build_update_log.py` | Bygger `data/update_log.json` fra git-historikken: for hver dag sammenlignes hver datafil med hvordan den sto ved slutten av dagen før, og det skrives én linje per kilde («Production: September 2026 published; 9 fields revised», «2 new wells: …», «3 new Havtil cases»). Kjøres av `update-log.yml` etter hver oppdateringsworkflow og regner de siste tre dagene på nytt; `--backfill N` bygger hele loggen |
@@ -246,6 +252,11 @@ Oppdateres av `update-cnloer.yml` mandag og torsdag.
 Amerikanske data (gom.html): [Bureau of Ocean Energy Management (BOEM) Data Center](https://www.data.boem.gov/) —
 OGOR-A-produksjon, reserveestimater, brønner, innretninger og lease-eiere for Gulf of America OCS Region
 (føderalt område; delstatsfarvann er ikke med). Oppdateres av `update-boem.yml` hver lørdag.
+
+Argentinske data (argentina.html): [Secretaría de Energía via datos.gob.ar](https://datos.gob.ar/) (CC BY 4.0),
+[Provincia del Neuquén, Ministerio de Energía y Recursos Naturales](https://hidrocarburos.energianeuquen.gob.ar/),
+[U.S. EIA](https://www.eia.gov/international/data/country/ARG) og [JODI](https://www.jodidata.org/).
+Oppdateres av `update-argentina.yml` tirsdag og fredag.
 
 Tilsynssaker: [Havindustritilsynet (Havtil)](https://www.havtil.no). Havtils
 materiale kan gjenbrukes fritt i alle formater og medier når Havtil krediteres.
