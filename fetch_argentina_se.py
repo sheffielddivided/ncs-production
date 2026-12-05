@@ -89,31 +89,55 @@ class SchemaError(Exception):
 
 
 # ── PORTALEN (CKAN) ──────────────────────────────────────────────────────────
-def ckan(action, **params):
+MIRROR = 'https://datos.gob.ar'   # landets felles portal speiler SEs katalog (ikke filene)
+
+
+def ckan(base, action, tries=2, timeout=30, **params):
     last = None
-    for base in PORTALS:
-        for i in range(3):
-            try:
-                r = S.get(f'{base}/api/3/action/{action}', params=params, timeout=60)
-                r.raise_for_status()
-                return r.json()['result']
-            except Exception as e:  # noqa: BLE001
-                last = e
-                time.sleep(2 * (i + 1))
-    raise SystemExit(f'Får ikke kontakt med {PORTALS[0]} ({last}).\n'
-                     'Portalen avviser datasentre og VPN-er; kjør fra en vanlig internettilkobling.')
+    for i in range(tries):
+        try:
+            r = S.get(f'{base}/api/3/action/{action}', params=params, timeout=timeout)
+            r.raise_for_status()
+            return r.json()['result']
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep(2 * (i + 1))
+    raise ConnectionError(last)
 
 
 def catalog():
-    out, start = [], 0
-    while True:
-        res = ckan('package_search', rows=500, start=start)
-        out += res['results']
-        start += 500
-        if start >= res['count']:
-            break
-    log(f'Portalen: {len(out)} datasett')
-    return out
+    """SEs katalog. Svarer ikke SEs portal, brukes speilet på datos.gob.ar,
+    så vi ser om det bare er nedlastingsserveren som er stengt."""
+    for base in PORTALS:
+        try:
+            out, start = [], 0
+            while True:
+                res = ckan(base, 'package_search', rows=500, start=start)
+                out += res['results']
+                start += 500
+                if start >= res['count']:
+                    break
+            log(f'Portalen ({base}): {len(out)} datasett')
+            return out
+        except ConnectionError as e:
+            log(f'  {base} svarer ikke ({str(e)[:120]})')
+    try:
+        res = ckan(MIRROR, 'package_search', tries=3, timeout=90, q='name:energia-*', rows=1000)
+    except ConnectionError:
+        raise SystemExit('Får verken kontakt med SEs portal eller datos.gob.ar. Sjekk internettilkoblingen.')
+    log(f'Katalogen hentet fra speilet {MIRROR}: {len(res["results"])} datasett.')
+    log('Filene ligger likevel på datos.energia.gob.ar; nedlastingen nedenfor viser om den serveren slipper deg inn.')
+    return res['results']
+
+
+def reachable(url):
+    try:
+        r = S.get(url, timeout=25, stream=True, headers={'Range': 'bytes=0-1023'})
+        ok = r.status_code < 400
+        r.close()
+        return ok
+    except Exception:  # noqa: BLE001
+        return False
 
 
 def compact_catalog(pkgs):
@@ -146,6 +170,13 @@ def pick_cap4(pkgs, first_year):
             continue   # særdatasett; årsfilene dekker alle brønner
         for r in p.get('resources', []):
             if not is_csv(r):
+                continue
+            # Datasettet har også varianter med åpne erklæringer («DDJJ abiertas y
+            # cerradas»), ukonvensjonelle brønner, ferdige serier, brønnlister o.l.:
+            # bare de vanlige årsfilene brukes
+            rn = fold(r.get('name')) + ' ' + fold(r.get('url'))
+            if any(k in rn for k in ('ddjj', 'abiertas', 'no convencional', 'no-convencional', 'serie', 'agrupad', 'padron', 'padrn',
+                                     'listado', 'antig', 'shapefile')):
                 continue
             m = re.search(r'(19|20)\d\d', fold(r.get('name')) + ' ' + fold(r.get('url')))
             if not m:
@@ -668,6 +699,9 @@ def build(first_year, out_dir):
     log('Capítulo IV: ' + ', '.join(f'{y} ({p["name"]})' for y, (p, r) in cap4.items()))
     log('Adjunto IV: ' + (f'{frac[0]["name"]} / {frac[1].get("name")}' if frac else 'ikke funnet'))
     this_year = time.localtime().tm_year
+    if not OFFLINE and not reachable(next(iter(cap4.values()))[1]['url']):
+        raise SystemExit('Nedlastingsserveren datos.energia.gob.ar svarer ikke fra denne tilkoblingen.\n'
+                         'Portalen avviser datasentre, VPN-er og trolig noen bedriftsnett; prøv et annet nett (hjemme, mobil).')
     paths = {}
     for y, (p, r) in cap4.items():
         paths[y] = download(r, f'Capítulo IV {y}', always_check=y >= this_year - 2)
@@ -880,12 +914,15 @@ def main():
     try:
         if a.list:
             pkgs = catalog()
+            os.makedirs(a.out, exist_ok=True)
             write(os.path.join(a.out, 'argentina_se_catalog.json'), {'fetched': time.strftime('%Y-%m-%d'), 'datasets': compact_catalog(pkgs)})
             cap4, frac = pick_cap4(pkgs, a.first), pick_frac(pkgs)
             log(f'Capítulo IV: {len(cap4)} årsfiler ({", ".join(map(str, cap4)) or "ingen funnet"})')
             for y, (p, r) in cap4.items():
                 log(f'  {y}: {r.get("name")} · {r.get("format")} · {r.get("size") or "?"} B · {r.get("url")}')
             log(f'Adjunto IV: {frac[1].get("url") if frac else "ikke funnet"}')
+            if cap4 and not reachable(next(iter(cap4.values()))[1]['url']):
+                sys.exit('\nNedlastingsserveren datos.energia.gob.ar svarer ikke fra denne tilkoblingen. Prøv et annet nett (hjemme, mobil).')
             log('Tilgangen virker. Kjør nå uten --list for å laste ned og bygge.')
             return
         build(a.first, a.out)
