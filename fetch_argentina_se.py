@@ -66,6 +66,13 @@ AREA_FROM = '201501'       # konsesjoner per måned fra og med
 CURVE_MONTHS = 48          # lengden på typekurvene
 TOP_WELLS = 200
 
+# Windows-terminalen bruker ofte et tegnsett uten alle tegnene i utskriften
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(errors='replace')
+    except (AttributeError, ValueError):
+        pass
+
 S = requests.Session()
 S.headers['User-Agent'] = UA
 CACHE = None
