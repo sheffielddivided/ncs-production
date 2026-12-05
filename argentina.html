@@ -599,7 +599,7 @@ function viewProduction() {
   const ps = periods(S.per, hist ? from : (from < '1996' ? '1996' : from), seMode ? (SE ? SE.last : basinLast) : hist && p === 'oil' ? lastOf(NAT.eiaCrude) : last);
   if (S.g === 'total') {
     datasets = [{label: p === 'oil' ? 'Oil' : 'Gas', data: perDay(nat, ps, p), backgroundColor: p === 'oil' ? '#ce0f69' : '#f68d2e'}];
-    if (p === 'oil' && D.national.oilJodiFrom) note = ` From ${ymTxt(D.national.oilJodiFrom)} the oil figures are SE's own numbers as reported to JODI (the SE series on datos.gob.ar ends in ${ymTxt(D.national.oilSspmEnd)}); the two agree to within 0.1 % in the months where both exist.`;
+    if (p === 'oil' && (D.national.oilIndFrom || D.national.oilJodiFrom)) note = ' From ' + [D.national.oilIndFrom && `${ymTxt(D.national.oilIndFrom)} the oil figures come from SE's crude series in the production indicators (41.3_PC_0_A_14), which is updated faster; it agrees with the main SE series to within 0.6 % in every month since 2015`, D.national.oilJodiFrom && `${ymTxt(D.national.oilJodiFrom)} they are SE's own numbers as reported to JODI`].filter(Boolean).join(', and from ') + ` (the main SE series on datos.gob.ar ends in ${ymTxt(D.national.oilSspmEnd)}).`;
   } else if (S.g === 'nqn') {
     const nq = p === 'oil' ? NAT.nqOil : NAT.nqGas;
     const rest = nat.map((v, i) => v != null && nq[i] != null ? Math.max(0, v - nq[i]) : null);
@@ -642,7 +642,7 @@ function viewProduction() {
   const nqL = lastOf(NAT.nqOil), nqShare = nqL ? NAT.nqOil[MI[nqL]] / NAT.oil[MI[nqL]] : null;
   const wL = lastOf(NAT.wells); let w12 = 0; for (let k = 0; k < 12; k++) w12 += NAT.wells[MI[ymAdd(wL, -k)]] || 0;
   const kpis = `<div class="kpis">
-    ${kpi(`Oil · ${ymTxt(oL)}`, fmt(avgDay(NAT.oil, oL, oL, 'oil')), unitOf('oil') + (oL >= (D.national.oilJodiFrom || '9') ? ' · via JODI' : ''))}
+    ${kpi(`Oil · ${ymTxt(oL)}`, fmt(avgDay(NAT.oil, oL, oL, 'oil')), unitOf('oil') + (oL >= (D.national.oilJodiFrom || '9') ? ' · via JODI' : oL >= (D.national.oilIndFrom || '9') ? ' · SE indicator series' : ''))}
     ${kpi('Oil · last 12 months', fmt(oil12), `${unitOf('oil')} · ${sgn(oil12 / oilPrev - 1)} year on year`)}
     ${kpi(`Gas · last 12 months`, fmt(gas12, 1), `${unitOf('gas')} · ${sgn(gas12 / gasPrev - 1)} y/y · to ${ymTxt(gL)}`)}
     ${kpi('Neuquén share of oil', pct(nqShare), nqL ? ymTxt(nqL) + ', provincial report' : '')}
@@ -989,6 +989,7 @@ const SOURCES = [
   ['Province of Neuquén, hydrocarbons GeoServer', 'Well register, concession areas with holders and shares, pipelines, facilities, fluid windows, 3D seismic, venting permits', 'neuquen', 'https://hidrocarburos.energianeuquen.gob.ar/portalgis/web/'],
   ['Province of Neuquén, monthly statistical reports', 'Provincial oil and gas production by month (PDF tables)', 'neuquenReports', 'https://hidrocarburos.energianeuquen.gob.ar/infoestadistica'],
   ['U.S. EIA, International data (bulk file)', 'Crude oil and NGL by month from 1984, gas balance by year from 1980', 'eia', 'https://www.eia.gov/international/data/country/ARG'],
+  ['SE production indicators', 'Crude oil production by month (series 41.3_PC_0_A_14), updated a few months ahead of the main SE series; extends it', 'oilInd', 'https://apis.datos.gob.ar/series/api/series/?ids=41.3_PC_0_A_14&format=csv'],
   ['JODI Oil', 'Crude oil production, exports and imports by month (2002–), as reported by SE', 'jodi', 'https://www.jodidata.org/oil/'],
   ['IGN via georef (datos.gob.ar)', 'Province boundaries for the maps', null, 'https://datos.gob.ar/dataset/jgm-servicio-normalizacion-direcciones-unidades-territoriales-argentina'],
 ];
