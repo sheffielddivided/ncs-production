@@ -3,16 +3,24 @@ rem Henter SEs brønnproduksjon og frakkingdata for argentina.html (se fetch_arg
 rem Dobbeltklikk på filen. Den kjører i mappen den ligger i (repoets rotmappe).
 chcp 65001 >nul
 cd /d "%~dp0"
+set PY=py
+where py >nul 2>nul || set PY=python
+where %PY% >nul 2>nul || (
+  echo Fant ikke Python. Installer Python fra python.org: velg "Install Now" med
+  echo "Add python.exe to PATH" avhuket (krever ikke administrator^), og prov igjen.
+  pause
+  exit /b 1
+)
 echo Installerer/sjekker requests ...
-py -m pip install --quiet --disable-pip-version-check requests
+%PY% -m pip install --user --quiet --disable-pip-version-check requests
 if errorlevel 1 (
   echo.
-  echo Fant ikke Python. Installer Python fra python.org (huk av "Add python.exe to PATH") og prov igjen.
+  echo Klarte ikke a installere requests. Kopier meldingene over og send dem til Claude.
   pause
   exit /b 1
 )
 echo.
-py fetch_argentina_se.py %*
+%PY% fetch_argentina_se.py %*
 echo.
-echo Ferdig. Les meldingene over, og trykk en tast for a lukke vinduet.
+echo Ferdig. Filene ligger i mappen data. Trykk en tast for a lukke vinduet.
 pause >nul
