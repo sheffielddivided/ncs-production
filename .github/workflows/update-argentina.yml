@@ -1,0 +1,79 @@
+name: Oppdater Argentina
+
+# argentina.html: landets produksjon, selskaper og boring fra Secretaría de
+# Energía (datos.gob.ar), Neuquéns brønnregister, konsesjoner og infrastruktur
+# (provinsens GeoServer), Neuquéns månedsrapporter (PDF), EIA og JODI
+# (fetch_argentina.py). SE og Neuquén publiserer månedlig; to kjøringer i uka
+# holder. PDF-ene og eldre JODI-år mellomlagres med actions/cache.
+# Krysskontrollene stopper jobben uten å skrive noe ved harde avvik; feiler en
+# valgfri kilde (EIA, JODI, Neuquén), beholdes forrige data for den.
+on:
+  schedule:
+    - cron: '41 6 * * 2,5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: argentina
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Mellomlager for nedlastinger
+        uses: actions/cache@v4
+        with:
+          path: .argentina-cache
+          key: argentina-${{ github.run_id }}
+          restore-keys: argentina-
+
+      - name: Installer avhengigheter
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q poppler-utils
+          pip install requests
+
+      - name: Hent data
+        run: python fetch_argentina.py --cache .argentina-cache
+
+      # SEs portal (produksjon per brønn, frakking) har vært utilgjengelig fra
+      # hele verden siden sommeren 2026. Steget prøver hver gang og hopper over
+      # når portalen ikke svarer; en feil her stopper ikke resten av jobben.
+      - name: Mellomlager for SEs brønnfiler
+        uses: actions/cache@v4
+        with:
+          path: .argentina-se-cache
+          key: argentina-se-${{ github.run_id }}
+          restore-keys: argentina-se-
+
+      - name: Hent brønnproduksjon og frakking fra SE (hvis portalen svarer)
+        continue-on-error: true
+        timeout-minutes: 60
+        run: python fetch_argentina_se.py --skip-if-down --cache .argentina-se-cache
+
+      - name: Commit hvis dataene er endret
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/argentina.json data/argentina_wells.json data/argentina_geo.json
+          git add data/argentina_se.json data/argentina_se_wells.json data/argentina_se_catalog.json 2>/dev/null || true
+          if git diff --staged --quiet; then
+            echo "Ingen endringer - hopper over commit."
+            exit 0
+          fi
+          git commit -m "Oppdater Argentina ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3 4; do
+            git pull --rebase origin main && git push && exit 0
+            sleep $((2 ** i))
+          done
+          exit 1
