@@ -413,8 +413,8 @@ async function loadSeWells() {
   SEW.list = d.wells.map(r => Object.fromEntries(d.cols.map((k, i) => [k, r[i]])));
   SEW.list.forEach(w => { if (w.sigla) SEW.by[normSigla(w.sigla)] = w; });
 }
-function seProdData(kind, p, ps) {
-  const grp = SE[kind], idxAll = ps.flatMap(x => x.idx);
+function seProdData(kind, p, ps, src) {
+  const grp = src || SE[kind], idxAll = ps.flatMap(x => x.idx);
   const items = Object.entries(grp).map(([k, v]) => ({k, a: arr(v[p])})).map(x => ({...x, tot: idxAll.reduce((s, i) => s + (x.a[i] || 0), 0)}))
     .filter(x => x.tot > 0).sort((a, b) => b.tot - a.tot);
   const top = items.slice(0, 8), rest = items.slice(8);
@@ -580,10 +580,13 @@ function prepNational() {
 
 // ── PRODUCTION ──
 function viewProduction() {
-  if (!SE && SE_MODES.includes(S.g)) S.g = 'total';
+  // Basseng: SEs brønndata når de finnes, ellers SESCO-seriene 2009–2018
+  const basinSrc = SE ? SE.basin : D.basins, histBasin = !SE && !!D.basins;
+  if (SE_MODES.includes(S.g) && !(SE || (S.g === 'basin' && histBasin))) S.g = 'total';
   const hist = S.g === 'history', seMode = SE_MODES.includes(S.g);
+  const basinLast = histBasin ? Object.values(D.basins).map(b => b.oil.start && ymAdd(b.oil.start, b.oil.v.length - 1)).sort().pop() : null;
   setControls(
-    pills('g', [['total', 'Total'], ['nqn', 'Neuquén vs rest'], ['company', 'By company']].concat(SE ? [['basin', 'By basin'], ['province', 'By province'], ['resource', 'Shale / tight / conventional']] : []).concat([['history', 'Since 1984 (EIA)']]), 'Show') +
+    pills('g', [['total', 'Total'], ['nqn', 'Neuquén vs rest'], ['company', 'By company']].concat(SE ? [['basin', 'By basin'], ['province', 'By province'], ['resource', 'Shale / tight / conventional']] : histBasin ? [['basin', 'By basin (2009–2018)']] : []).concat([['history', 'Since 1984 (EIA)']]), 'Show') +
     pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') +
     pills('per', [['m', 'Monthly'], ['a', 'Annual']], 'Period') + select('from', fromOpts(hist ? '1984' : '1996'), 'From') + (S.p === 'oil' ? unitPills() : ''));
   const p = S.p, unit = unitOf(p);
@@ -591,8 +594,9 @@ function viewProduction() {
   let from = S.from, datasets = [], note = '';
   if (S.g === 'nqn' && from < '2012') from = '2012';
   if (S.g === 'company' && from < '1999') from = '1999';
-  if (seMode && from < SE.first.slice(0, 4)) from = SE.first.slice(0, 4);
-  const ps = periods(S.per, hist ? from : (from < '1996' ? '1996' : from), seMode ? SE.last : hist && p === 'oil' ? lastOf(NAT.eiaCrude) : last);
+  if (seMode && SE && from < SE.first.slice(0, 4)) from = SE.first.slice(0, 4);
+  if (seMode && !SE && from < '2009') from = '2009';
+  const ps = periods(S.per, hist ? from : (from < '1996' ? '1996' : from), seMode ? (SE ? SE.last : basinLast) : hist && p === 'oil' ? lastOf(NAT.eiaCrude) : last);
   if (S.g === 'total') {
     datasets = [{label: p === 'oil' ? 'Oil' : 'Gas', data: perDay(nat, ps, p), backgroundColor: p === 'oil' ? '#ce0f69' : '#f68d2e'}];
     if (p === 'oil' && D.national.oilJodiFrom) note = ` From ${ymTxt(D.national.oilJodiFrom)} the oil figures are SE's own numbers as reported to JODI (the SE series on datos.gob.ar ends in ${ymTxt(D.national.oilSspmEnd)}); the two agree to within 0.1 % in the months where both exist.`;
@@ -604,6 +608,9 @@ function viewProduction() {
     datasets = [{label: 'Rest of Argentina', data: perDay(rest, ps2, p), backgroundColor: '#4993b4'}, {label: 'Neuquén', data: perDay(nq, ps2, p), backgroundColor: '#ce0f69'}];
     ps.length = 0; ps.push(...ps2);
     note = ` Neuquén's figures are from the province's monthly statistical reports (to ${ymTxt(nqLast)}); oil there includes condensate and natural gasoline. The rest is the national total minus Neuquén. The province publishes with a long delay.`;
+  } else if (seMode && !SE) {
+    datasets = seProdData('basin', p, ps, D.basins);
+    note = ` Production by basin from SE's SESCO series on datos.gob.ar, which were discontinued in July ${basinLast.slice(0, 4)}; their sum matches the national series exactly (see Data & checks). Neuquina includes the Mendoza, Río Negro and La Pampa parts of the basin, not just the province of Neuquén.`;
   } else if (seMode) {
     datasets = seProdData(S.g, p, ps);
     note = ` ${{basin: 'Basins', province: 'Provinces', resource: 'Resource types'}[S.g]} are summed from the wells' monthly declarations to SE (Capítulo IV, ${ymTxt(SE.first)}–${ymTxt(SE.last)}, fetched ${SE.fetched}). «Shale» and «tight» are SE's own classification of unconventional wells.`;
@@ -642,7 +649,7 @@ function viewProduction() {
     ${kpi('Wells completed', fmt(w12), `last 12 months to ${ymTxt(wL)}, all provinces`)}
     ${kpi('Wells in Neuquén register', fmt(D.nqnWells), `${fmt(D.nqnRaw.vmRecords)} Vaca Muerta completions`)}
   </div>`;
-  const ttl = {total: 'Production', nqn: 'Production: Neuquén and the rest of the country', company: 'Production by company', history: 'Production since 1984', basin: 'Production by basin', province: 'Production by province', resource: 'Production by resource type'}[S.g];
+  const ttl = {total: 'Production', nqn: 'Production: Neuquén and the rest of the country', company: 'Production by company', history: 'Production since 1984', basin: histBasin ? 'Production by basin, 2009–2018' : 'Production by basin', province: 'Production by province', resource: 'Production by resource type'}[S.g];
   setView(kpis + chartCard('prodChart', `Argentina · ${ttl}`, `${p === 'oil' ? 'Oil (incl. condensate)' : 'Natural gas'} · ${hist && p === 'gas' ? 'million m³/day, annual' : unit}, ${S.per === 'm' && !(hist && p === 'gas') ? 'monthly' : 'annual average'}`, {cls: 'tall'}) +
     `<div class="info-box"><strong>Source:</strong> Secretaría de Energía (SE), national oil and gas production by month from 1996 via the open-data portal datos.gob.ar. Oil includes condensate; gas is gross production as reported (before reinjection, flaring and own use). Oil is converted at ${BBL_PER_M3} bbl/m³.${note}${S.per === 'a' && ps.some(x => x.ytd) ? ` <strong>*</strong> = year to date.` : ''}</div>` +
     `<div class="grid2">${chartCard('expChart', 'Crude exports and refinery runs', 'Annual average · exports from JODI (SE\'s reporting; gap Aug 2020–Dec 2024) · crude processed in refineries from SE')}
@@ -978,7 +985,7 @@ function drawInfraTables() {
 
 // ── DATA & CHECKS ──
 const SOURCES = [
-  ['Secretaría de Energía (SE), via datos.gob.ar', 'National oil and gas production by month (1996–), crude processed, production by company (1999–), wells completed and metres drilled (2004–)', 'sspm', 'https://datos.gob.ar/dataset?q=petroleo'],
+  ['Secretaría de Energía (SE), via datos.gob.ar', 'National oil and gas production by month (1996–), crude processed, production by company (1999–) and by basin (SESCO, 2009–2018), wells completed and metres drilled (2004–)', 'sspm', 'https://datos.gob.ar/dataset?q=petroleo'],
   ['Province of Neuquén, hydrocarbons GeoServer', 'Well register, concession areas with holders and shares, pipelines, facilities, fluid windows, 3D seismic, venting permits', 'neuquen', 'https://hidrocarburos.energianeuquen.gob.ar/portalgis/web/'],
   ['Province of Neuquén, monthly statistical reports', 'Provincial oil and gas production by month (PDF tables)', 'neuquenReports', 'https://hidrocarburos.energianeuquen.gob.ar/infoestadistica'],
   ['U.S. EIA, International data (bulk file)', 'Crude oil and NGL by month from 1984, gas balance by year from 1980', 'eia', 'https://www.eia.gov/international/data/country/ARG'],
