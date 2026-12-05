@@ -3,12 +3,317 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Business arrangement areas (register)",
+   "key": "baa",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Companies",
+   "key": "companies",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Company reserves",
+   "key": "reserves",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Discoveries",
+   "key": "discoveries",
+   "summary": "1 discovery changed",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": [
+    "31/7-1 Bestla: status Approved for production → Producing"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "2 wells changed",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": [
+    "24/12-8 S: formationAtTd updated",
+    "35/6-7 S: status DRILLING → P&A; completion – → 2026-12-02"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Field descriptions",
+   "key": "field_descriptions",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": [
+    "Bestla: Development, Recovery strategy, Transport text changed"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Field facts",
+   "key": "field_profile",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 new event",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": [
+    "New planned event at Kollsnes (Active): 2027-03-22 06:00 – 2027-03-27 06:00, 16.0 of 156.0 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Havtil cases",
+   "key": "havtil",
+   "summary": "2 new cases (2 news)",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": [
+    "2026-12-04 news: Ansvaret i nord - 10 år på Goliat. Før oppstart var det naturkreftene mange var opptatt av: Kulde, ising, vind, mørketid og polare lavtrykk. Ti år senere er det påfallende hvor lite de ansatte på Goliat snakker om dette som noe dramatisk.",
+    "2026-12-04 news: Ansvaret i nord. Før oppstart var det naturkreftene mange var opptatt av: Kulde, ising, vind, mørketid og polare lavtrykk. Ti år senere er det påfallende hvor lite de ansatte på Goliat snakker om dette som noe dramatisk."
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "2 Havtil cases, 1 well completed",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": [
+    "Havtil news: Ansvaret i nord - 10 år på Goliat",
+    "Havtil news: Ansvaret i nord",
+    "Well 35/6-7 S completed"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "1 new call",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": [
+    "JOHAN CASTBERG: 1 new tanker call"
+   ]
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "08:03"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-04",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-04: USD 9.9514, EUR 10.7485, GBP 12.8859, SEK 0.9566, DKK 1.4383, CHF 11.6540, CAD 6.9741"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-04",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": [
+    "2026-12-03: 86.45 EUR/MWh",
+    "2026-12-04: 83.65 EUR/MWh",
+    "Change from 2026-12-02 (84.56) to 2026-12-04: -0.91 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK licences",
+   "key": "ukcs_licences",
+   "summary": "updated",
+   "times_utc": [
+    "13:26"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina",
+   "key": "argentina",
+   "summary": "added",
+   "times_utc": [
+    "12:05",
+    "12:19"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_coast",
+   "key": "argentina_coast",
+   "summary": "added",
+   "times_utc": [
+    "12:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_geo",
+   "key": "argentina_geo",
+   "summary": "added",
+   "times_utc": [
+    "12:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_wells",
+   "key": "argentina_wells",
+   "summary": "added",
+   "times_utc": [
+    "12:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "08:06"
    ],
    "facts": []
   }
