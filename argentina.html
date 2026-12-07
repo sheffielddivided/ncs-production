@@ -585,10 +585,14 @@ function viewProduction() {
   if (SE_MODES.includes(S.g) && !(SE || (S.g === 'basin' && histBasin))) S.g = 'total';
   const hist = S.g === 'history', seMode = SE_MODES.includes(S.g);
   const basinLast = histBasin ? Object.values(D.basins).map(b => b.oil.start && ymAdd(b.oil.start, b.oil.v.length - 1)).sort().pop() : null;
+  // «Since 1996» i én visning og «Since 1984» i en annen: et valg som ikke finnes
+  // i denne visningen, blir visningens første år (ellers viste velgeren 1984 mens grafen brukte 1996)
+  const firstYear = hist ? '1984' : '1996';
+  if (!fromOpts(firstYear).some(o => o[0] === S.from)) S.from = firstYear;
   setControls(
     pills('g', [['total', 'Total'], ['nqn', 'Neuquén vs rest'], ['company', 'By company']].concat(SE ? [['basin', 'By basin'], ['province', 'By province'], ['resource', 'Shale / tight / conventional']] : histBasin ? [['basin', 'By basin (2009–2018)']] : []).concat([['history', 'Since 1984 (EIA)']]), 'Show') +
     pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') +
-    pills('per', [['m', 'Monthly'], ['a', 'Annual']], 'Period') + select('from', fromOpts(hist ? '1984' : '1996'), 'From') + (S.p === 'oil' ? unitPills() : ''));
+    pills('per', [['m', 'Monthly'], ['a', 'Annual']], 'Period') + select('from', fromOpts(firstYear), 'From') + (S.p === 'oil' ? unitPills() : ''));
   const p = S.p, unit = unitOf(p);
   const nat = p === 'oil' ? NAT.oil : NAT.gas, last = p === 'oil' ? NAT.oilLast : NAT.gasLast;
   let from = S.from, datasets = [], note = '';
