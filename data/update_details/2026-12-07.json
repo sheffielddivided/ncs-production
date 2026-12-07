@@ -3,6 +3,65 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "2 wells changed",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": [
+    "30/6-C-22 A: completion – → 2026-11-29",
+    "25/11-J-5 AY1H: completion – → 2026-10-13"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 new event",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": [
+    "New planned event at Gullfaks (Active): 2026-12-12 06:00 – 2026-12-13 05:59, 5.6 of 23.6 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Havtil cases",
+   "key": "havtil",
+   "summary": "1 new case (1 inspection)",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": [
+    "2026-12-07 inspection: Gassco og Equinor – Kårstø – styring av risiko og barrierer inkl. storulykketilsyn (Gassco, Equinor; ) – 1 nonconformities; 1 improvement points. Havindustritilsynet (Havtil) har ført tilsyn med Gassco og Equinor som teknisk tjenesteyter (TSP) sin styring av risiko og barrierer på Kårstø."
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "1 Havtil case",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": [
+    "Havtil inspection: Gassco og Equinor – Kårstø – styring av risiko og barrierer inkl. storulykketilsyn, 1 nonconformities"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
@@ -10,6 +69,101 @@
    "times_utc": [
     "00:24",
     "07:13"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-07",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-07: USD 9.8886, EUR 10.7440, GBP 12.8409, SEK 0.9581, DKK 1.4376, CHF 11.6038, CAD 6.9554"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-06",
+   "times_utc": [
+    "15:28"
+   ],
+   "facts": [
+    "2026-12-06: 80.89 EUR/MWh",
+    "Change from 2026-12-05 (80.84) to 2026-12-06: 0.04 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "15:28"
    ],
    "facts": []
   },
