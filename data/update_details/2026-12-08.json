@@ -94,6 +94,19 @@
   },
   {
    "section": "News",
+   "source": "Company news",
+   "key": "company_news",
+   "summary": "2 new items",
+   "times_utc": [
+    "16:00"
+   ],
+   "facts": [
+    "2026-12-08 [Equinor Energy AS] Equinor ASA: Tilbakekjøp av egne aksjer - fjerde transje for 2026 <https://newsweb.oslobors.no/message/688347>",
+    "2026-12-08 [Equinor Energy AS] Equinor ASA: Share buy-back - fourth tranche for 2026 <https://newsweb.oslobors.no/message/688345>"
+   ]
+  },
+  {
+   "section": "News",
    "source": "Sodir press releases",
    "key": "sodir_press",
    "summary": "1 new release",
@@ -208,6 +221,16 @@
    "summary": "updated",
    "times_utc": [
     "15:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK companies",
+   "key": "ukcs_companies",
+   "summary": "updated",
+   "times_utc": [
+    "15:47"
    ],
    "facts": []
   },
