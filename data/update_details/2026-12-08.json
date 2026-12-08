@@ -63,9 +63,24 @@
    "key": "rig_now",
    "summary": "updated",
    "times_utc": [
-    "09:19"
+    "09:19",
+    "15:36"
    ],
    "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "2 new calls",
+   "times_utc": [
+    "09:19",
+    "15:36"
+   ],
+   "facts": [
+    "ALVHEIM: 1 new tanker call",
+    "HEIDRUN: 1 new tanker call"
+   ]
   },
   {
    "section": "Activity · rigs, shipping, safety, gas transport",
@@ -91,11 +106,55 @@
   },
   {
    "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "15:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "15:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "15:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-08",
+   "times_utc": [
+    "09:19",
+    "15:36"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-08: USD 9.8612, EUR 10.6955, GBP 12.8105, SEK 0.9523, DKK 1.4310, CHF 11.5278, CAD 6.9142"
+   ]
+  },
+  {
+   "section": "Markets and macro",
    "source": "Interest rates and inflation",
    "key": "rates",
    "summary": "updated",
    "times_utc": [
-    "09:19"
+    "09:19",
+    "15:36"
    ],
    "facts": []
   },
@@ -106,6 +165,69 @@
    "summary": "updated",
    "times_utc": [
     "09:19"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "15:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "SSB petroleum statistics",
+   "key": "ssb_petroleum",
+   "summary": "updated",
+   "times_utc": [
+    "15:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-07",
+   "times_utc": [
+    "15:36"
+   ],
+   "facts": [
+    "2026-12-07: 81.69 EUR/MWh",
+    "Change from 2026-12-06 (80.89) to 2026-12-07: 0.80 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "15:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Edited in the app",
+   "source": "Company drilling plans",
+   "key": "exploration_planned_manual",
+   "summary": "updated",
+   "times_utc": [
+    "10:32"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "11:02"
    ],
    "facts": []
   },
