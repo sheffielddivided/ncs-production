@@ -41,7 +41,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q poppler-utils
-          pip install requests
+          pip install requests openpyxl xlrd
 
       - name: Hent data
         run: python fetch_argentina.py --cache .argentina-cache
@@ -63,12 +63,19 @@ jobs:
         timeout-minutes: 60
         run: python fetch_argentina_se.py --skip-if-down --cache .argentina-se-cache
 
+      # Reserver per konsesjon (2004–) og SEs kartlag for hele landet, samme
+      # mellomlager og samme reserve (Wayback Machine) som steget over.
+      - name: Hent reserver og kartlag fra SE (portalen eller Wayback Machine)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python fetch_argentina_reserves.py --cache .argentina-se-cache
+
       - name: Commit hvis dataene er endret
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/argentina.json data/argentina_wells.json data/argentina_geo.json
-          git add data/argentina_se.json data/argentina_se_wells.json data/argentina_se_catalog.json 2>/dev/null || true
+          git add data/argentina_se.json data/argentina_se_wells.json data/argentina_se_catalog.json data/argentina_reserves.json data/argentina_se_geo.json 2>/dev/null || true
           if git diff --staged --quiet; then
             echo "Ingen endringer - hopper over commit."
             exit 0
