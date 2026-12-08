@@ -3,12 +3,129 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "5 wells changed",
+   "times_utc": [
+    "09:19"
+   ],
+   "facts": [
+    "34/4-K-3 BH: completion – → 2026-11-11",
+    "6705/10-A-2 H: completion – → 2026-10-06",
+    "35/11-B-11 BH: completion – → 2026-11-21",
+    "33/12-B-11 E: completion – → 2026-11-19",
+    "30/11-W-4 DH: completion – → 2026-12-01"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "4 wells changed",
+   "times_utc": [
+    "09:19"
+   ],
+   "facts": [
+    "31/1-4: lat, lon, formationAtTd, hcFormation updated",
+    "34/10-56 S: status DRILLING → P&A; completion – → 2026-12-04; discovery – → 34/10-56 S (Rav)",
+    "25/9-5 S: status – → DRILLING; entry – → 2026-12-06",
+    "35/10-17 S: status – → DRILLING; entry – → 2026-12-04"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Prospect names",
+   "key": "exploration_prospects",
+   "summary": "updated",
+   "times_utc": [
+    "09:19"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "2 wells spudded, 1 discovery",
+   "times_utc": [
+    "09:19"
+   ],
+   "facts": [
+    "Well 25/9-5 S spudded (Equinor Energy AS), rig COSLInnovator",
+    "Well 35/10-17 S spudded (Vår Energi ASA), rig COSLProspector",
+    "Well 34/10-56 S completed: GAS/CONDENSATE – discovery"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "09:19"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "04:29"
+   ],
+   "facts": []
+  },
+  {
+   "section": "News",
+   "source": "Sodir press releases",
+   "key": "sodir_press",
+   "summary": "1 new release",
+   "times_utc": [
+    "09:19"
+   ],
+   "facts": [
+    "2026-12-08 Dry well in the North Sea (35/6-7 S) – Vår Energi and its partners have drilled a dry well on the \"Anabelle\" prospect in the North Sea. <https://www.sodir.no/en/whats-new/news/exploration-drilling-results/2026/dry-well-in-the-north-sea-356-7-s/>"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "09:19"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "09:19"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "lng_revisions",
+   "key": "lng_revisions",
+   "summary": "updated",
+   "times_utc": [
+    "09:19"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "lng_trade",
+   "key": "lng_trade",
+   "summary": "updated",
+   "times_utc": [
+    "09:19"
    ],
    "facts": []
   }
