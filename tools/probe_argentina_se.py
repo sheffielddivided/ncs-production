@@ -9,9 +9,7 @@ import fetch_argentina_se as SE
 SE.CACHE = '.argentina-se-cache'
 os.makedirs(SE.CACHE, exist_ok=True)
 CAT = json.load(open('data/argentina_se_catalog.json', encoding='utf-8'))['datasets']
-WANT = ['energia-produccion-hidrocarburos---concesiones-explotacion', 'energia-produccion-hidrocarburos---lotes-explotacion',
-        'energia-produccion-hidrocarburos---yacimientos', 'energia-exploracion-hidrocarburos---permisos-exploracion',
-        'energia-reservas-petroleo-gas']
+WANT = ['energia-reservas-petroleo-gas']
 
 
 def show_csv(data, name):
@@ -30,17 +28,21 @@ def show_xls(data, name):
         import openpyxl
         wb = openpyxl.load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         for ws in wb.worksheets[:6]:
-            print(f'      ark «{ws.title}» {ws.max_row}×{ws.max_column}')
-            for r in ws.iter_rows(min_row=1, max_row=8, values_only=True):
-                print('        ', [str(c)[:40] if c is not None else '' for c in r[:16]])
+            rows = list(ws.iter_rows(values_only=True))
+            print(f'      ark «{ws.title}» {len(rows)}×{ws.max_column}')
+            for r in rows[:9]:
+                print('        ', [str(c)[:30] if c is not None else '' for c in r])
+            print('         …')
+            for r in rows[-6:]:
+                print('        ', [str(c)[:30] if c is not None else '' for c in r])
     except Exception as e:  # noqa: BLE001
         try:
             import xlrd
             wb = xlrd.open_workbook(file_contents=data)
             for sh in wb.sheets()[:6]:
                 print(f'      ark «{sh.name}» {sh.nrows}×{sh.ncols} (xls)')
-                for i in range(min(8, sh.nrows)):
-                    print('        ', [str(c)[:40] for c in sh.row_values(i)[:16]])
+                for k in list(range(min(9, sh.nrows))) + list(range(max(9, sh.nrows - 6), sh.nrows)):
+                    print('        ', [str(c)[:30] for c in sh.row_values(k)])
         except Exception as e2:  # noqa: BLE001
             print(f'      kunne ikke lese regneark {name}: {e} / {e2}')
 
@@ -73,17 +75,30 @@ def show_zip(path):
                 print(f'      kunne ikke lese shapefil {i.filename}: {e}')
 
 
+def extra_reserves():
+    caps = SE.wayback_prefix('http://www.energia.gob.ar/contenidos/archivos/Reorganizacion/informacion_del_mercado/mercado_hidrocarburos/informacion_estadistica/reservas/')
+    last = {}
+    for t, n, o in caps:
+        if n > 20000:
+            nm = o.rsplit('/', 1)[-1]
+            last[nm] = max(t[:8], last.get(nm, ''))
+    print('Reservefiler i arkivet (navn, nyeste kopi):')
+    for nm, t in sorted(last.items()):
+        print('   ', nm, t)
+
+
 def main():
     portal = SE.reachable('http://datos.energia.gob.ar/dataset')
     SE.USE_WAYBACK = not portal
     print('Portalen svarer' if portal else 'Portalen svarer ikke; bruker Wayback Machine')
+    extra_reserves()
     for p in CAT:
         if p['name'] not in WANT:
             continue
         print(f'\n## {p["name"]}')
         res = p['resources']
         if p['name'].endswith('reservas-petroleo-gas'):
-            res = [r for r in res if r['format'] == 'ZIP' and 'Vida' in (r['name'] or '')][:3]
+            res = [r for r in res if r['format'] == 'ZIP']
         for r in res:
             if r['format'] not in ('CSV', 'SHP', 'ZIP'):
                 continue
