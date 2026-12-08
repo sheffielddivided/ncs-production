@@ -9,7 +9,8 @@ import fetch_argentina_se as SE
 SE.CACHE = '.argentina-se-cache'
 os.makedirs(SE.CACHE, exist_ok=True)
 CAT = json.load(open('data/argentina_se_catalog.json', encoding='utf-8'))['datasets']
-WANT = ['energia-reservas-petroleo-gas']
+WANT = ['energia-produccion-hidrocarburos---concesiones-explotacion', 'energia-produccion-hidrocarburos---yacimientos',
+        'energia-exploracion-hidrocarburos---permisos-exploracion', 'energia-reservas-petroleo-gas']
 
 
 def show_csv(data, name):
@@ -85,6 +86,11 @@ def extra_reserves():
     print('Reservefiler i arkivet (navn, nyeste kopi):')
     for nm, t in sorted(last.items()):
         print('   ', nm, t)
+    for t, n, o in sorted(caps, reverse=True):
+        if o.endswith('reservas_al_31-12-2025.zip') and n > 20000:
+            r = {'url': 'http://' + o.split('://', 1)[1], 'name': '2025', '_wayback': (t, f'{SE.WAYBACK}/web/{t}id_/{o}')}
+            print('   2025:', SE.download(r, 'Reservas 2025', always_check=False))
+            break
 
 
 def main():

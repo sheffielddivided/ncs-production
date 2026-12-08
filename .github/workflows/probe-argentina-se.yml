@@ -20,3 +20,11 @@ jobs:
           python-version: '3.12'
       - run: pip install requests pyshp openpyxl xlrd
       - run: python tools/probe_argentina_se.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: se-files
+          path: |
+            .argentina-se-cache/*.zip
+            .argentina-se-cache/*.csv
+            !.argentina-se-cache/produccin-de-pozos*
+          retention-days: 3
