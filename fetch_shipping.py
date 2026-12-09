@@ -171,6 +171,11 @@ class Busy(Exception):
     pass
 
 
+class NoData(Busy):
+    """API-et har ingen posisjoner i vinduet: arkivet ligger bak (lastes
+    månedlig), så det er et hull mellom historiske og nye data."""
+
+
 def call(method, path, body=None, params=None, retries=4):
     last = None
     for attempt in range(retries):
@@ -187,6 +192,8 @@ def call(method, path, body=None, params=None, retries=4):
             continue
         if isinstance(data, dict) and data.get('success') is False:
             last = data.get('msg') or 'success=false'
+            if 'no position data' in str(last).lower():
+                raise NoData(str(last)[:160])
             time.sleep(10 * (attempt + 1))
             continue
         return data
@@ -689,6 +696,8 @@ def read_track_file(m, tt, until, dead):
         t1 = min(t + timedelta(days=CHUNK_DAYS), until)
         try:
             rows = ship_rows(m, t, t1)
+        except NoData:
+            rows = []    # hull i API-ets data: blir et hull i sporet
         except Busy as exc:
             print(f'  ! rute {m}: {exc}', file=sys.stderr)
             return False
