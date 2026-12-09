@@ -1,0 +1,348 @@
+"""Figurene i Sodirs ressursrapporter, fra tallgrunnlaget Sodir legger ut.
+
+Sodir gir ut ressursrapporten omtrent annethvert år og legger ut en Excel-fil
+med tallene bak figurene (ett ark per figur). Filene ligger i
+data/resource-reports-raw/ (lastet ned for hånd fra sodir.no) og skrives til
+data/resource_reports.json, som NCS → Resources leser.
+
+Engangsskript: kjøres på nytt når en ny rapport legges til. Krever openpyxl.
+
+Arkene følger en fast mal: metadata øverst (figurnummer, figurtekst, akser,
+kilde) og så en tabell der én rad gir serienavnene på engelsk og kolonne B
+gir kategoriene (som regel årstall). Malen er lest generisk; det som må
+bestemmes per figur — graftype, stabling, hvilke serier som går på
+høyreaksen — står i STYLE nederst, én oppføring per år. Figurer uten
+oppføring vises som stablede søyler.
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+import openpyxl
+
+ROOT = Path(__file__).resolve().parent
+RAW = ROOT / 'data' / 'resource-reports-raw'
+OUT = ROOT / 'data' / 'resource_reports.json'
+
+
+def clean(v):
+    if isinstance(v, str):
+        v = re.sub(r'\s+', ' ', v).strip()
+        return v or None
+    return v
+
+
+def num(v):
+    if v is None or v == '':
+        return None
+    if isinstance(v, (int, float)):
+        return round(float(v), 4) if isinstance(v, float) else v
+    s = str(v).strip().replace('−', '-').replace(' ', '')
+    try:
+        return round(float(s.replace(',', '.')), 4)
+    except ValueError:
+        return None
+
+
+def label_key(a):
+    """Etiketten i kolonne A (eller B), normalisert: 'Y-akse2 ENG:' -> 'y-akse2 eng'."""
+    return re.sub(r'[:\s]+$', '', str(a)).strip().lower() if isinstance(a, str) else None
+
+
+META = {
+    'caption': ('figure caption', 'figurtekst eng'),
+    'caption_no': ('figurtekst', 'figurtekst nor'),
+    'x': ('x-axis', 'x-akse eng'),
+    'y': ('y-axis', 'y-akse eng'),
+    'y2': ('y-axis 2', 'y-akse2 eng', 'y-akse 2 eng'),
+    'source': ('source',),
+    'num': ('figur nr',),
+}
+META_LABELS = {n for ns in META.values() for n in ns} | {'x-akse nor', 'y-akse nor', 'y-akse2 nor', 'x-akse', 'y-akse', 'y-akse 2', 'kilde'}
+
+
+HDR = re.compile(r'^(data ?type|data ?typer? eng)$')
+
+
+def is_text(vals):
+    vals = [v for v in vals if v not in (None, '')]
+    return bool(vals) and sum(isinstance(v, str) and num(v) is None for v in vals) > len(vals) / 2
+
+
+def parse_sheet(ws, swap=False):
+    rows = [[clean(c) for c in r] for r in ws.iter_rows(values_only=True)]
+    width = max((len(r) for r in rows), default=0)
+    rows = [r + [None] * (width - len(r)) for r in rows]
+    # Etikettene står i kolonne A, B eller C (malen er forskjøvet i noen ark).
+    lab = {}
+    for i, r in enumerate(rows):
+        for j, c in enumerate(r[:3]):
+            k = label_key(c)
+            if k and k not in lab:
+                lab[k] = (i, j)
+    meta = {}
+    for key, names in META.items():
+        for n in names:
+            if n in lab:
+                i, j = lab[n]
+                v = rows[i][j + 1] if j + 1 < width else None
+                if v not in (None, '') and label_key(v) not in META_LABELS:
+                    meta[key] = str(v)
+                    break
+    hi = next(((i, j) for k, (i, j) in lab.items() if HDR.match(k)), None)
+    if hi is None:
+        return meta, None
+    hi, c0 = hi
+    body = [r for r in rows[hi + 1:] if any(c not in (None, '') for c in r[c0:])]
+    if not body:
+        return meta, None
+    hdr = rows[hi]
+    col = lambda j: [r[j] for r in body]
+    has = lambda j: any(v not in (None, '') for v in col(j))
+    # Kolonnene: kategorikolonnen (etikettkolonnen, om den har innhold) og
+    # alle kolonner til høyre med overskrift eller tall.
+    # Kategorikolonnen er etikettkolonnen, eller kolonnen til venstre for den
+    # når bare den har innhold (2022-arkene med årstall i kolonne A).
+    left = c0 if has(c0) else (c0 - 1 if c0 > 0 and has(c0 - 1) else None)
+    cand = ([left] if left is not None else []) + [j for j in range(c0 + 1, width) if has(j)]
+    text = [j for j in cand if j == left or is_text(col(j))]
+    # Samme kategorier på norsk og engelsk side om side: behold den engelske.
+    text = [j for j in text if not any(k > j and col(k) == col(j) for k in text)
+            and not (j + 1 in text and hdr[j] in (None, '') and hdr[j + 1] not in (None, ''))]
+    nums = [j for j in cand if j not in text]
+    nor = rows[hi - 1]
+    name = lambda j: str(hdr[j]) if hdr[j] not in (None, '') else str(nor[j]) if nor[j] not in (None, '') else 'Value'
+    def yearlike(vals):
+        vals = [num(v) for v in vals if v not in (None, '')]
+        return bool(vals) and all(v is not None and float(v).is_integer() and 1900 < v < 2200 for v in vals)
+    if not text:
+        cat_j = nums.pop(0) if nums and yearlike(col(nums[0])) else None
+        outer = None
+    elif len(text) == 1:
+        cat_j, outer = text[0], None
+    else:
+        outer, cat_j = (text[-1], text[0]) if swap else (text[0], text[-1])
+    def norm(c):
+        return int(c) if isinstance(c, float) and c.is_integer() else c
+    cats, series = [], {}
+    if outer is None:
+        for j in nums:
+            series[name(j)] = {}
+    for n, r in enumerate(body):
+        c = norm(r[cat_j]) if cat_j is not None else n + 1
+        if c in (None, ''):
+            continue
+        if c not in cats:
+            cats.append(c)
+        ci = cats.index(c)
+        for j in nums:
+            v = num(r[j])
+            if v is None:
+                continue
+            key = f'{r[outer]} – {name(j)}' if outer is not None and r[outer] not in (None, '') else name(j)
+            series.setdefault(key, {})[ci] = v
+    out = [{'name': k, 'data': [d.get(i) for i in range(len(cats))]} for k, d in series.items() if d]
+    # En tallkolonne som bare gjentar kategoriene (et ekstra «Year»).
+    out = [s for s in out if s['data'] != cats]
+    cat_label = str(hdr[cat_j]) if cat_j is not None and hdr[cat_j] not in (None, '') and not HDR.match(label_key(hdr[cat_j]) or '') else None
+    return meta, {'catLabel': cat_label, 'cats': cats, 'series': out}
+
+
+# Kategorinavn Sodir har latt stå på norsk i det engelske tallgrunnlaget.
+CAT_MAP = {
+    'Nordsjøen': 'North Sea', 'Norskehavet': 'Norwegian Sea', 'Barentshavet': 'Barents Sea',
+    'Små selskap': 'Small companies', 'Europeiske gass-/kraftselskap': 'European gas/power companies',
+    'Store internasjonale selskap': 'Majors', 'Mellomstore selskap': 'Medium-sized companies',
+    'Store norske selskap': 'Large Norwegian companies',
+    'Esploration cots': 'Exploration costs',   # skrivefeil i 2024-arket (fig. 6.3)
+}
+
+# Engangsjobben per rapport: hvordan hver figur skal tegnes. Seriene velges
+# med begynnelsen av det engelske navnet (uten hensyn til store/små bokstaver).
+#   chart    'bar' (standard) | 'line' | 'area' | 'pie' | 'hbar' (liggende søyler)
+#   stacked  False gir søyler side om side (standard: stablet)
+#   line     serier som tegnes som linje på venstreaksen
+#   y2       serier på høyreaksen (linje, eller søyler med y2bar)
+#   pct      serier oppgitt som andel (0–1) som vises i prosent; True = alle
+#   scale    {serie: faktor} for serier i en annen enhet enn aksen
+#   drop     serier som utelates (summer som gjentar stabelen o.l.)
+#   rename   {indeks: navn} der Sodirs overskrift er feil
+#   transpose bytt kategorier og serier
+#   swap     i lange tabeller (to tekstkolonner): bruk den første som kategori
+#   catFrom  serien med startåret, som slås sammen med kategorien til «fra–til»
+#   title, x, y, y2Title  overstyrer tekstene fra arket
+#   skip     arket har ikke tallgrunnlag
+STYLE = {
+    2026: {
+        'Fig. 1.5': {'drop': ['Mn bbl/day']},
+        'Fig. 1.8': {'line': ['Number of active']},
+        'Fig. 1.10': {'chart': 'line'},
+        'Fig. 3.1': {'line': ['Total production'], 'y2': ['Fields', 'Non-producing'], 'y2bar': True},
+        'Fig. 3.2': {'y2': ['Share of gas'], 'y2Title': 'Share of gas, %'},
+        'Fig. 3.4': {'y2': ['Operating costs per', 'Production']},
+        'Fig. 3.5': {'chart': 'hbar', 'drop': ['Total remaining'], 'y': 'Million scm oil', 'x': 'Field'},
+        'Fig. 3.6': {'y2': ['Number of projects'], 'x': 'Measure'},
+        'Fig. 3.13': {'swap': True, 'y2': ['Number of projects']},
+        'Fig. 4.2': {'y2': ['Oil price']},
+        'Fig. 4.3': {'y2': ['Oil price']},
+        'Fig. 4.4': {'y2': ['Number of active']},
+        'Fig. 4.7': {'stacked': False},
+        'Fig. 4.9': {'chart': 'line', 'y2': ['Sum 3D']},
+        'Fig. 4.14': {'chart': 'line'},
+        'Fig. 4.15': {'stacked': False},
+        'Fig. 5.2': {'y2': ['USD/bbl'], 'rename': {7: 'Oil price, USD/bbl'}},
+        'Fig. 5.3': {'line': ['Sum of shares']},
+    },
+    2024: {
+        'Fig. 4.3': {'skip': True},
+        'Fig. 4.4': {'y2': ['USD/bbl']},
+        'Fig. 4.7': {'chart': 'line', 'rename': {0: 'Historical production'}},
+        'Fig. 5.7': {'chart': 'hbar', 'x': 'Field'},
+        'Fig. 5.8': {'chart': 'pie', 'y': 'Million scm', 'x': '-'},
+        'Fig. 5.9': {'chart': 'pie', 'y': 'Million scm', 'x': '-'},
+        'Fig. 5.10': {'title': 'Number of production wells and investments in production drilling on the NCS, 2011–2023',
+                      'y2': ['Production wells'], 'rename': {3: 'Production wells'}},
+        'Fig. 5.13': {'title': 'Remaining reserves and resources in fields and discoveries: historical production 2019–2023 and expected production 2024–2033'},
+        'Fig. 5.18': {'title': 'Remaining reserves and resources: historical production 2019–2023 and expected production from reserves, resources and undiscovered resources in opened areas 2024–2033',
+                      'rename': {3: 'Resources in discoveries'}},
+        'Fig 5.21': {'chart': 'line'},
+        'Fig. 5.26': {'line': ['Accumulated'], 'y2': ['Number of'], 'y2bar': True},
+        'Fig. 5.28': {'stacked': False},
+        'Fig. 5.29': {'y2': ['Average annual'], 'y2Title': 'Million scm oe per field'},
+        'Fig. 5.30': {'stacked': False},
+        'funnrate': {'y2': ['Success rate'], 'pct': ['Success rate'], 'y2Title': 'Technical success rate, %', 'x': 'Period'},
+        'Fig. 5.32': {'line': ['Oil'], 'y2': ['Number of'], 'y2bar': True, 'rename': {1: 'Oil price'}},
+        'Fig. 6.1': {'y2': ['Accumulated exploration']},
+        'Fig. 6.2': {'chart': 'line'},
+        'Fig. 6.3': {'stacked': False, 'scale': {'': 1e-3}, 'rename': {0: 'Undiscounted', 1: '7% discount rate'}},
+        'Fig. 6.5': {'chart': 'pie', 'pct': True, 'rename': {0: 'Share of present value'}},
+        'Fig. 6.6': {'stacked': False, 'pct': True, 'y': 'Share of present value, %'},
+        'CO2-utslipp': {'chart': 'pie', 'pct': True, 'rename': {0: 'Share of CO2 emissions'}},
+        'CO2-lagring': {'chart': 'area'},
+    },
+    2022: {
+        'Fig. 1.2': {'transpose': True},
+        'Fig. 2.7': {'transpose': True},
+        'Fig. 2.11': {'transpose': True, 'stacked': False, 'y2': ['Success rate'], 'pct': ['Success rate'],
+                      'y2Title': 'Success rate, %', 'y': 'Size of discovery, million scm oe', 'x': 'Period'},
+        'Fig. 2.18': {'stacked': True},
+        'Fig. 2.19': {'chart': 'line', 'catFrom': 'From Year', 'pct': True, 'y': 'Success rate, %', 'x': 'Period'},
+        'Fig. 2.2': {'x': '-'},
+        'Fig. 2.21': {'y2': ['Projects'], 'y': 'Million scm oe', 'y2Title': 'Number of projects', 'x': 'Development solution'},
+        'Fig. 2.24': {'chart': 'line'},
+        'Fig. 2.25': {'y2': ['Number of projects'], 'y': 'Million scm oe', 'y2Title': 'Number of projects', 'x': 'Measure'},
+        'Fig. 2.26': {'chart': 'hbar', 'x': 'Field'},
+        'Fig. 3.3': {'y2': ['Exploration wells'], 'scale': {'Barents': 1e-6, 'North': 1e-6, 'Norwegian': 1e-6}},
+        'Fig. 3.4': {'y2': ['Number of']},
+        'Fig. 3.8': {'chart': 'pie', 'pct': True},
+        'Fig. 3.15': {'chart': 'line', 'x': 'Projects ranked by unit cost'},
+        'Fig. 3.16': {'line': ['Average', 'Factor for reserves at first'], 'x': 'Field'},
+        'Fig. 4.1': {'y2': ['Oil price']},
+        'Fig. 4.2': {'pct': True, 'y': 'Share of production licences awarded, %'},
+        'Fig. 4.3': {'y2': ['Number of companies'], 'y': 'Exploration wells spudded (adjusted for interest)'},
+        'Fig. 4.5': {'stacked': False, 'y': 'Number of companies', 'x': '-'},
+        'Fig. 4.6': {'y': 'Number of approved development plans'},
+        'Fig. 4.7': {'pct': True, 'y': 'Share of production, %'},
+        'Fig. 4.8': {'chart': 'hbar', 'y': 'Wildcats (adjusted for interest)', 'x': 'Company type'},
+        'Fig. 4.9': {'chart': 'hbar', 'y': 'Million scm oe', 'x': 'Company type'},
+        'Fig. 4.11': {'chart': 'hbar', 'y': 'Million scm oe', 'x': 'Company type'},
+        'Fig. 5.2': {'chart': 'area'},
+    },
+}
+
+# Lenker til rapportene på sodir.no.
+REPORT_URL = 'https://www.sodir.no/aktuelt/publikasjoner/rapporter/ressursrapporter/'
+
+
+def match(name, sel):
+    return any(name.lower().startswith(p.lower()) for p in sel)
+
+
+def build_figure(ws, st):
+    meta, t = parse_sheet(ws, swap=st.get('swap', False))
+    if not t or not t['series'] or st.get('skip'):
+        return None
+    cats, series = t['cats'], t['series']
+    for i, n in st.get('rename', {}).items():
+        series[i]['name'] = n
+    if st.get('catFrom'):
+        frm = next(s for s in series if match(s['name'], [st['catFrom']]))
+        cats = [f'{a}–{b}' if a is not None else b for a, b in zip(frm['data'], cats)]
+        series = [s for s in series if s is not frm]
+    if st.get('transpose'):
+        cats, series = [s['name'] for s in series], [
+            {'name': str(c), 'data': [s['data'][i] for s in series]} for i, c in enumerate(cats)]
+    cats = [CAT_MAP.get(c, c) if isinstance(c, str) else c for c in cats]
+    series = [s for s in series if not match(s['name'], st.get('drop', []))]
+    chart = st.get('chart', 'bar')
+    pct = st.get('pct')
+    for s in series:
+        f = next((v for k, v in st.get('scale', {}).items() if match(s['name'], [k])), None)
+        if pct is True or (pct and match(s['name'], pct)):
+            f, s['pct'] = 100, True
+        if f:
+            s['data'] = [None if v is None else round(v * f, 4) for v in s['data']]
+        if match(s['name'], st.get('y2', [])):
+            s['axis'] = 'y2'
+            if not st.get('y2bar'):
+                s['type'] = 'line'
+        elif match(s['name'], st.get('line', [])):
+            s['type'] = 'line'
+    # Figurnummeret tas fra arknavnet: Sodir har kopiert ark uten å rette
+    # nummeret i arket. Faktabokser har ikke nummer.
+    m = re.match(r'^Fig\.?\s*([\d.]+)$', ws.title)
+    num_ = m.group(1) if m else None
+    fig = {
+        'id': ws.title,
+        'num': num_,
+        'title': st.get('title') or meta.get('caption') or meta.get('caption_no') or ws.title,
+        'chart': chart,
+        'stacked': st.get('stacked', chart in ('bar', 'hbar', 'area')),
+        'x': None if st.get('x') == '-' else st.get('x') or t['catLabel'] or meta.get('x'),
+        'y': st.get('y') or meta.get('y'),
+        'y2': st.get('y2Title') or (meta.get('y2') if any(s.get('axis') == 'y2' for s in series) else None),
+        'source': meta.get('source'),
+        'cats': cats,
+        'series': series,
+    }
+    return {k: v for k, v in fig.items() if v not in (None, '')}
+
+
+def build():
+    reports = []
+    for path in sorted(RAW.glob('ressursrapport-*-bakgrunnsdata.xlsx'), reverse=True):
+        year = int(re.search(r'(\d{4})', path.name).group(1))
+        wb = openpyxl.load_workbook(path, data_only=True)
+        style = STYLE.get(year, {})
+        figs = []
+        for ws in wb.worksheets:
+            f = build_figure(ws, style.get(ws.title, {}))
+            if f:
+                figs.append(f)
+            else:
+                print(f'  {year} {ws.title}: hoppet over (ingen tabell)')
+        reports.append({'year': year, 'title': f'Resource Report {year}', 'url': REPORT_URL, 'figures': figs})
+        print(f'{year}: {len(figs)} figurer')
+    OUT.write_text(json.dumps({'reports': reports}, ensure_ascii=False, separators=(',', ':')))
+    print(f'Skrev {OUT.relative_to(ROOT)} ({OUT.stat().st_size // 1024} KB)')
+
+
+def survey(year):
+    wb = openpyxl.load_workbook(RAW / f'ressursrapport-{year}-bakgrunnsdata.xlsx', data_only=True)
+    for ws in wb.worksheets:
+        meta, t = parse_sheet(ws)
+        print(f'[{ws.title}] {meta.get("caption", "")[:80]!r}  y={meta.get("y")!r} y2={meta.get("y2")!r}')
+        if t:
+            print(f'    cats({len(t["cats"])}) {t["catLabel"]!r}: {t["cats"][:5]}…  series: {[(s["name"][:28], next((v for v in s["data"] if v is not None), None)) for s in t["series"]]}')
+        else:
+            print('    NO TABLE')
+
+
+if __name__ == '__main__':
+    if len(sys.argv) > 1 and sys.argv[1] == 'survey':
+        for y in sys.argv[2:]:
+            print('=====', y)
+            survey(int(y))
+    else:
+        build()
