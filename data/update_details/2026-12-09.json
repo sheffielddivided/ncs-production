@@ -3,12 +3,211 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "4 new wells: 25/2-H-2 Y2H, 30/11-W-2 BH, 33/12-B-3 D, 34/10-A-20 D; 2 wells changed",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": [
+    "New: 33/12-B-3 D (field: STATFJORD, purpose: PRODUCTION, operator: Equinor Energy AS, rig: STATFJORD B, entry: 2026-12-04)",
+    "15/3-A-3: completion – → 2026-12-01",
+    "34/7-P-38 A: completion – → 2026-12-01",
+    "New: 25/2-H-2 Y2H (purpose: PRODUCTION, operator: Aker BP ASA, rig: DEEPSEA NORDKAPP, entry: 2026-12-03)",
+    "New: 30/11-W-2 BH (purpose: PRODUCTION, operator: Aker BP ASA, rig: DEEPSEA STAVANGER, entry: 2026-12-05)",
+    "New: 34/10-A-20 D (field: GULLFAKS, purpose: PRODUCTION, operator: Equinor Energy AS, rig: GULLFAKS A, entry: 2026-12-03)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "2 wells changed",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": [
+    "7122/8-2 S: lat, lon updated",
+    "6407/5-3 S: lat updated"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence register",
+   "key": "licence_all",
+   "summary": "updated",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "1 licence changed",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": [
+    "1271 S: phase INITIAL → INITIAL EXTENDED; validTo 1931212800000 → 1962835200000"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 revised event",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": [
+    "Revised planned event at Kårstø (Inactive): 2026-12-08 06:00 – 2026-12-09 06:00, 5.0 of 97.6 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "05:55"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EIA STEO",
+   "key": "steo",
+   "summary": "release 2026-12",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EIA STEO archive",
+   "key": "steo_vintages",
+   "summary": "release 2026-12 archived",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-09",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-09: USD 9.8373, EUR 10.7030, GBP 12.8349, SEK 0.9520, DKK 1.4320, CHF 11.5049, CAD 6.9092"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-08",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": [
+    "2026-12-08: 77.35 EUR/MWh",
+    "Change from 2026-12-07 (81.69) to 2026-12-08: -4.34 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "18:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "11:44"
    ],
    "facts": []
   }
