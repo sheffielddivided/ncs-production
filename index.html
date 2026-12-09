@@ -472,6 +472,8 @@
     .ex-chk{display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;color:#44505f;cursor:pointer;}
     .ex-rig-link{cursor:pointer;} .ex-rig-link:hover{fill:var(--blue);text-decoration:underline;}
     .rg-map{cursor:default;background:#eef3f8;}
+    .tk-link{color:inherit;text-decoration:underline dotted #9aa5b1;text-underline-offset:2px;} .tk-link:hover{color:var(--blue);text-decoration-color:currentColor;}
+    .tk-table tr.tk-row{cursor:pointer;} .tk-table tr.tk-row:hover td{background:#faf0f5;} .tk-table tr.tk-on td{background:#fbe3ef;}
     .rg-date{fill:#1a2332;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;}
     .rg-lbl{font-size:9px;vector-effect:non-scaling-stroke;stroke-width:2.5px;}
     .rg-date{vector-effect:non-scaling-stroke;}
@@ -3375,6 +3377,7 @@ function stateToHash() {
   // Brønn- og riggpanelet kan åpnes over alle sidene (fra profilene også).
   if (explF.open) q.set('xw', explF.open);
   if (explF.rig) q.set('xg', explF.rig);
+  if (explF.tk) { q.set('xt', explF.tk); if (explF.tv) q.set('xv', explF.tv); }
   return q.toString();
 }
 
@@ -3396,7 +3399,7 @@ function syncUrl() {
   try {
     // Navigasjon fra bunnarket (valg av ett selskap, felt …) overtar arkets steg,
     // ellers ville tilbake stoppet på et tomt mellomsteg.
-    const ov = !!(explF.open || explF.rig || shelfSheetOpen());
+    const ov = !!(explF.open || explF.rig || explF.tk || shelfSheetOpen());
     if (navPending && sheetStep()) history.replaceState({ov}, '', h);
     else if (navPending && h !== location.hash) history.pushState({ov}, '', h);
     else history.replaceState(history.state, '', h);
@@ -3410,6 +3413,7 @@ function syncUrl() {
 function openOverlayFromState() {
   if (explMode()) return;
   if (explF.rig) openRigProfile(explF.rig, true);
+  else if (explF.tk) openTankerSheet(explF.tk, true, explF.tv);
   else if (explF.open) loadExploration().then(() => { if (explF.open) openWell(explF.open, true); });
 }
 
@@ -3430,7 +3434,7 @@ window.addEventListener('popstate', async () => {
     syncModeButtons();
     renderViewTabs();
     updateFab();
-    if (!explF.open && !explF.rig && !shelfSheetOpen() && overlayOpen()) closeWell(true);
+    if (!explF.open && !explF.rig && !explF.tk && !shelfSheetOpen() && overlayOpen()) closeWell(true);
     const p = refresh();
     openOverlayFromState();
     await p;
@@ -3758,6 +3762,8 @@ function applyHash() {
   AN_PARAMS.forEach(([k, p]) => { if (q.has(p)) anF[k] = q.get(p) === '-' ? '' : q.get(p); });
   explF.open = +q.get('xw') > 0 ? +q.get('xw') : null;
   explF.rig = q.get('xg') || null;
+  explF.tk = /^\d{9}$/.test(q.get('xt') || '') ? q.get('xt') : null;
+  explF.tv = explF.tk && +q.get('xv') > 0 ? +q.get('xv') : null;
   return true;
 }
 
@@ -15897,6 +15903,216 @@ function shipTo(v) {
 }
 const shipName = (m, sh) => sh && sh.name ? tc(sh.name) : `MMSI ${m}`;
 
+// ── TANKSKIPSARK ─────────────────────────────────────────────────────────────
+// Klikk på et tankskip i Field / Hub → Shipping åpner et ark i brønnpanelet
+// (wdOverlay) med skipets seilingsruter på kart og anløpene på alle
+// lastefeltene i shipping.json. Sporene er data/tanker_tracks.json: skipets
+// AIS-spor fra fetch_shipping.py, forenklet (veipunkter [min, lon, lat]) og
+// med hull i dekningen (gaps, stiplet). En tur er fra ankomsten til et
+// lastefelt til ankomsten til neste: lasting, seilas til lossing og tilbake.
+// Skipet står i adressen (xt = MMSI), og den valgte turen i xv (ankomsten,
+// minutter siden 1970), så arket kan deles og tilbake-knappen lukker det.
+let tankerTracks = null, tankerTracksLoading = null;
+function loadTankerTracks() {
+  if (tankerTracks) return Promise.resolve();
+  if (!tankerTracksLoading) tankerTracksLoading = fetchBundle('tanker_tracks')
+    .then(b => { tankerTracks = b && b.ships ? b : {ships: {}}; })
+    .catch(() => { tankerTracksLoading = null; tankerTracks = {ships: {}}; });
+  return tankerTracksLoading;
+}
+const TK_W = 720, TK_H = 460;
+const TK_PERIODS = [[30, 'Last 30 days'], [90, 'Last 3 months'], [180, 'Last 6 months'], [0, 'All']];
+let tk = null;   // {m, period, calls, info, wp, gaps}
+
+// Skipets anløp på alle lastefeltene, eldste først (minutter siden 1970). Et
+// anløp som fortsetter på et annet felt med under SHIP_GAP_H timer imellom
+// (Balder → Jotun), er ett anløp, som i huben.
+function tankerCalls(m) {
+  const min = s => Math.round(Date.parse(s) / 6e4);
+  const out = [];
+  Object.values((shippingData && shippingData.fields) || {}).forEach(F => (F.visits || []).forEach(r => {
+    if (r[0] !== m) return;
+    const [, s, e, , open, from, to, draught, cargo, dest, fac, arrived, left] = r;
+    out.push({t0: min(arrived || s), t1: open ? Math.max(min(e), min(F.until)) : min(left || e), open, from, to, cargo, dest,
+      fields: [tc(F.name)], centres: [F.centre], facs: fac ? [fac] : []});
+  }));
+  out.sort((a, b) => a.t0 - b.t0);
+  const merged = [];
+  out.forEach(v => {
+    const cur = merged[merged.length - 1];
+    if (cur && v.t0 <= cur.t1 + SHIP_GAP_H * 60) {
+      if (v.t1 >= cur.t1) { cur.to = v.to; cur.open = v.open; cur.dest = v.dest; }
+      if (v.cargo != null) cur.cargo = Math.max(cur.cargo || 0, v.cargo);
+      cur.t1 = Math.max(cur.t1, v.t1);
+      if (!cur.fields.includes(v.fields[0])) { cur.fields.push(v.fields[0]); cur.centres.push(v.centres[0]); }
+    } else merged.push(v);
+  });
+  return merged;
+}
+// Skipsregisteret (navn, lengde, dødvekt, kapasitet) fra feltene i shipping.json.
+function tankerInfo(m) {
+  for (const F of Object.values((shippingData && shippingData.fields) || {})) if (F.ships && F.ships[m]) return F.ships[m];
+  return null;
+}
+
+async function openTankerSheet(m, quiet, voyage) {
+  m = String(m);
+  await Promise.all([loadShipping(), loadTankerTracks()]);
+  if (!quiet) markNav();
+  explF.open = null; explF.rig = null;
+  explF.tk = m;
+  explF.tv = voyage || null;
+  if (!quiet) syncUrl();
+  rigStop();
+  const tr = tankerTracks.ships[m] || {};
+  tk = {m, period: 90, calls: tankerCalls(m), info: tankerInfo(m) || {}, wp: tr.wp || [], gaps: tr.gaps || []};
+  // Et anløp på ett av feltene i et sammenslått anløp (Balder → Jotun) viser hele turen.
+  if (voyage) { const c = tk.calls.find(c => c.t0 <= voyage && voyage <= c.t1); if (c) explF.tv = voyage = c.t0; }
+  if (voyage && tk.wp.length && voyage < tk.wp[tk.wp.length - 1][0] - 90 * 1440) tk.period = 0;   // turen ligger utenfor standardperioden
+  tkBuild();
+  const ov = document.getElementById('wdOverlay');
+  ov.classList.add('open');
+  ov.scrollTop = 0;
+  document.body.style.overflow = 'hidden';
+}
+
+function tkSetPeriod(days) { if (!tk) return; tk.period = days; explF.tv = null; syncUrl(); tkBuild(); }
+function tkSelect(t0) {
+  if (!tk) return;
+  explF.tv = explF.tv === t0 ? null : t0;
+  syncUrl();
+  tkBuild();
+  const card = document.getElementById('tkMapCard');
+  if (card && explF.tv) card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+}
+// Forrige / neste tur (dir −1 / +1) i perioden.
+function tkStep(dir) {
+  if (!tk) return;
+  const vs = tkVoyages();
+  if (!vs.length) return;
+  const i = vs.findIndex(v => v.t0 === explF.tv);
+  const j = i < 0 ? (dir < 0 ? vs.length - 1 : 0) : Math.min(vs.length - 1, Math.max(0, i + dir));
+  explF.tv = vs[j].t0;
+  syncUrl();
+  tkBuild();
+}
+// Turene i perioden: fra ankomsten til et anløp til ankomsten til neste (eller sporets slutt).
+function tkVoyages() {
+  const end = tk.wp.length ? tk.wp[tk.wp.length - 1][0] : Math.round(Date.now() / 6e4);
+  const p0 = tk.period ? end - tk.period * 1440 : -Infinity;
+  return tk.calls.map((c, i) => ({...c, v1: i + 1 < tk.calls.length ? tk.calls[i + 1].t0 : Math.max(end, c.t1), next: tk.calls[i + 1] || null}))
+    .filter(v => v.v1 >= p0);
+}
+
+function tkBuild() {
+  const {m, info, wp, gaps} = tk;
+  const name = shipName(m, info);
+  const end = wp.length ? wp[wp.length - 1][0] : Math.round(Date.now() / 6e4);
+  const p0 = tk.period ? end - tk.period * 1440 : (wp.length ? wp[0][0] : 0);
+  const vs = tkVoyages();
+  const sel = vs.find(v => v.t0 === explF.tv) || null;
+  if (explF.tv && !sel) explF.tv = null;
+  const inRange = (a, b) => wp.filter(p => p[0] >= a && p[0] <= b);
+  const per = inRange(p0, end), seg = sel ? inRange(sel.t0 - 6 * 60, sel.v1) : [];
+  const fieldPts = (sel ? [sel] : vs).flatMap(v => v.centres);
+  const focus = sel ? seg.map(p => [p[1], p[2]]).concat(sel.centres) : per.map(p => [p[1], p[2]]).concat(fieldPts);
+  const P = rigProject(focus.length ? focus : [[4, 60], [8, 64]], TK_W, TK_H, {pad: 1.15, minSpan: sel ? 1.2 : 2});
+  const f1 = v => v.toFixed(1);
+  // Stien: heltrukket mellom observerte punkter, stiplet over hull i sporet.
+  const inGap = (a, b) => gaps.some(g => a[0] <= g[0] && g[1] <= b[0]);
+  const paths = pts => {
+    let solid = '', dashed = '';
+    for (let i = 1; i < pts.length; i++) {
+      const s = `M${f1(P.px(pts[i - 1][1]))} ${f1(P.py(pts[i - 1][2]))}L${f1(P.px(pts[i][1]))} ${f1(P.py(pts[i][2]))}`;
+      if (inGap(pts[i - 1], pts[i])) dashed += s; else solid += s;
+    }
+    return {solid, dashed};
+  };
+  const all = paths(per), hl = sel ? paths(seg) : null;
+  const vec = 'vector-effect="non-scaling-stroke"';
+  // Lastefeltene skipet var på i perioden (eller på turen), med antall anløp.
+  const fieldCount = new Map();
+  (sel ? [sel] : vs).forEach(v => v.fields.forEach((f, k) => {
+    const cur = fieldCount.get(f) || {n: 0, c: v.centres[k]};
+    cur.n++; fieldCount.set(f, cur);
+  }));
+  const fieldMarks = [...fieldCount.entries()].map(([f, {n, c}]) => {
+    const x = P.px(c[0]), y = P.py(c[1]), r = Math.min(10, 4 + Math.sqrt(n) * 1.3);
+    return `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(r)}" fill="${SHIP_OIL}" fill-opacity="0.8" stroke="#fff" stroke-width="1.2" ${vec}>
+        <title>${esc(f)} · ${n} ${n === 1 ? 'call' : 'calls'}</title></circle>
+      <text class="pf-lbl" x="${f1(x + r + 3)}" y="${f1(y + 3)}" style="font-size:10px">${esc(f)}${sel ? '' : ` · ${n}`}</text>`;
+  }).join('');
+  // Siste posisjon i sporet (eller turens slutt).
+  const lastP = sel ? seg[seg.length - 1] : per[per.length - 1];
+  const lastMark = lastP ? `<circle cx="${f1(P.px(lastP[1]))}" cy="${f1(P.py(lastP[2]))}" r="5" fill="#1a2332" stroke="#fff" stroke-width="1.6" ${vec}>
+      <title>${sel ? 'End of voyage' : 'Last AIS position'} · ${fmtMin(lastP[0])} ${minToTime(lastP[0])} UTC</title></circle>` : '';
+  const map = wp.length < 2 ? `<div class="pf-map-note">No AIS track saved for this tanker yet. Tracks are built by fetch_shipping.py from 1 January 2026.</div>` : `
+    <svg class="ex-map tk-map" viewBox="0 0 ${TK_W} ${TK_H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Sailing routes of ${esc(name)}">
+      ${rigBaseLayers(P)}
+      <path d="${all.dashed}" fill="none" stroke="#b9c2cc" stroke-width="1.1" stroke-dasharray="4 3" ${vec}/>
+      <path d="${all.solid}" fill="none" stroke="${sel ? '#c9cfd6' : 'rgba(142,10,72,0.55)'}" stroke-width="${sel ? 1.1 : 1.4}" stroke-linejoin="round" ${vec}/>
+      ${hl ? `<path d="${hl.dashed}" fill="none" stroke="${SHIP_OIL}" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.7" ${vec}/>
+        <path d="${hl.solid}" fill="none" stroke="${SHIP_OIL}" stroke-width="2.6" stroke-linejoin="round" ${vec}/>` : ''}
+      ${fieldMarks}${lastMark}
+      <text x="10" y="20" class="rg-date" style="font-size:13px">${sel ? `${esc(sel.fields.join(' → '))} · ${fmtMin(sel.t0)} – ${sel.next ? fmtMin(sel.v1) : 'now'}`
+        : `${fmtMin(Math.max(p0, wp[0][0]))} – ${fmtMin(end)}`}</text>
+    </svg>`;
+  const kbbl = x => Math.round(x / 1000).toLocaleString('en') + 'k';
+  const rows = vs.slice().reverse().map(v => {
+    const days = (v.v1 - v.t0) / 1440;
+    return `<tr class="tk-row${sel && v.t0 === sel.t0 ? ' tk-on' : ''}" onclick="tkSelect(${v.t0})" title="Show this voyage on the map">
+      <td>${esc(v.fields.join(' → '))}</td><td>${fmtMin(v.t0)}</td><td>${v.open ? '<em>loading now</em>' : fmtMin(v.t1)}</td>
+      <td>${v.cargo != null ? '≈ ' + kbbl(v.cargo) : '<span class="muted">—</span>'}</td>
+      <td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipTo(v)}</td>
+      <td>${v.next ? days.toFixed(1) + ' days' : '<span class="muted">under way</span>'}</td></tr>`;
+  }).join('');
+  const nCalls = tk.calls.length, byField = {};
+  tk.calls.forEach(c => c.fields.forEach(f => { byField[f] = (byField[f] || 0) + 1; }));
+  const lastCall = tk.calls[tk.calls.length - 1];
+  const facts = [
+    ['Length', info.len ? info.len + ' m' : '—'],
+    ['Beam', info.beam ? info.beam + ' m' : '—'],
+    ['Deadweight', info.dwt ? (info.dwtSrc === 'estimated' ? '≈ ' : '') + Math.round(info.dwt).toLocaleString('en') + ' t' : '—'],
+    ['Cargo capacity', info.cap ? (info.dwtSrc === 'estimated' ? '≈ ' : '') + Math.round(info.cap).toLocaleString('en') + ' bbl' : '—'],
+    ['Calls since 1 Jan 2026', String(nCalls)],
+    ['Last call', lastCall ? `${lastCall.fields.join(' → ')}, ${fmtMin(lastCall.t0)}` : '—'],
+  ];
+  document.getElementById('wdBody').innerHTML = `
+    <div class="wd-head">
+      <div><h2>${esc(name)}</h2><div class="wd-sub">Shuttle tanker · MMSI ${esc(m)}${info.imo ? ' · IMO ' + esc(String(info.imo)) : ''}${
+        lastCall && lastCall.open ? ` · <strong>loading at ${esc(lastCall.fields.join(' → '))} now</strong>` : ''}</div></div>
+      <button class="wd-close" onclick="closeWell()" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="pf-card"><h3>Key facts</h3><div class="pf-facts">${facts.map(([k, v]) => `<div class="pf-fact"><span>${k}</span><strong>${esc(v)}</strong></div>`).join('')}</div>
+      <div class="pf-map-note">Calls by field: ${Object.entries(byField).sort((a, b) => b[1] - a[1]).map(([f, n]) => `${esc(f)} ${n}`).join(' · ') || '—'}</div></div>
+    <div class="pf-card" id="tkMapCard"><h3>Sailing routes</h3>
+      <div class="rg-ctl" style="margin:0 0 10px">
+        <select class="year-select" onchange="tkSetPeriod(+this.value)" aria-label="Period">
+          ${TK_PERIODS.map(([v, l]) => `<option value="${v}"${v === tk.period ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        <button class="grp-btn" onclick="tkStep(-1)" ${vs.length ? '' : 'disabled'}>‹ Earlier voyage</button>
+        <button class="grp-btn" onclick="tkStep(1)" ${vs.length ? '' : 'disabled'}>Later voyage ›</button>
+        ${sel ? '<button class="grp-btn" onclick="tkSelect(explF.tv)">Show all</button>' : ''}
+      </div>
+      ${map}
+      <div class="pf-map-note">${sel ? 'The selected voyage in magenta, from arrival at the field to arrival at the next field; the rest of the period in grey. '
+        : 'All tracks in the period. Pick a voyage below to see it on its own. '}Loading fields are magenta circles (sized by calls); the dark dot is the
+        ${sel ? 'end of the voyage' : 'last AIS position'}. The line is dashed where there are no positions for over three hours: Norwegian AIS (Kystverket)
+        covers Norwegian waters only, so a tanker bound for a foreign terminal (UK, Rotterdam) disappears and reappears on its way back. Source: Kystverket, Kystdatahuset AIS (NLOD).</div>
+    </div>
+    <div class="pf-card pf-wide"><h3>Voyages in the period · ${vs.length}</h3>
+      ${vs.length ? `<div class="pf-scroll"><table class="res-table tk-table">
+        <thead><tr><th>Field</th><th>Arrived</th><th>Left</th><th>Cargo, bbl</th><th>From</th><th>To</th><th>Round trip</th></tr></thead>
+        <tbody>${rows}</tbody></table></div>
+        <div class="pf-map-note">Times in UTC. Cargo is estimated from the tanker's draught after leaving (from 23 Nov 2026), about ±15 %. Round trip is from
+          arrival at the field to arrival at the next loading field. Click a row to show the voyage on the map.</div>`
+        : '<div class="pf-map-note">No calls at the tracked fields in the period.</div>'}</div>
+    <div class="wd-foot"><button class="ex-btn" onclick="closeWell()">Close</button></div>`;
+}
+const minToTime = m => new Date(m * 60000).toISOString().slice(11, 16);
+// Tankskipets navn som lenke til arket; voyage = anløpets ankomst (ms) for å vise turen.
+const tankerLink = (m, label, t0) =>
+  `<a href="#" class="tk-link" onclick="openTankerSheet('${esc(String(m))}', false${t0 ? ', ' + Math.round(t0 / 6e4) : ''});return false">${esc(label)}</a>`;
+
 // ── AIS-destinasjoner ────────────────────────────────────────────────────────
 // Skipene skriver destinasjonen fritt, ofte som UN/LOCODE: landkode + tre tegn,
 // med eller uten mellomrom (NLRTM, NL RTM = Rotterdam). Flere ledd skilles med
@@ -16266,13 +16482,13 @@ function drawShipping(ids, name, kind) {
       <caption>Calls, newest first · times in UTC</caption>
       <thead><tr><th>Arrived</th><th>Left</th><th>Time at ${kind}</th><th>Tanker</th>${hub ? '<th>Fields</th>' : ''}${showFac ? '<th>Installation</th>' : ''}<th>Est. cargo, bbl</th><th>From</th><th>To</th></tr></thead>
       <tbody>${list.slice(0, shipShown).map(v => `<tr><td>${fmtT(v.t0)}</td><td>${v.open ? `<em>at the ${kind}</em>` : fmtT(v.t1)}</td><td>${fmtStay((v.t1 - v.t0) / 36e5)}</td>
-          <td>${esc(v.name)}</td>${hub ? `<td>${v.fields.map(esc).join(' → ')}</td>` : ''}${showFac ? `<td>${facCell(v)}</td>` : ''}<td>${cargoCell(v)}</td><td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipTo(v)}</td></tr>`).join('')}</tbody>
+          <td>${tankerLink(v.m, v.name, v.t0)}</td>${hub ? `<td>${v.fields.map(esc).join(' → ')}</td>` : ''}${showFac ? `<td>${facCell(v)}</td>` : ''}<td>${cargoCell(v)}</td><td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipTo(v)}</td></tr>`).join('')}</tbody>
     </table>
     ${list.length > shipShown ? `<button class="grp-btn ex-more" style="margin:0 12px 12px" onclick="shipShown+=100;drawChart()">Show more (${list.length - shipShown} older)</button>` : ''}`, `
     <table class="res-table">
       <caption>Tankers · ${fmtShort(from)} – ${fmtShort(until.slice(0, 10))}</caption>
       <thead><tr><th>Tanker</th><th>Length</th><th>Deadweight</th><th>Capacity, bbl</th><th>Calls</th><th>Last 30 days</th><th>Days at ${kind}</th><th>Last call</th></tr></thead>
-      <tbody>${ranked.map(o => `<tr><td>${esc(o.name)}</td><td>${o.len ? o.len + ' m' : '—'}</td><td>${o.dwt ? (o.est ? '≈ ' : '') + Math.round(o.dwt).toLocaleString('en') + ' t' : '—'}</td><td>${o.cap ? (o.est ? '≈ ' : '') + Math.round(o.cap / 1000).toLocaleString('en') + 'k' : '—'}</td><td>${o.n}</td><td>${n30(o.m)}</td><td>${o.days.toFixed(1)}</td><td>${fmtShort(new Date(o.last).toISOString().slice(0, 10))}</td></tr>`).join('')}</tbody>
+      <tbody>${ranked.map(o => `<tr><td>${tankerLink(o.m, o.name)}</td><td>${o.len ? o.len + ' m' : '—'}</td><td>${o.dwt ? (o.est ? '≈ ' : '') + Math.round(o.dwt).toLocaleString('en') + ' t' : '—'}</td><td>${o.cap ? (o.est ? '≈ ' : '') + Math.round(o.cap / 1000).toLocaleString('en') + 'k' : '—'}</td><td>${o.n}</td><td>${n30(o.m)}</td><td>${o.days.toFixed(1)}</td><td>${fmtShort(new Date(o.last).toISOString().slice(0, 10))}</td></tr>`).join('')}</tbody>
       <tfoot><tr class="total-row"><td>Total</td><td></td><td></td><td></td><td>${visits.length}</td><td>${visits.filter(v => v.t0 >= d30).length}</td><td>${ranked.reduce((t, o) => t + o.days, 0).toFixed(1)}</td><td></td></tr></tfoot>
     </table>`);
 }
@@ -23414,6 +23630,7 @@ async function refreshExploration() {
   explRenderBody();
   if (explF.open) openWell(explF.open, true);
   if (explF.rig) openRigProfile(explF.rig, true);
+  if (explF.tk) openTankerSheet(explF.tk, true, explF.tv);
 }
 
 function explRenderBody() {
@@ -25304,7 +25521,7 @@ function openWell(id, quiet) {
   const w = explById[id];
   if (!w) return;
   if (!quiet) markNav();
-  explF.rig = null;
+  explF.rig = null; explF.tk = null; explF.tv = null;
   explF.open = id;
   if (!quiet) syncUrl();
   const fact = (k, v) => v ? `<div class="pf-fact"><span>${k}</span><strong>${esc(v)}</strong></div>` : '';
@@ -25456,9 +25673,10 @@ python import_fleet_report.py report.pdf</pre>
 }
 
 function closeWell(fromNav) {
-  if (!fromNav && history.state && history.state.ov && (explF.open || explF.rig || shelfSheetOpen())) { history.back(); return; }
+  if (!fromNav && history.state && history.state.ov && (explF.open || explF.rig || explF.tk || shelfSheetOpen())) { history.back(); return; }
   explF.open = null;
   explF.rig = null;
+  explF.tk = null; explF.tv = null; tk = null;
   dcsF.fs = ''; dcsF.wl = ''; ukF.fs = '';
   shelfSheetDestroy();
   rigStop();
@@ -26177,7 +26395,7 @@ async function openRigProfile(name, quiet, seekMin) {
   const data = rigData(name);
   const body = document.getElementById('wdBody');
   if (!quiet) markNav();
-  explF.open = null;
+  explF.open = null; explF.tk = null; explF.tv = null;
   explF.rig = name;
   if (!quiet) syncUrl();
   const show = () => {
