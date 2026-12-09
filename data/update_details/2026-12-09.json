@@ -82,7 +82,8 @@
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
-    "05:55"
+    "05:55",
+    "21:23"
    ],
    "facts": []
   },
@@ -231,6 +232,16 @@
    "summary": "added",
    "times_utc": [
     "18:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "added",
+   "times_utc": [
+    "19:32"
    ],
    "facts": []
   }
