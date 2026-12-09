@@ -87,6 +87,19 @@
    "facts": []
   },
   {
+   "section": "News",
+   "source": "Company news",
+   "key": "company_news",
+   "summary": "2 new items",
+   "times_utc": [
+    "18:30"
+   ],
+   "facts": [
+    "2026-12-09 [DNO Norge AS] Financial calendar <https://newsweb.oslobors.no/message/688463>",
+    "1 older item (dated more than two weeks back) newly picked up, not listed"
+   ]
+  },
+  {
    "section": "Markets and macro",
    "source": "EIA STEO",
    "key": "steo",
@@ -208,6 +221,16 @@
    "summary": "updated",
    "times_utc": [
     "11:44"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "resource_reports",
+   "key": "resource_reports",
+   "summary": "added",
+   "times_utc": [
+    "18:12"
    ],
    "facts": []
   }
