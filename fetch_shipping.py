@@ -6,6 +6,7 @@ AIS-API (Kystdatahuset), til Field → Shipping og Hub → Shipping. Andre skip
     pip install requests
     python fetch_shipping.py            # henter nye dager for feltene i shipping_fields.json
     python fetch_shipping.py --rebuild  # bygger shipping.json fra loggen, uten nett
+    python fetch_shipping.py --tracks   # leser bare tankskipenes spor (tanker_tracks.json)
 
 Kilder, åpne uten innlogging:
   · ais/positions/within-bbox-time — alle posisjoner i en boks rundt feltets
@@ -33,6 +34,9 @@ skipet lå og ventet til sjøs under WAIT_NEAR_KM fra feltet mellom dem (under
 WAIT_DAYS). Opphold under MIN_LOAD_HOURS er ikke lasting og tas ikke med,
 unntatt når skipet var nærmere enn LOAD_NEAR_KM fra lasteinnretningen.
 
+Sporene lagres også forenklet i data/tanker_tracks.json (veipunkter [min,
+lon, lat] og hull i dekningen), til seilingskartet i tankskipsarket.
+
 Boksen gir ofte bare noen få posisjoner av et opphold, og i perioder ingen.
 Ankomst og avgang tas derfor fra skipets eget spor (arrival_departure), og
 sporene til de kjente tankskipene leses for anløp boksen ikke så (gap_calls).
@@ -57,6 +61,7 @@ LOG = os.path.join(DIR, 'shipping_log.json')
 OUT = os.path.join(DIR, 'shipping.json')
 SPECS = os.path.join(DIR, 'tanker_specs.json')
 OBS = os.path.join(DIR, 'tanker_obs.json')
+TRACKS = os.path.join(DIR, 'tanker_tracks.json')
 
 DATA_START = datetime(2026, 1, 1)   # API-et har foreløpig bare data fra denne datoen
 CHUNK_DAYS = 3
@@ -124,6 +129,14 @@ MIN_APPROACH_KNOTS = 2 # lavere fart regnes som dette når gangtiden inn eller u
 # når skipet etter gangtiden inn og ut var ved feltet minst MIN_LOAD_HOURS.
 GAP_NEAR_KM = 6        # så nær lasteinnretningen er skipet på den ene siden av hullet
 GAP_SLOW_KNOTS = 6     # og høyst så fort (et skip som seiler forbi, er ikke på vei inn)
+# Seilingsrutene i tankskipsarket (tanker_tracks.json): skipets spor forenklet
+# med Douglas-Peucker til TRACK_TOL grader. Et hull i sporet på over
+# TRACK_GAP_MIN minutter lagres i gaps (stiplet i kartet: skipet var utenfor
+# dekningen eller sendte ikke), og en posisjon som krever over TRACK_MAX_KNOTS
+# fra forrige er en feilmelding og tas ikke med.
+TRACK_TOL = 0.01
+TRACK_GAP_MIN = 3 * 60
+TRACK_MAX_KNOTS = 35
 MAX_SECONDS = int(os.environ.get("SHIPPING_SECONDS", 300))   # tidsbudsjett per kjøring; resten tas neste gang
 TIMEOUT = 150
 T0 = datetime(1970, 1, 1)
@@ -605,10 +618,134 @@ def laden_after(obs_rows, arrived, left, until, names):
     return best[1], next((r[2] for r in rows if r[2]), None)
 
 
+# ── SEILINGSRUTER ────────────────────────────────────────────────────────────
+def simplify(pts, tol=TRACK_TOL):
+    """Douglas-Peucker på [t, lon, lat] (lengdegrad skalert med cos(breddegrad));
+    beholder første og siste."""
+    if len(pts) < 3:
+        return pts
+    kx = math.cos(math.radians(pts[0][2]))
+    keep = [False] * len(pts)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        ax, ay = pts[a][1] * kx, pts[a][2]
+        dx, dy = pts[b][1] * kx - ax, pts[b][2] - ay
+        norm = math.hypot(dx, dy)
+        best, idx = 0.0, -1
+        for i in range(a + 1, b):
+            px, py = pts[i][1] * kx - ax, pts[i][2] - ay
+            d = abs(px * dy - py * dx) / norm if norm else math.hypot(px, py)
+            if d > best:
+                best, idx = d, i
+        if best > tol and idx > 0:
+            keep[idx] = True
+            stack.append((a, idx))
+            stack.append((idx, b))
+    return [p for p, k in zip(pts, keep) if k]
+
+
+def extend_track(tt, rows):
+    """Legger skipets posisjoner [min, lon, lat, sog] (sortert) til sporet tt
+    ({wp, gaps}): forenklet, uten feilmeldinger, og med hull over
+    TRACK_GAP_MIN lagret i gaps. Endepunktene på begge sider av et hull
+    beholdes, og forrige kjørings siste veipunkt er ankeret for forenklingen."""
+    wp, gaps = tt['wp'], tt['gaps']
+    anchor = wp[-1] if wp else None
+    seg = [anchor] if anchor else []
+
+    def flush():
+        if not seg:
+            return
+        pts = simplify(seg)
+        wp.extend(pts[1:] if pts[0] is anchor else pts)
+
+    for r in rows:
+        p = [r[0], round(r[1], 4), round(r[2], 4)]
+        ref = seg[-1] if seg else None
+        if ref is not None:
+            if p[0] <= ref[0]:
+                continue
+            hours = (p[0] - ref[0]) / 60
+            if km(ref[1], ref[2], p[1], p[2]) / 1.852 / max(hours, 1 / 60) > TRACK_MAX_KNOTS:
+                continue
+            if p[0] - ref[0] > TRACK_GAP_MIN:
+                flush()
+                gaps.append([ref[0], p[0]])
+                seg = []
+                anchor = None
+        seg.append(p)
+    flush()
+
+
+def read_track_file(m, tt, until, dead):
+    """Leser skipets spor fra tt['until'] (ellers DATA_START) til until inn i
+    tt. False når tiden er ute eller API-et stoppet lesingen."""
+    t = parse_iso(tt['until']) if tt.get('until') else DATA_START
+    while t < until:
+        if time.time() >= dead:
+            return False
+        t1 = min(t + timedelta(days=CHUNK_DAYS), until)
+        try:
+            rows = ship_rows(m, t, t1)
+        except Busy as exc:
+            print(f'  ! rute {m}: {exc}', file=sys.stderr)
+            return False
+        extend_track(tt, rows)
+        tt['until'] = t1.strftime('%Y-%m-%dT%H:%M:%SZ')
+        t = t1
+    return True
+
+
+def load_tracks():
+    tr = load_json(TRACKS, {})
+    tr.setdefault('ships', {})
+    return tr
+
+
+def track_of(tracks, m):
+    return tracks['ships'].setdefault(m, {'until': None, 'wp': [], 'gaps': []})
+
+
+def write_tracks(tracks, tankers):
+    ships = {m: tracks['ships'][m] for m in sorted(tracks['ships']) if m in tankers}
+    write_json(TRACKS, {'updated': datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                        'source': 'Kystverket, Kystdatahuset AIS (NLOD 2.0)',
+                        'from': DATA_START.strftime('%Y-%m-%d'),
+                        'note': 'wp: [minutes since 1970, lon, lat], simplified; gaps: [from, to] without positions',
+                        'ships': ships})
+
+
+def tracks_only(log, cfg):
+    """--tracks: leser bare sporene til tanker_tracks.json, fram til der
+    loggen har lest dem (steg 1b), med hele tidsbudsjettet."""
+    dead = time.time() + MAX_SECONDS
+    excluded = {str(k) for k in (cfg.get('excludeShips') or {})}
+    tankers = sorted(m for m, sh in log.get('ships', {}).items() if category(sh) == 'tanker' and m not in excluded)
+    done = {m: ((log.get('tracks') or {}).get(m) or {}).get('until') for m in tankers}
+    tracks = load_tracks()
+    for m in tankers:
+        track_of(tracks, m)
+
+    def one(m):
+        if done[m]:
+            read_track_file(m, tracks['ships'][m], parse_iso(done[m]), dead)
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        list(pool.map(one, tankers))
+    write_tracks(tracks, set(tankers))
+    left = [m for m in tankers if tracks['ships'][m]['until'] != done[m]]
+    print(f"  ruter: {len(tankers)} tankskip, {sum(len(t['wp']) for t in tracks['ships'].values())} veipunkter"
+          + (f', {len(left)} ikke lest helt fram ennå' if left else ''))
+
+
 # ── HOVEDLØP ─────────────────────────────────────────────────────────────────
 def main():
     if '--realtime' in sys.argv:
         realtime(load_json(LOG, {'fields': {}}), load_json(CFG, {}))
+        return
+    if '--tracks' in sys.argv:
+        tracks_only(load_json(LOG, {'fields': {}}), load_json(CFG, {}))
         return
     rebuild = '--rebuild' in sys.argv
     reroute = '--reroute' in sys.argv   # slår opp From/To på nytt for alle besøk
@@ -695,9 +832,16 @@ def main():
         tdead = time.time() + (deadline - time.time()) / 2
         tankers = sorted(m for m, sh in log['ships'].items() if category(sh) == 'tanker' and m not in excluded)
 
+        tracks = load_tracks()
+
         def read_track(m):
             cur = log['tracks'].setdefault(m, {'until': None, 'last': None})
             t = parse_iso(cur['until']) if cur['until'] else DATA_START
+            # Seilingsruten (tanker_tracks.json) tas igjen først der den ligger
+            # bak loggen (nytt skip, eller fila er ny); så leses begge videre.
+            tt = track_of(tracks, m)
+            if not read_track_file(m, tt, t, tdead):
+                return
             while t < now and time.time() < tdead:
                 t1 = min(t + timedelta(days=CHUNK_DAYS), now)
                 try:
@@ -712,10 +856,12 @@ def main():
                         have.append(call_)
                 if rows:
                     cur['last'] = rows[-1]
-                cur['until'] = t1.strftime('%Y-%m-%dT%H:%M:%SZ')
+                extend_track(tt, rows)
+                cur['until'] = tt['until'] = t1.strftime('%Y-%m-%dT%H:%M:%SZ')
                 t = t1
         with ThreadPoolExecutor(max_workers=WORKERS) as pool:
             list(pool.map(read_track, tankers))
+        write_tracks(tracks, set(tankers))
         behind = sum(1 for m in tankers if (log['tracks'][m]['until'] or '') < (now - timedelta(days=1)).strftime('%Y-%m-%dT%H'))
         print(f"  spor: {len(tankers)} tankskip, {sum(len(v) for v in log['trackCalls'].values())} anløp fra hull i sporene"
               + (f', {behind} skip ikke lest helt fram ennå' if behind else ''))

@@ -343,6 +343,8 @@ ikke.
 - **Kapasitet** (`tanker_spec`): oppgitt dødvekt fra `data/tanker_specs.json` (IMO → `dwt`, valgfritt `m3` eller `bbl`, `source`; redigeres for hånd, foreløpig AET (Eagle Balder, Blane, Bergen), Knutsen OAS (knutsenoas.com/ship/…: Ingrid, Torill, Sindre, Hilda, Frida og Bodil Knutsen) , scheepvaartwest.be (Eagle Bergen, Maran Nansen) og Alteras «Shuttle Contract Backlog» (de sju Maran-skipene under tidligere navn, Rainbow og Aurora Spirit); alle 19 skip som er sett, har nå oppgitt dødvekt), ellers anslått som `DWT_K` (0,648) × lengde × bredde × største dypgang i AIS-registeret, kalibrert mot de ti oppgitte tallene (0,62–0,67, snitt 0,647). Kapasitet i fat = 95 % av dødvekten / 0,87 t/m³ × 6,2898. `ships[mmsi]` får `dwt`, `dwtSrc` (`stated`/`estimated`), `cap`, `beam` og `draught`. Knutsens og Marans flåtesider kunne ikke leses herfra (nettverk / 503).
 - **Anslått last** (`cargo_bbl`): Kystverkets skipsregister har bare skipets største dypgang, ikke dypgangen per tur, men sanntids-AIS har den. `update-tankers.yml` kjører `fetch_shipping.py --realtime` hver tredje time og lagrer dypgang og destinasjon for de kjente tankskipene i `data/tanker_obs.json` når de endres (120 dager). Per anløp tas største dypgang av den som gjaldt ved avgang (meldt etter ankomst) og den som ble meldt innen `LADEN_HOURS` (24) etter avgang og før neste anløp; ankomst og avgang er `arrived`/`left` der de finnes. Senere meldinger brukes ikke (fra Alvheim er skipet ved Mongstad etter om lag ti timer, og dypgangen etter lossing ble før lest som en liten last: Maran Peary, Maran Tide, Maran Wind og Ingrid Knutsen i november), og heller ikke meldinger med et felt som destinasjon (`loading_dest`: Sodirs feltnavn som ord med æ/ø/å skrevet om, så NO AASGARD treffer; utenlandske lastefelt som MARINER og PENGUINS; ordene FPSO, FSO, FPU, FSU, FIELD, OF; koder som begynner på XZ, f.eks. XZBAL); lasten = 95 % av dødvekten − (største dypgang − observert dypgang) × 0,88 × lengde × bredde × 1,025, i fat. Grovt, om lag ±15 %. Finnes fra 23. november 2026. Første AIS-destinasjon etter avgang lagres som `dest`.
 
+- **Seilingsruter** (`data/tanker_tracks.json`): sporene som leses i steg 1b lagres også forenklet per tankskip: `ships[mmsi] = {until, wp: [[min, lon, lat], …], gaps: [[fra, til], …]}`. Douglas-Peucker med `TRACK_TOL` (0,01°, lengdegrad skalert med cos(breddegrad)), posisjoner som krever over `TRACK_MAX_KNOTS` (35 kn) fra forrige tas ut, og hull på over `TRACK_GAP_MIN` (3 timer) lagres i `gaps` med endepunktene på begge sider beholdt. Ligger fila bak loggens `tracks[mmsi].until` (nytt skip, ny fil), leses den først fram dit (`read_track_file`), så fortsetter begge sammen. `--tracks` leser bare fila fram til loggen, med hele tidsbudsjettet (`SHIPPING_SECONDS`), til å fylle den første gang. Om lag 1 MB for 19 skip og ett år; lastes først når et tankskipsark åpnes.
+
 Frontend (`drawShipping`, brukt av `drawFieldShipping` og `drawHubShipping`):
 anslått løftet volum (mill. fat) per måned, én grå blokk (`SHIP_FILL`) med
 hvit kant per anløp i måneden skipet dro (et skip som ligger der nå, i
@@ -353,6 +355,15 @@ Tabell per tankskip og tabell over anløpene, nyeste først; «Est. cargo»
 viser grafens anslag merket * der dypgang mangler. Huben samler medlemsfeltene som har data; et skip som
 går fra ett medlemsfelt til et annet med under 6 timer imellom
 (`SHIP_GAP_H`), er ett anløp til huben.
+
+Tankskipsark (`openTankerSheet`): skipsnavnet i begge tabellene er en lenke
+til et ark i brønnpanelet (`wdOverlay`), med skipets nøkkeltall, seilingsruter
+på kart (`rigProject` / `rigBaseLayers` som riggsporet, stiplet over hull i
+sporet) og turene i perioden (30 dager / 3 / 6 måneder / alt). En tur er fra
+ankomsten til et lastefelt til ankomsten til neste; anløpene samles fra alle
+feltene i `shipping.json` og slås sammen som i huben (`SHIP_GAP_H`). Klikk på
+en tur viser den alene, zoomet inn. Adressen: `xt` = MMSI, `xv` = turens
+ankomst (minutter siden 1970).
 
 ### `data/licensees.json` — eierandeler over tid
 
