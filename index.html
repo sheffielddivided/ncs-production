@@ -488,6 +488,7 @@
     .ex-chk{display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;color:#44505f;cursor:pointer;}
     .ex-rig-link{cursor:pointer;} .ex-rig-link:hover{fill:var(--blue);text-decoration:underline;}
     .rg-map{cursor:default;background:#eef3f8;}
+    .tk-away{font-size:0.7rem;color:var(--muted);margin-top:2px;white-space:normal;}
     .tk-link{color:inherit;text-decoration:underline dotted #9aa5b1;text-underline-offset:2px;} .tk-link:hover{color:var(--blue);text-decoration-color:currentColor;}
     .tk-table tr.tk-row{cursor:pointer;} .tk-table tr.tk-row:hover td{background:#faf0f5;} .tk-table tr.tk-on td{background:#fbe3ef;}
     .rg-date{fill:#1a2332;font-weight:700;paint-order:stroke;stroke:#fff;stroke-width:3px;stroke-linejoin:round;}
@@ -16296,7 +16297,7 @@ function dataTabVisible(tab, cur) {
 }
 function loadShipping() {
   if (shippingData) return Promise.resolve();
-  if (!shippingLoading) shippingLoading = Promise.all([fetchBundle('shipping'), loadAisUser()])
+  if (!shippingLoading) shippingLoading = Promise.all([fetchBundle('shipping'), loadAisUser(), loadTankerTracks(), loadTankerObs()])
     .then(([b]) => { shippingData = b || {fields: {}}; })
     .catch(() => { shippingLoading = null; shippingData = {fields: {}}; });
   return shippingLoading;
@@ -16364,7 +16365,7 @@ function tankerCalls(m) {
   Object.values((shippingData && shippingData.fields) || {}).forEach(F => (F.visits || []).forEach(r => {
     if (r[0] !== m) return;
     const [, s, e, , open, from, to, draught, cargo, dest, fac, arrived, left] = r;
-    out.push({t0: min(arrived || s), t1: open ? Math.max(min(e), min(F.until)) : min(left || e), open, from, to, cargo, dest,
+    out.push({t0: min(arrived || s), t1: open ? Math.max(min(e), min(F.until)) : min(left || e), open, from, to, cargo, dest, draught,
       fields: [tc(F.name)], centres: [F.centre], facs: fac ? [fac] : []});
   }));
   out.sort((a, b) => a.t0 - b.t0);
@@ -16374,6 +16375,7 @@ function tankerCalls(m) {
     if (cur && v.t0 <= cur.t1 + SHIP_GAP_H * 60) {
       if (v.t1 >= cur.t1) { cur.to = v.to; cur.open = v.open; cur.dest = v.dest; }
       if (v.cargo != null) cur.cargo = Math.max(cur.cargo || 0, v.cargo);
+      if (v.draught != null) cur.draught = Math.max(cur.draught || 0, v.draught);
       cur.t1 = Math.max(cur.t1, v.t1);
       if (!cur.fields.includes(v.fields[0])) { cur.fields.push(v.fields[0]); cur.centres.push(v.centres[0]); }
     } else merged.push(v);
@@ -16388,7 +16390,7 @@ function tankerInfo(m) {
 
 async function openTankerSheet(m, quiet, voyage) {
   m = String(m);
-  await Promise.all([loadShipping(), loadTankerTracks()]);
+  await Promise.all([loadShipping(), loadTankerTracks(), loadTankerObs()]);
   if (!quiet) markNav();
   explF.open = null; explF.rig = null;
   explF.tk = m;
@@ -16397,6 +16399,14 @@ async function openTankerSheet(m, quiet, voyage) {
   rigStop();
   const tr = tankerTracks.ships[m] || {};
   tk = {m, period: 90, calls: tankerCalls(m), info: tankerInfo(m) || {}, wp: tr.wp || [], gaps: tr.gaps || []};
+  // Turene ut av dekningen, og havnen de gikk til (AIS-destinasjonen) som et
+  // anslått punkt midt i hullet i sporet, så ruten tegnes stiplet via havnen.
+  tk.calls.forEach((c, i) => { c.away = tankerAway(m, c, tk.calls[i + 1] || null); });
+  // Havnen legges midt i det lengste hullet på turen (skipet kan ha vært kort innom dekningen).
+  const longest = a => tk.gaps.filter(g => g[0] >= a.t0 && g[1] <= a.t1).reduce((x, g) => !x || g[1] - g[0] > x[1] - x[0] ? g : x, null);
+  tk.ports = tk.calls.filter(c => c.away && !c.away.hole && c.away.pos && c.away.t1 && longest(c.away))
+    .map(c => { const g = longest(c.away); return [Math.round((g[0] + g[1]) / 2), c.away.pos[0], c.away.pos[1], c.away.dest]; });
+  if (tk.ports.length) tk.wp = tk.wp.concat(tk.ports).sort((a, b) => a[0] - b[0]);
   // Et anløp på ett av feltene i et sammenslått anløp (Balder → Jotun) viser hele turen.
   if (voyage) { const c = tk.calls.find(c => c.t0 <= voyage && voyage <= c.t1); if (c) explF.tv = voyage = c.t0; }
   if (voyage && tk.wp.length && voyage < tk.wp[tk.wp.length - 1][0] - 90 * 1440) tk.period = 0;   // turen ligger utenfor standardperioden
@@ -16450,7 +16460,7 @@ function tkBuild() {
   const P = rigProject(focus.length ? focus : [[4, 60], [8, 64]], TK_W, TK_H, {pad: 1.15, minSpan: sel ? 1.2 : 2});
   const f1 = v => v.toFixed(1);
   // Stien: heltrukket mellom observerte punkter, stiplet over hull i sporet.
-  const inGap = (a, b) => gaps.some(g => a[0] <= g[0] && g[1] <= b[0]);
+  const inGap = (a, b) => gaps.some(g => g[0] <= a[0] && b[0] <= g[1]);
   const paths = pts => {
     let solid = '', dashed = '';
     for (let i = 1; i < pts.length; i++) {
@@ -16480,6 +16490,14 @@ function tkBuild() {
         <title>${esc(f)} · ${n} ${n === 1 ? 'call' : 'calls'}</title></circle>
       <text class="pf-lbl" x="${f1(x + r + 3)}" y="${f1(y + 3)}" style="font-size:10px">${esc(f)}${sel ? '' : ` · ${n}`}</text>`;
   }).join('');
+  // Havnene skipet meldte som destinasjon på turer ut av dekningen (anslått).
+  const portMarks = [...new Map(tk.ports.filter(p => p[0] >= (sel ? sel.t0 : p0) && p[0] <= (sel ? sel.v1 : end))
+    .map(p => [p[3], p])).values()].map(p => {
+    const x = P.px(p[1]), y = P.py(p[2]);
+    return `<circle cx="${f1(x)}" cy="${f1(y)}" r="4.5" fill="#4993b4" stroke="#fff" stroke-width="1.2" ${vec}>
+        <title>${esc(p[3])} · AIS destination; the ship was outside Norwegian AIS coverage, so the route there is estimated</title></circle>
+      <text class="pf-lbl" x="${f1(x + 7)}" y="${f1(y + 3)}" style="font-size:10px">${esc(p[3])}</text>`;
+  }).join('');
   // Siste posisjon i sporet (eller turens slutt).
   const lastP = sel ? seg[seg.length - 1] : per[per.length - 1];
   const lastMark = lastP ? `<circle cx="${f1(P.px(lastP[1]))}" cy="${f1(P.py(lastP[2]))}" r="5" fill="#1a2332" stroke="#fff" stroke-width="1.6" ${vec}>
@@ -16492,7 +16510,7 @@ function tkBuild() {
       ${hl ? `<path d="${hl.dashed}" fill="none" stroke="${SHIP_OIL}" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.7" ${vec}/>
         <path d="${hl.solid}" fill="none" stroke="${SHIP_OIL}" stroke-width="2.6" stroke-linejoin="round" ${vec}/>` : ''}
       <polyline id="tkPlayed" points="" fill="none" stroke="#1a2332" stroke-width="2.2" stroke-linejoin="round" opacity="0.8" ${vec} style="display:none"/>
-      ${fieldMarks}${lastMark}
+      ${fieldMarks}${portMarks}${lastMark}
       <g id="tkMarker" style="display:none"><circle r="11" fill="${SHIP_OIL}" fill-opacity="0.25"/>
         <circle r="5.5" fill="${SHIP_OIL}" stroke="#fff" stroke-width="1.8" ${vec}/></g>
       <text id="tkNow" x="10" y="40" class="rg-date" style="font-size:12px;font-weight:600"></text>
@@ -16505,7 +16523,7 @@ function tkBuild() {
     return `<tr class="tk-row${sel && v.t0 === sel.t0 ? ' tk-on' : ''}" onclick="tkSelect(${v.t0})" title="Show this voyage on the map">
       <td>${esc(v.fields.join(' → '))}</td><td>${fmtMin(v.t0)}</td><td>${v.open ? '<em>loading now</em>' : fmtMin(v.t1)}</td>
       <td>${v.cargo != null ? '≈ ' + kbbl(v.cargo) : '<span class="muted">—</span>'}</td>
-      <td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipTo(v)}</td>
+      <td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipTo(v) + awayHtml(v.away)}</td>
       <td>${v.next ? days.toFixed(1) + ' days' : '<span class="muted">under way</span>'}</td></tr>`;
   }).join('');
   const nCalls = tk.calls.length, byField = {};
@@ -16545,7 +16563,8 @@ function tkBuild() {
       <div class="pf-map-note">${sel ? 'The selected voyage in magenta, from arrival at the field to arrival at the next field; the rest of the period in grey. '
         : 'All tracks in the period. Pick a voyage below to see it on its own. '}Play replays ${sel ? 'the voyage' : 'the period'}; the marker is paler where it crosses a gap in the track.
         Loading fields are magenta circles (sized by calls); the dark dot is the
-        ${sel ? 'end of the voyage' : 'last AIS position'}. The line is dashed where there are no positions for over three hours: Norwegian AIS (Kystverket)
+        ${sel ? 'end of the voyage' : 'last AIS position'}. Blue circles are the port the tanker gave as AIS destination (from 23 Nov 2026) on a voyage out of coverage;
+        the route there is drawn straight and dashed, so it is only indicative. The line is dashed where there are no positions for over three hours: Norwegian AIS (Kystverket)
         covers Norwegian waters only, so a tanker bound for a foreign terminal (UK, Rotterdam) disappears and reappears on its way back. Source: Kystverket, Kystdatahuset AIS (NLOD).</div>
     </div>
     <div class="pf-card pf-wide"><h3>Voyages in the period · ${vs.length}</h3>
@@ -16559,6 +16578,120 @@ function tkBuild() {
   tkRender();
 }
 const minToTime = m => new Date(m * 60000).toISOString().slice(11, 16);
+
+// ── Turer ut av norsk AIS-dekning ────────────────────────────────────────────
+// Kystverkets AIS dekker bare norske farvann, så et tankskip som går til en
+// utenlandsk terminal, forsvinner og kommer tilbake. Det vi vet om turen:
+// hullet i sporet etter avgang (minst 12 timer, før neste anløp), AIS-
+// destinasjonen (fra 23. november 2026), og om skipet losset: dypgangen da
+// det kom tilbake (tanker_obs.json) mot dypgangen da det dro, eller at det
+// lastet igjen etterpå (et skytteltankskip kan ikke laste to ganger uten å
+// losse imellom). Havnen tegnes i kartet midt i hullet, stiplet og anslått.
+let tankerObs = null, tankerObsLoading = null;
+function loadTankerObs() {
+  if (tankerObs) return Promise.resolve();
+  if (!tankerObsLoading) tankerObsLoading = fetchBundle('tanker_obs')
+    .then(b => { tankerObs = b && b.ships ? b : {ships: {}}; })
+    .catch(() => { tankerObsLoading = null; tankerObs = {ships: {}}; });
+  return tankerObsLoading;
+}
+// Havner tankskipene melder som destinasjon, [lon, lat] (terminalen eller innseilingen).
+const PORT_XY = {
+  'Mongstad': [5.03, 60.81], 'Bergen': [5.3, 60.4], 'Stavanger': [5.73, 58.97], 'Kristiansand': [7.99, 58.14],
+  'Oslo': [10.73, 59.9], 'Haugesund': [5.27, 59.41], 'Kristiansund': [7.73, 63.11], 'Trondheim': [10.4, 63.44],
+  'Hammerfest': [23.68, 70.66], 'Honningsvåg': [25.97, 70.98], 'Ålesund': [6.15, 62.47], 'Florø': [5.03, 61.6],
+  'Rotterdam': [4.05, 51.96], 'Amsterdam': [4.6, 52.46], 'Vlissingen': [3.6, 51.44], 'Moerdijk': [4.6, 51.7],
+  'Eemshaven': [6.83, 53.45], 'Antwerp': [4.3, 51.3], 'Zeebrugge': [3.2, 51.33], 'Ghent': [3.75, 51.1],
+  'Wilhelmshaven': [8.15, 53.58], 'Hamburg': [9.95, 53.54], 'Bremerhaven': [8.57, 53.56], 'Bremen': [8.75, 53.1],
+  'Brunsbüttel': [9.15, 53.89], 'Rostock': [12.1, 54.15], 'Kiel': [10.15, 54.33],
+  'Le Havre': [0.11, 49.48], 'Dunkirk': [2.3, 51.05],
+  'Immingham': [-0.19, 53.63], 'Hull': [-0.3, 53.74], 'Teesport': [-1.16, 54.6], 'Grangemouth': [-3.7, 56.03],
+  'Sullom Voe': [-1.29, 60.46], 'Milford Haven': [-5.05, 51.7], 'Fawley': [-1.33, 50.84], 'Southampton': [-1.4, 50.9],
+  'London': [0.5, 51.47], 'Aberdeen': [-2.07, 57.14], 'Lerwick': [-1.14, 60.15],
+  'Skagen': [10.6, 57.72], 'Skagen (anchorage)': [10.7, 57.78], 'Kalundborg': [11.08, 55.68], 'Fredericia': [9.75, 55.56],
+  'Aarhus': [10.23, 56.15], 'Copenhagen': [12.6, 55.7], 'Esbjerg': [8.44, 55.46],
+  'Gothenburg': [11.85, 57.68], 'Lysekil': [11.42, 58.35], 'Stockholm': [18.1, 59.33], 'Nynäshamn': [17.95, 58.9],
+  'Malmö': [13.0, 55.61], 'Porvoo': [25.55, 60.3], 'Naantali': [22.03, 60.46], 'Helsinki': [24.95, 60.15],
+  'Gdańsk': [18.68, 54.4], 'Gdynia': [18.55, 54.53], 'Klaipėda': [21.1, 55.7],
+};
+const AWAY_MIN_H = 12;      // kortere hull er ikke en tur ut av dekningen
+const DISCHARGE_M = 1.5;
+const VISIBLE_H = 36;      // kortere opphold i dekningen mellom to hull er samme tur    // så mye grunnere må skipet gå når det kommer tilbake
+
+// Turen ut av dekningen etter anløpet v (minutter siden 1970), eller null.
+// next: skipets neste anløp. Gir {t0, t1 (null: fortsatt borte), dest, pos,
+// laden, ret, dis: 'draught' | 'next' | 'same' | null}.
+function tankerAway(m, v, next) {
+  if (!v || v.open || !v.to || v.to[0] !== 'exit') return null;
+  const tr = tankerTracks && tankerTracks.ships[m];
+  if (!tr || !tr.wp || !tr.wp.length) return null;
+  const lim = next ? next.t0 : Infinity;
+  // Første hull etter avgang (som «To» i fetch_shipping.py: utseilingen).
+  // Skipet kan komme kort innom dekningen underveis (sørover langs norsk
+  // sektor): hull med under VISIBLE_H timer med posisjoner imellom er én tur.
+  const gaps = tr.gaps || [];
+  let i = gaps.findIndex(x => x[0] >= v.t1 - 60 && x[0] < lim && x[1] - x[0] >= AWAY_MIN_H * 60);
+  let g = i < 0 ? null : gaps[i].slice();
+  while (g && i + 1 < gaps.length && gaps[i + 1][0] < lim && gaps[i + 1][0] - g[1] <= VISIBLE_H * 60) g[1] = gaps[++i][1];
+  if (g && g[1] > lim) g[1] = lim;
+  // Fortsatt borte: sporet slutter etter avgang og er lest over 12 timer lenger.
+  const last = tr.wp[tr.wp.length - 1], until = Date.parse(tr.until) / 6e4;
+  if (!g && !next && last[0] >= v.t1 - 60 && until - last[0] >= AWAY_MIN_H * 60) g = [last[0], null];
+  if (!g) return null;
+  // Et hull som alle skipene har samtidig, er et hull i Kystverkets data
+  // (arkivet lastes månedlig): turen kan da være kortere enn den ser ut.
+  const hole = !!g[1] && tankerHoles().some(h => h[0] < g[1] && g[0] < h[1]);
+  const legs = v.dest ? String(v.dest).split('>') : [];
+  const dest = legs.length && aisDestKnown(v.dest) ? aisDestLeg(legs[legs.length - 1]) : null;
+  // Dypgangen da skipet kom tilbake: siste melding innen et døgn etter.
+  const obs = ((tankerObs && tankerObs.ships) || {})[m] || [];
+  const at = s => Date.parse(s.length > 16 ? s : s + 'Z') / 6e4;
+  let ret = null;
+  if (g[1] && obs.length && at(obs[0][0]) <= v.t1) {
+    obs.forEach(r => { if (at(r[0]) <= g[1] + 24 * 60) ret = r[1]; });
+  }
+  const laden = v.draught || null;
+  const dis = ret != null && laden && ret <= laden - DISCHARGE_M ? 'draught'
+    : next && g[1] ? 'next' : ret != null && laden && g[1] ? 'same' : null;
+  return {t0: g[0], t1: g[1], dest, pos: dest ? PORT_XY[dest] || null : null, laden, ret, dis, hole};
+}
+// Hull i Kystverkets data: tidsrom der (nesten) alle tankskipene mangler
+// posisjoner (hull på over et døgn), slått sammen.
+function tankerHoles() {
+  if (tankerTracks._holes) return tankerTracks._holes;
+  const ships = Object.values(tankerTracks.ships || {}), long = ships.map(t => (t.gaps || []).filter(g => g[1] - g[0] > 1440));
+  const marks = [...new Set(long.flat().flatMap(g => [g[0], g[1]]))].sort((a, b) => a - b);
+  const out = [];
+  for (let i = 1; i < marks.length; i++) {
+    const mid = (marks[i - 1] + marks[i]) / 2;
+    const n = long.filter(gs => gs.some(g => g[0] <= mid && mid <= g[1])).length;
+    if (ships.length >= 5 && n >= 0.95 * ships.length) {
+      const last = out[out.length - 1];
+      if (last && last[1] >= marks[i - 1]) last[1] = marks[i]; else out.push([marks[i - 1], marks[i]]);
+    }
+  }
+  return (tankerTracks._holes = out);
+}
+// Kort tekst til «To»-kolonnen.
+function awayHtml(a) {
+  if (!a) return '';
+  const d = ((a.t1 || Math.round(Date.now() / 6e4)) - a.t0) / 1440;
+  const what = a.dis === 'draught' ? `discharged (draught ${a.laden} → ${a.ret} m)`
+    : a.dis === 'next' ? 'discharged (loaded again after)'
+    : a.dis === 'same' ? 'draught unchanged' : '';
+  const tip = `Outside Norwegian AIS coverage ${fmtMin(a.t0)} – ${a.t1 ? fmtMin(a.t1) : 'now'}` +
+    (a.dis === 'next' ? '. A shuttle tanker cannot load twice without discharging, so it discharged while away' : '');
+  const hole = a.hole ? ` (part of it in a gap in Kystverket's data: ${tankerHoles().map(h => fmtMin(h[0]) + ' – ' + fmtMin(h[1])).join(', ')})` : '';
+  return `<div class="tk-away" title="${esc(tip + hole)}">${a.t1 ? `away ${a.hole ? '≤ ' : ''}${d.toFixed(1)} days` : `away since ${fmtMin(a.t0)}`}${what ? ' · ' + what : ''}</div>`;
+}
+// Turen ut av dekningen for skipet m etter anløpet som begynte t0 (ms), fra
+// alle skipets anløp (neste anløp kan være på et annet felt).
+function tankerAwayAt(cache, m, t0ms) {
+  const calls = cache[m] = cache[m] || tankerCalls(m);
+  const t = Math.round(t0ms / 6e4);
+  const i = calls.findIndex(c => c.t0 <= t && t <= c.t1);
+  return i < 0 ? null : tankerAway(m, calls[i], calls[i + 1] || null);
+}
 
 // Avspilling: markøren går langs sporet (lineært mellom veipunktene, som for
 // riggene), og strekningen som er seilt tegnes mørk. I et hull i sporet går
@@ -16579,7 +16712,7 @@ function tkRender() {
   const x = tk.P.px(lon), y = tk.P.py(lat);
   let i = 0;
   while (i + 1 < tk.pw.length && tk.pw[i + 1][0] <= tk.t) i++;
-  const gap = i + 1 < tk.pw.length && tk.gaps.some(g => tk.pw[i][0] <= g[0] && g[1] <= tk.pw[i + 1][0]);
+  const gap = i + 1 < tk.pw.length && tk.gaps.some(g => g[0] <= tk.pw[i][0] && tk.pw[i + 1][0] <= g[1]);
   const mk = document.getElementById('tkMarker');
   mk.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   mk.style.opacity = gap ? 0.45 : 1;
@@ -16970,6 +17103,7 @@ function drawShipping(ids, name, kind) {
   const facName = x => esc(tc(x).replace(/\b(Fpso|Fpu|Fsu|Fso|Stl)\b/g, w => w.toUpperCase()));
   const facCell = v => { const f = v.facs.filter(x => multiStore.has(x)); return f.length ? f.map(facName).join(' → ') : '<span class="muted">—</span>'; };
   const n30 = m => visits.filter(v => v.m === m && v.t0 >= d30).length;
+  const awayCache = {};   // skipets anløp på alle felt, for turen ut av dekningen
   const fmtT = t => `${fmtShort(new Date(t).toISOString().slice(0, 10))} ${new Date(t).toISOString().slice(11, 16)}`;
   // Lasten: målt fra dypgangen der den finnes, ellers samme anslag som i
   // grafen (kapasitet × fyllingsgrad, høyst lageret), merket med *.
@@ -16985,7 +17119,7 @@ function drawShipping(ids, name, kind) {
       <caption>Calls, newest first · times in UTC</caption>
       <thead><tr><th>Arrived</th><th>Left</th><th>Time at ${kind}</th><th>Tanker</th>${hub ? '<th>Fields</th>' : ''}${showFac ? '<th>Installation</th>' : ''}<th>Est. cargo, bbl</th><th>From</th><th>To</th></tr></thead>
       <tbody>${list.slice(0, shipShown).map(v => `<tr><td>${fmtT(v.t0)}</td><td>${v.open ? `<em>at the ${kind}</em>` : fmtT(v.t1)}</td><td>${fmtStay((v.t1 - v.t0) / 36e5)}</td>
-          <td>${tankerLink(v.m, v.name, v.t0)}</td>${hub ? `<td>${v.fields.map(esc).join(' → ')}</td>` : ''}${showFac ? `<td>${facCell(v)}</td>` : ''}<td>${cargoCell(v)}</td><td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipTo(v)}</td></tr>`).join('')}</tbody>
+          <td>${tankerLink(v.m, v.name, v.t0)}</td>${hub ? `<td>${v.fields.map(esc).join(' → ')}</td>` : ''}${showFac ? `<td>${facCell(v)}</td>` : ''}<td>${cargoCell(v)}</td><td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipTo(v) + awayHtml(tankerAwayAt(awayCache, v.m, v.t0))}</td></tr>`).join('')}</tbody>
     </table>
     ${list.length > shipShown ? `<button class="grp-btn ex-more" style="margin:0 12px 12px" onclick="shipShown+=100;drawChart()">Show more (${list.length - shipShown} older)</button>` : ''}`, `
     <table class="res-table">
