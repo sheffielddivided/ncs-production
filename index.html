@@ -12400,7 +12400,10 @@ function drawNcsResources() {
           type: line ? 'line' : 'bar', ...(hbar ? {} : {yAxisID: s.axis === 'y2' ? 'y1' : 'y'}),
           backgroundColor: s.outline ? '#fff' : area ? rrColor(i, n, 0.55) : c, borderColor: line ? c.replace(/[\d.]+\)$/, '1)') : c,
           borderWidth: line ? 2 : s.outline ? 1.5 : 0, pointRadius: line ? (cats.length > 30 ? 0 : 2.5) : 0, pointHoverRadius: 4,
-          fill: area ? 'stack' : false, spanGaps: false, tension: 0,
+          fill: area ? 'stack' : false, spanGaps: false, tension: fig.smooth ? 0.35 : 0,
+          // Grå flate mellom lav og høy (scenariospenn, 2026, fig. 1.10).
+          ...(fig.band && s.name === fig.band[1] ? {fill: {target: ser.findIndex(x => x.name === fig.band[0]), above: 'rgba(0,0,0,0.11)', below: 'rgba(0,0,0,0.11)'},
+                                                    backgroundColor: c} : {}),
           // Linjer over søylene, og utenfor stabelen.
           order: line && !area ? 0 : 1, ...(line && !area && fig.chart !== 'line' ? {stack: '_line' + i} : {}),
           ...(fig.barWidth && !line ? {barPercentage: fig.barWidth} : {}), ...(fig.skipNull ? {skipNull: true} : {}),
@@ -12445,11 +12448,22 @@ function drawNcsResources() {
     c.setLineDash([]); c.fillStyle = '#e8002a'; c.font = '600 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
     c.fillText(fig.vline.label, px, a.top); c.restore();
   }};
+  // Serienavnet ved enden av hver linje, i seriens farge (scenarioene i 2026, fig. 1.10).
+  const endLabels = fig.endLabels && {id: 'rrEndLabels', afterDatasetsDraw(ch) {
+    const c = ch.ctx; c.save(); c.font = '600 12px sans-serif'; c.textBaseline = 'middle';
+    ch.data.datasets.forEach((d, i) => {
+      const k = d.data.length - 1 - [...d.data].reverse().findIndex(v => v != null);
+      if (k >= d.data.length || k < cats.length - 1) return;
+      const pt = ch.getDatasetMeta(i).data[k]; c.fillStyle = d.borderColor; c.fillText(d.label, pt.x + 6, pt.y);
+    });
+    c.restore();
+  }};
   chartInstance = new Chart(document.getElementById('prodChart').getContext('2d'), {
     type: pie ? 'doughnut' : fig.chart === 'line' || area ? 'line' : 'bar',
-    data: {labels: cats, datasets}, plugins: vline ? [vline] : [],
+    data: {labels: cats, datasets}, plugins: [vline, endLabels].filter(Boolean),
     options: {
       responsive: true, maintainAspectRatio: false, ...(hbar ? {indexAxis: 'y'} : {}),
+      ...(endLabels ? {layout: {padding: {right: 48}}} : {}),
       interaction: pie ? {mode: 'nearest', intersect: true} : {mode: 'index', intersect: false},
       plugins: {legend: {display: false}, tooltip: {callbacks: {
         label: ctx => pie ? ` ${ctx.label}: ${rrFmt(ctx.parsed, ser[0].pct)}`

@@ -187,6 +187,9 @@ CAT_MAP = {
 #   sumCat   navn på en ekstra kategori med summen av de andre (etter transpose)
 #   skipNull søyler uten verdi tar ikke plass i gruppen
 #   colors   {serie: farge}; outline: serier tegnet som omriss uten fyll
+#   band     [lav, høy]: grå flate mellom to linjeserier (scenariospenn)
+#   endLabels seriene får navnet sitt ved enden av linjen, i seriens farge
+#   smooth   linjene tegnes glatte
 #   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
 #            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
 #   split    kategorier som «Liquids - North Sea» deles i gruppe og kategori:
@@ -197,7 +200,8 @@ STYLE = {
     2026: {
         'Fig. 1.5': {'drop': ['Mn bbl/day']},
         'Fig. 1.8': {'line': ['Number of active']},
-        'Fig. 1.10': {'chart': 'line'},
+        'Fig. 1.10': {'chart': 'line', 'x': '-', 'band': ['Low', 'High'], 'endLabels': True, 'smooth': True,
+                      'colors': {'Historical production': '#b3b3b3', 'Base': '#4a6fb5', 'High': '#8e0a8e', 'Low': '#ef7d00'}},
         'Fig. 3.1': {'line': ['Total production'], 'y2': ['Fields', 'Non-producing'], 'y2bar': True},
         'Fig. 3.2': {'y2': ['Share of gas'], 'y2Title': 'Share of gas, %'},
         'Fig. 3.4': {'y2': ['Operating costs per', 'Production']},
@@ -417,6 +421,9 @@ def build_figure(ws, st, wb=None, style=None):
         'vline': st.get('vline'),
         'barWidth': st.get('barWidth'),
         'skipNull': st.get('skipNull'),
+        'band': st.get('band'),
+        'endLabels': st.get('endLabels'),
+        'smooth': st.get('smooth'),
     }
     return {k: v for k, v in fig.items() if v not in (None, '')}
 
