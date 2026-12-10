@@ -251,7 +251,12 @@ STYLE = {
                                       'Accumulated investments and costs', 'Accumulated cash flow'],
                       'colors': {'Accumulated revenues': '#00a33b', 'Accumulated exploration costs': '#8e0a8e',
                                  'Accumulated investments and costs': '#f5c400', 'Accumulated cash flow': '#2e2e9e'}},
-        'Fig. 4.15': {'stacked': False},
+        'Fig. 4.15': {'stacked': False, 'transpose': True, 'x': '-',
+                      'title': 'Net present value with revenues and costs related to exploration activities in the period 2000–2025',
+                      'catRename': {'7% discount rate': 'Discounted', 'Oil and gas revenues': 'Revenue',
+                                    'Capital and operating costs': 'Investments and costs'},
+                      'colors': {'Revenue': '#3f954b', 'Exploration costs': '#8a2a8e', 'Investments and costs': '#efc137',
+                                 'NPV': '#2c4a9c'}},
         'Fig. 5.2': {'y2': ['USD/bbl'], 'rename': {7: 'Oil price, USD/bbl'}},
         'Fig. 5.3': {'line': ['Sum of shares']},
     },
@@ -378,6 +383,9 @@ def build_figure(ws, st, wb=None, style=None):
             {'name': str(c), 'data': [s['data'][i] for s in series]} for i, c in enumerate(cats)]
     cats = [CAT_MAP.get(c, c) if isinstance(c, str) else c for c in cats]
     cats = [st.get('catRename', {}).get(c, c) for c in cats]
+    # Seriene får også nye navn (etter transpose er de de gamle kategoriene).
+    for x in series:
+        x['name'] = st.get('catRename', {}).get(x['name'], x['name'])
     if st.get('sumCat'):
         cats = cats + [st['sumCat']]
         for s in series:
