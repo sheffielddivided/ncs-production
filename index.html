@@ -16461,6 +16461,13 @@ function tkBuild() {
   };
   const all = paths(per), hl = sel ? paths(seg) : null;
   const vec = 'vector-effect="non-scaling-stroke"';
+  // Avspilling som for riggene: turen, eller hele perioden.
+  tkStop();
+  const pw = sel ? seg : per;
+  Object.assign(tk, {P, pw, xy: pw.map(p => [P.px(p[1]), P.py(p[2])]), pt0: pw.length ? pw[0][0] : 0,
+    pt1: pw.length ? pw[pw.length - 1][0] : 0, pcalls: sel ? [sel] : vs});
+  tk.t = tk.pt1;
+  if (!tk.speed) tk.speed = 1;
   // Lastefeltene skipet var på i perioden (eller på turen), med antall anløp.
   const fieldCount = new Map();
   (sel ? [sel] : vs).forEach(v => v.fields.forEach((f, k) => {
@@ -16484,7 +16491,11 @@ function tkBuild() {
       <path d="${all.solid}" fill="none" stroke="${sel ? '#c9cfd6' : 'rgba(142,10,72,0.55)'}" stroke-width="${sel ? 1.1 : 1.4}" stroke-linejoin="round" ${vec}/>
       ${hl ? `<path d="${hl.dashed}" fill="none" stroke="${SHIP_OIL}" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.7" ${vec}/>
         <path d="${hl.solid}" fill="none" stroke="${SHIP_OIL}" stroke-width="2.6" stroke-linejoin="round" ${vec}/>` : ''}
+      <polyline id="tkPlayed" points="" fill="none" stroke="#1a2332" stroke-width="2.2" stroke-linejoin="round" opacity="0.8" ${vec} style="display:none"/>
       ${fieldMarks}${lastMark}
+      <g id="tkMarker" style="display:none"><circle r="11" fill="${SHIP_OIL}" fill-opacity="0.25"/>
+        <circle r="5.5" fill="${SHIP_OIL}" stroke="#fff" stroke-width="1.8" ${vec}/></g>
+      <text id="tkNow" x="10" y="40" class="rg-date" style="font-size:12px;font-weight:600"></text>
       <text x="10" y="20" class="rg-date" style="font-size:13px">${sel ? `${esc(sel.fields.join(' → '))} · ${fmtMin(sel.t0)} – ${sel.next ? fmtMin(sel.v1) : 'now'}`
         : `${fmtMin(Math.max(p0, wp[0][0]))} – ${fmtMin(end)}`}</text>
     </svg>`;
@@ -16525,8 +16536,15 @@ function tkBuild() {
         ${sel ? '<button class="grp-btn" onclick="tkSelect(explF.tv)">Show all</button>' : ''}
       </div>
       ${map}
+      ${tk.pw.length > 1 ? `<div class="rg-ctl">
+        <button class="ex-btn ex-btn-main" id="tkPlay" onclick="tkToggle()">▶ Play</button>
+        <select class="year-select" onchange="tkSetSpeed(+this.value)" aria-label="Speed">
+          ${TK_SPEEDS.map(([v, l]) => `<option value="${v}"${v === tk.speed ? ' selected' : ''}>${l}</option>`).join('')}</select>
+        <input id="tkSlider" class="rg-slider" type="range" min="${tk.pt0}" max="${tk.pt1}" step="10" value="${tk.pt1}" oninput="tkSeek(+this.value)" aria-label="Time">
+      </div>` : ''}
       <div class="pf-map-note">${sel ? 'The selected voyage in magenta, from arrival at the field to arrival at the next field; the rest of the period in grey. '
-        : 'All tracks in the period. Pick a voyage below to see it on its own. '}Loading fields are magenta circles (sized by calls); the dark dot is the
+        : 'All tracks in the period. Pick a voyage below to see it on its own. '}Play replays ${sel ? 'the voyage' : 'the period'}; the marker is paler where it crosses a gap in the track.
+        Loading fields are magenta circles (sized by calls); the dark dot is the
         ${sel ? 'end of the voyage' : 'last AIS position'}. The line is dashed where there are no positions for over three hours: Norwegian AIS (Kystverket)
         covers Norwegian waters only, so a tanker bound for a foreign terminal (UK, Rotterdam) disappears and reappears on its way back. Source: Kystverket, Kystdatahuset AIS (NLOD).</div>
     </div>
@@ -16538,8 +16556,62 @@ function tkBuild() {
           arrival at the field to arrival at the next loading field. Click a row to show the voyage on the map.</div>`
         : '<div class="pf-map-note">No calls at the tracked fields in the period.</div>'}</div>
     <div class="wd-foot"><button class="ex-btn" onclick="closeWell()">Close</button></div>`;
+  tkRender();
 }
 const minToTime = m => new Date(m * 60000).toISOString().slice(11, 16);
+
+// Avspilling: markøren går langs sporet (lineært mellom veipunktene, som for
+// riggene), og strekningen som er seilt tegnes mørk. I et hull i sporet går
+// markøren rett over og blekere: skipet sendte ikke, eller var utenfor dekningen.
+const TK_SPEEDS = [[0.25, '6 hours / s'], [1, '1 day / s'], [3, '3 days / s'], [7, '1 week / s']];
+function tkStop() {
+  if (tk && tk.raf) cancelAnimationFrame(tk.raf);
+  if (tk) { tk.playing = false; tk.raf = 0; }
+}
+function tkRender() {
+  if (!tk || tk.pw.length < 2 || !document.getElementById('tkMarker')) return;
+  const show = tk.playing || tk.t < tk.pt1 - 1;
+  ['tkMarker', 'tkPlayed'].forEach(id => { document.getElementById(id).style.display = show ? '' : 'none'; });
+  const now = document.getElementById('tkNow');
+  document.getElementById('tkSlider').value = tk.t;
+  if (!show) { now.textContent = ''; return; }
+  const [lon, lat] = rigPosAt(tk.pw, tk.t);
+  const x = tk.P.px(lon), y = tk.P.py(lat);
+  let i = 0;
+  while (i + 1 < tk.pw.length && tk.pw[i + 1][0] <= tk.t) i++;
+  const gap = i + 1 < tk.pw.length && tk.gaps.some(g => tk.pw[i][0] <= g[0] && g[1] <= tk.pw[i + 1][0]);
+  const mk = document.getElementById('tkMarker');
+  mk.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+  mk.style.opacity = gap ? 0.45 : 1;
+  document.getElementById('tkPlayed').setAttribute('points',
+    tk.xy.slice(0, i + 1).map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).concat(x.toFixed(1) + ',' + y.toFixed(1)).join(' '));
+  const at = tk.pcalls.find(c => c.t0 <= tk.t && tk.t <= c.t1);
+  now.textContent = `${fmtMin(tk.t)} ${minToTime(tk.t)} UTC` + (at ? ` · at ${at.fields.join(' → ')}` : gap ? ' · no AIS' : '');
+}
+function tkFrame(ts) {
+  if (!tk || !tk.playing) return;
+  const dt = Math.min((ts - tk.lastTs) / 1000, 0.2);
+  tk.lastTs = ts;
+  tk.t = Math.min(tk.pt1, tk.t + dt * tk.speed * 1440);
+  tkRender();
+  if (tk.t >= tk.pt1) { tkToggle(false); return; }
+  tk.raf = requestAnimationFrame(tkFrame);
+}
+function tkToggle(on) {
+  if (!tk) return;
+  const play = on === undefined ? !tk.playing : on;
+  if (play) {
+    if (tk.t >= tk.pt1 - 1) tk.t = tk.pt0;   // spill av på nytt fra starten
+    tk.playing = true;
+    tk.lastTs = performance.now();
+    tk.raf = requestAnimationFrame(tkFrame);
+  } else tkStop();
+  const b = document.getElementById('tkPlay');
+  if (b) b.textContent = tk.playing ? '❚❚ Pause' : '▶ Play';
+  tkRender();
+}
+function tkSeek(t) { if (!tk) return; tk.t = Math.min(tk.pt1, Math.max(tk.pt0, t)); tkRender(); }
+function tkSetSpeed(v) { if (tk) tk.speed = v; }
 // Tankskipets navn som lenke til arket; voyage = anløpets ankomst (ms) for å vise turen.
 const tankerLink = (m, label, t0) =>
   `<a href="#" class="tk-link" onclick="openTankerSheet('${esc(String(m))}', false${t0 ? ', ' + Math.round(t0 / 6e4) : ''});return false">${esc(label)}</a>`;
@@ -26107,6 +26179,7 @@ function closeWell(fromNav) {
   if (!fromNav && history.state && history.state.ov && (explF.open || explF.rig || explF.tk || shelfSheetOpen())) { history.back(); return; }
   explF.open = null;
   explF.rig = null;
+  tkStop();
   explF.tk = null; explF.tv = null; tk = null;
   dcsF.fs = ''; dcsF.wl = ''; ukF.fs = '';
   shelfSheetDestroy();
