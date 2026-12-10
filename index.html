@@ -12190,7 +12190,9 @@ function drawNcsResources() {
       });
 
   setChartTable(''); setProfile('');
-  const legend = fig.groups ? null : (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), s.color || rrColor(i, n), datasets[i].type === 'line' && !area, s.outline]));
+  const legend = fig.groups ? null : (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), s.color || rrColor(i, n), datasets[i].type === 'line' && !area, s.outline])
+    .concat(((fig.total && fig.total.series) || []).filter(t => !ser.some(s => s.name === t.name))
+      .map(t => [t.name + ' (total only)', t.color || rrColor(0, 1), false, t.outline])));
   document.getElementById('chartArea').innerHTML = `${yearPills}
     <div class="rr-wrap">${list}
       <div class="rr-main">${select}
@@ -12234,8 +12236,10 @@ function drawNcsResources() {
     rrTotalChart = new Chart(document.getElementById('rrTotalChart').getContext('2d'), {
       type: 'bar',
       data: {labels: [fig.total.label], datasets: fig.total.series.map(t => {
-        const d = look(t.name);
-        return {label: t.name, data: [t.value], backgroundColor: d.backgroundColor, borderColor: d.borderColor, borderWidth: d.borderWidth || 0};
+        // Klasser som bare finnes i totalen (uåpnede områder i 2024, fig. 5.18) har egen farge.
+        const d = look(t.name), c = t.color || rrColor(0, 1);
+        return {label: t.name, data: [t.value], backgroundColor: d.backgroundColor || (t.outline ? '#fff' : c),
+                borderColor: d.borderColor || c, borderWidth: d.borderWidth ?? (t.outline ? 1.5 : 0)};
       })},
       options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
         plugins: {legend: {display: false}, title: {display: true, text: fig.total.title, color: '#4a5568', font: {size: 11, weight: '600'}},

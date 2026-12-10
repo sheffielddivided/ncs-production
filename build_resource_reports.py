@@ -243,7 +243,16 @@ STYLE = {
         'Fig. 5.10': {'title': 'Number of production wells and investments in production drilling on the NCS, 2011–2023',
                       'y2': ['Production wells'], 'rename': {3: 'Production wells'}},
         'Fig. 5.18': {'title': 'Remaining reserves and resources: historical production 2019–2023 and expected production from reserves, resources and undiscovered resources in opened areas 2024–2033',
-                      'rename': {3: 'Resources in discoveries'}},
+                      'rename': {3: 'Resources in discoveries', 4: 'Undiscovered resources - open areas'},
+                      'colors': {'Historical': '#b3b3b3', 'Reserves': '#382ca3', 'Resources in fields': '#5066b5',
+                                 'Resources in discoveries': '#8197cf', 'Undiscovered resources - open areas': '#b0c2e6',
+                                 'Undiscovered resources - unopened areas': '#a9b9e3'},
+                      'outline': ['Undiscovered resources - unopened areas'], 'y': 'Million scm oe per year', 'x': '-',
+                      'total': {'title': 'Total', 'label': 'NCS', 'y': 'Million scm oe', 'sheet': 'Fig. 5.1', 'cat': 'Tatal',
+                                'series': [('Reserves', ['Reserves']), ('Resources in fields', ['Resources in fields']),
+                                           ('Resources in discoveries', ['Resources in discoveries']),
+                                           ('Undiscovered resources - open areas', ['Undiscovered resources - open']),
+                                           ('Undiscovered resources - unopened areas', ['Undiscovered resources - unopened'])]}},
         'Fig 5.21': {'chart': 'line'},
         'Fig. 5.26': {'line': ['Accumulated'], 'y2': ['Number of'], 'y2bar': True},
         'Fig. 5.28': {'stacked': False},
@@ -325,7 +334,9 @@ def build_figure(ws, st, wb=None, style=None):
         o = parse_sheet(wb[tt['sheet']])[1]   # rått: summeringsraden er tatt ut av den ferdige figuren
         ci = o['cats'].index(tt['cat'])
         total = {'title': tt['title'], 'label': tt['label'], 'y': tt['y'],
-                 'series': [{'name': nm, 'value': round(sum(s['data'][ci] or 0 for s in o['series'] if match(s['name'], sel)), 1)}
+                 'series': [{'name': nm, 'value': round(sum(s['data'][ci] or 0 for s in o['series'] if match(s['name'], sel)), 1),
+                             **({'color': st['colors'][nm]} if nm in st.get('colors', {}) else {}),
+                             **({'outline': True} if nm in st.get('outline', []) else {})}
                             for nm, sel in tt['series']]}
     for s in series:
         if s['name'] in st.get('colors', {}):
