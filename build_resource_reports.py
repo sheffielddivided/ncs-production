@@ -190,6 +190,7 @@ CAT_MAP = {
 #   band     [lav, høy]: grå flate mellom to linjeserier (scenariospenn)
 #   endLabels seriene får navnet sitt ved enden av linjen, i seriens farge
 #   smooth   linjene tegnes glatte
+#   sortBy   [serier]: kategoriene sorteres synkende på summen av seriene
 #   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
 #            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
 #   split    kategorier som «Liquids - North Sea» deles i gruppe og kategori:
@@ -205,7 +206,7 @@ STYLE = {
         'Fig. 3.1': {'line': ['Total production'], 'y2': ['Fields', 'Non-producing'], 'y2bar': True},
         'Fig. 3.2': {'y2': ['Share of gas'], 'y2Title': 'Share of gas, %'},
         'Fig. 3.4': {'y2': ['Operating costs per', 'Production']},
-        'Fig. 3.5': {'chart': 'hbar', 'drop': ['Total remaining'], 'y': 'Million scm oil', 'x': 'Field'},
+        'Fig. 3.5': {'chart': 'hbar', 'drop': ['Total remaining'], 'sortBy': ['Remaining'], 'y': 'Million scm oil', 'x': 'Field'},
         'Fig. 3.6': {'y2': ['Number of projects'], 'x': 'Measure'},
         'Fig. 3.13': {'swap': True, 'y2': ['Number of projects']},
         'Fig. 4.2': {'y2': ['Oil price']},
@@ -404,6 +405,12 @@ def build_figure(ws, st, wb=None, style=None):
     # nummeret i arket. Faktabokser har ikke nummer.
     m = re.match(r'^Fig\.?\s*([\d.]+)$', ws.title)
     num_ = m.group(1) if m else None
+    if st.get('sortBy'):
+        keys = [s for s in series if any(s['name'].startswith(p) for p in st['sortBy'])]
+        order = sorted(range(len(cats)), key=lambda i: -sum(s['data'][i] or 0 for s in keys))
+        cats = [cats[i] for i in order]
+        for s in series:
+            s['data'] = [s['data'][i] for i in order]
     fig = {
         'id': ws.title,
         'num': num_,
