@@ -3934,7 +3934,10 @@ sankey produsent → kjøper (`lngSankey`, egen SVG uten d3; EU slått sammen,
 noder under 1 Mt til «Others», anslått/modellert del blek, tegnes på nytt ved
 ny vindusbredde), eksport per måned etter produsent og import etter kjøper
 (stablede søyler, foreløpige måneder bleke, klikk velger måned), kontroll mot
-EI og revisjonslogg. Lenken: `lm` måned (utelatt for siste ikke-foreløpige),
+EI og revisjonslogg (`lngRevisions`: søyler med endring i prosent siden
+månedens første anslag i loggen, og stablede kildeandeler — rapportert av
+importør, speilet fra eksportør, årstall/12, modellert fra JODI — i siste
+anslag; absolutte nivåer skjulte revisjonene på noen få prosent). Lenken: `lm` måned (utelatt for siste ikke-foreløpige),
 `ls` periode (1/3/12 måneder), `lu` enhet (`mt`/`bcm`).
 
 #### Macro → EU gas
