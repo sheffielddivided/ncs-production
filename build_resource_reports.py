@@ -184,6 +184,7 @@ CAT_MAP = {
 #   area     serier tegnet som fylt flate bak søylene
 #   vline    {'at': kategori, 'label': tekst}: stiplet loddrett strek
 #   barWidth søylebredde som andel av plassen (standard Chart.js 0.9)
+#   sumCat   navn på en ekstra kategori med summen av de andre (etter transpose)
 #   colors   {serie: farge}; outline: serier tegnet som omriss uten fyll
 #   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
 #            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
@@ -259,6 +260,8 @@ STYLE = {
         'Fig 5.21': {'area': ['Licensed'], 'x': '-', 'barWidth': 0.5,
                      'colors': {'Licensed': '#5066b5', 'Awarded': '#92cdf0', 'Relinquished': '#b3b3b3'},
                      'vline': {'at': 2003, 'label': 'APA'}},
+        'Fig. 5.22': {'transpose': True, 'stacked': False, 'sumCat': 'Total', 'x': '-',
+                      'colors': {'2014-2018': '#00c264', '2019-2023': '#f5c400'}},
         'Fig. 5.26': {'line': ['Accumulated'], 'y2': ['Number of'], 'y2bar': True},
         'Fig. 5.28': {'stacked': False},
         'Fig. 5.29': {'y2': ['Average annual'], 'y2Title': 'Million scm oe per field'},
@@ -326,6 +329,10 @@ def build_figure(ws, st, wb=None, style=None):
         cats, series = [s['name'] for s in series], [
             {'name': str(c), 'data': [s['data'][i] for s in series]} for i, c in enumerate(cats)]
     cats = [CAT_MAP.get(c, c) if isinstance(c, str) else c for c in cats]
+    if st.get('sumCat'):
+        cats = cats + [st['sumCat']]
+        for s in series:
+            s['data'] = s['data'] + [round(sum(v or 0 for v in s['data']), 4)]
     series = [s for s in series if not match(s['name'], st.get('drop', []))]
     for nm, src, sel in st.get('add', []):
         o = build_figure(wb[src], style.get(src, {}), wb, style)
