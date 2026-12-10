@@ -196,6 +196,11 @@ CAT_MAP = {
 #            tiltak flyter oppå summen av de forrige, og en totalsøyle til
 #            slutt; fold-kategorier har ingen egen søyle, men er med i
 #            totalen; count-serien vises som tall i sirkler under søylene
+#   yMax     øverste verdi på y-aksen; høyere søyler kuttes og får en merkelapp
+#   clipLabel tekst på kuttede søyler, med {cat} og {value}
+#   hline    {'series', 'from', 'to', 'label'}: stiplet vannrett strek ved
+#            snittet av serien fra og med from til og med to
+#   fadeFrom søylene fra og med denne kategorien tegnes lysere (prognose)
 #   sortBy   [serier]: kategoriene sorteres synkende på summen av seriene
 #   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
 #            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
@@ -228,9 +233,24 @@ STYLE = {
         'Fig. 4.2': {'y2': ['Oil price']},
         'Fig. 4.3': {'y2': ['Oil price']},
         'Fig. 4.4': {'y2': ['Number of active']},
-        'Fig. 4.7': {'stacked': False},
-        'Fig. 4.9': {'chart': 'line', 'y2': ['Sum 3D']},
-        'Fig. 4.14': {'chart': 'line'},
+        'Fig. 4.7': {'stacked': False, 'line': ['Produced'], 'x': '-', 'rename': {1: 'Discovery volume'},
+                     'seriesOrder': ['Discovery volume', 'Produced'],
+                     'colors': {'Discovery volume': '#3a82d8', 'Produced': '#2e2e9e'}, 'yMax': 300,
+                     'clipLabel': 'Discovery volume in {cat}: {value} mn scm oe',
+                     'hline': {'series': 'Discovery volume', 'from': 2016, 'to': 2025,
+                               'label': 'Avg. annual resource growth'}},
+        'Fig. 4.9': {'chart': 'bar', 'stacked': False, 'x': '-', 'title': 'Historical acquisition of seismic data (1979–2025)',
+                     'line': ['Total kilometers', '2D km'], 'y2': ['Sum 3D'], 'y2bar': True, 'y': 'Total kilometers sailed / 2D km',
+                     'rename': {0: 'Total kilometers sailed'},
+                     'colors': {'Total kilometers sailed': '#3a82d8', '2D km': '#00a33b', 'Sum 3D/4D/4C km2': '#e8002a'}},
+        'Fig. 4.14': {'chart': 'bar', 'stacked': True, 'x': '-', 'fadeFrom': 2026, 'line': ['Accumulated cash flow'],
+                      'title': 'Estimated cumulative cash flow from exploration activities in the period 2000–2025',
+                      'rename': {0: 'Accumulated revenues', 1: 'Accumulated investments and costs',
+                                 2: 'Accumulated exploration costs', 3: 'Accumulated cash flow'},
+                      'seriesOrder': ['Accumulated revenues', 'Accumulated exploration costs',
+                                      'Accumulated investments and costs', 'Accumulated cash flow'],
+                      'colors': {'Accumulated revenues': '#00a33b', 'Accumulated exploration costs': '#8e0a8e',
+                                 'Accumulated investments and costs': '#f5c400', 'Accumulated cash flow': '#2e2e9e'}},
         'Fig. 4.15': {'stacked': False},
         'Fig. 5.2': {'y2': ['USD/bbl'], 'rename': {7: 'Oil price, USD/bbl'}},
         'Fig. 5.3': {'line': ['Sum of shares']},
@@ -422,6 +442,12 @@ def build_figure(ws, st, wb=None, style=None):
     # nummeret i arket. Faktabokser har ikke nummer.
     m = re.match(r'^Fig\.?\s*([\d.]+)$', ws.title)
     num_ = m.group(1) if m else None
+    hline = None
+    if st.get('hline'):
+        h = st['hline']
+        src = next(s for s in series if s['name'] == h['series'])
+        vals = [v for c, v in zip(cats, src['data']) if h['from'] <= c <= h['to'] and v is not None]
+        hline = {'from': h['from'], 'to': h['to'], 'value': round(sum(vals) / len(vals), 2), 'label': h['label']}
     if st.get('seriesOrder'):
         rank = {n: i for i, n in enumerate(st['seriesOrder'])}
         series = sorted(series, key=lambda s: rank.get(s['name'], -1))
@@ -452,6 +478,10 @@ def build_figure(ws, st, wb=None, style=None):
         'endLabels': st.get('endLabels'),
         'smooth': st.get('smooth'),
         'waterfall': st.get('waterfall'),
+        'yMax': st.get('yMax'),
+        'clipLabel': st.get('clipLabel'),
+        'hline': hline,
+        'fadeFrom': st.get('fadeFrom'),
     }
     return {k: v for k, v in fig.items() if v not in (None, '')}
 
