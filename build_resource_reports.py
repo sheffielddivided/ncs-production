@@ -541,9 +541,37 @@ def build_undiscovered(year):
         'sourceUrl': u['url'],
         'cats': [r[0] for r in u['rows']],
         'series': [{'name': c, 'data': [r[1 + k // 3][k % 3] for r in u['rows']]} for k, c in enumerate(cols)],
-        'panels': [{'name': n, 'items': [{'name': 'Liquids', 'p95': rows[n][1][0], 'mean': rows[n][1][1], 'p05': rows[n][1][2]},
-                                         {'name': 'Gas', 'p95': rows[n][2][0], 'mean': rows[n][2][1], 'p05': rows[n][2][2]}]}
+        'panels': [{'name': n, 'items': [{'name': 'Liquids', 'lo': rows[n][1][0], 'mean': rows[n][1][1], 'hi': rows[n][1][2]},
+                                         {'name': 'Gas', 'lo': rows[n][2][0], 'mean': rows[n][2][1], 'hi': rows[n][2][2]}]}
                    for n in u['panels']],
+        'lo': 'P95', 'hi': 'P05', 'shape': 'lognormal',
+        'note': 'the curve between is a lognormal fit to P95 and P05, so only the end points and the expected value are Sodir\'s numbers; gas in billion Sm³ = million Sm³ o.e.',
+    }
+
+
+# Figur 3.17 i 2026-rapporten (kartlagt ressurspotensial i tette reservoarer)
+# har ingen tall, verken i bakgrunnsdataene eller i teksten. Lavt (P90) og
+# høyt (P10) estimat er lest av figuren, i millioner Sm³ o.e. (tilstedeværende).
+TIGHT = {
+    2026: {'num': '3.17', 'items': [('Liquids', 1110, 1580), ('Gas', 615, 1355)]},
+}
+
+
+def build_tight(year):
+    t = TIGHT.get(year)
+    if not t:
+        return None
+    return {
+        'id': 'tight', 'num': t['num'], 'chart': 'uncert',
+        'title': 'Mapped resource potential (resources in place) in tight reservoirs divided into liquids and gas',
+        'y': 'Million Sm³ o.e.', 'x': '', 'stacked': False,
+        'source': 'Norwegian Offshore Directorate; values read from the report figure',
+        'cats': [n for n, _, _ in t['items']],
+        'series': [{'name': 'Low estimate (P90)', 'data': [lo for _, lo, _ in t['items']]},
+                   {'name': 'High estimate (P10)', 'data': [hi for _, _, hi in t['items']]}],
+        'panels': [{'name': '', 'items': [{'name': n, 'lo': lo, 'hi': hi} for n, lo, hi in t['items']]}],
+        'lo': 'P90', 'hi': 'P10', 'shape': 'normal', 'itemLabels': True,
+        'note': 'the figure has no numbers, so the end points are read from the report figure (about ±10) and the curve between is a normal distribution',
     }
 
 
@@ -565,7 +593,7 @@ def build():
             else:
                 print(f'  {year} {ws.title}: hoppet over (ingen tabell)')
         # Figurer som ikke står i bakgrunnsdataene, satt inn etter figurnummer.
-        for extra in (build_overview(year), build_undiscovered(year)):
+        for extra in (build_overview(year), build_undiscovered(year), build_tight(year)):
             if extra:
                 k = next((i for i, f in enumerate(figs) if f.get('num') and fig_key(f) > fig_key(extra)), len(figs))
                 figs.insert(k, extra)
