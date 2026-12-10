@@ -1,0 +1,31 @@
+{
+ "date": "2026-12-10",
+ "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
+ "sources": [
+  {
+   "section": "Edited in the app",
+   "source": "Company drilling plans",
+   "key": "exploration_planned_manual",
+   "summary": "updated",
+   "times_utc": [
+    "07:16",
+    "07:18"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "resource_reports",
+   "key": "resource_reports",
+   "summary": "updated",
+   "times_utc": [
+    "07:38",
+    "08:01",
+    "08:33",
+    "08:38",
+    "09:02"
+   ],
+   "facts": []
+  }
+ ]
+}
