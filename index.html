@@ -111,6 +111,7 @@
     .rr-select{display:none;width:100%;margin-bottom:10px;padding:6px 8px;font-size:0.8rem;border:1.5px solid var(--border);border-radius:7px;background:#fff;}
     .chart-container.rr-chart{height:420px;}
     .chart-container.rr-hbar{height:560px;}
+    .rr-split{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;}
     .rr-data summary{cursor:pointer;font-size:0.78rem;color:var(--muted);padding:6px 2px;}
     @media (max-width: 899px){
       .rr-wrap{grid-template-columns:minmax(0,1fr);}
@@ -12114,6 +12115,7 @@ function drawNcsReplacement() {
 // fila. ncsF.rr er årgangen ('' = nyeste), ncsF.rg arknavnet til figuren
 // ('' = første).
 let ncsResources = null;
+let rrTotalChart = null;   // totalsøylen til venstre for grafen (fig.total)
 async function ncsLoadResources() {
   if (!ncsResources) ncsResources = await fetchBundle('resource_reports');
 }
@@ -12177,26 +12179,29 @@ function drawNcsResources() {
       backgroundColor: cats.map((_, i) => rrColor(i, cats.length)), borderColor: '#fff', borderWidth: 1.5}]
     : ser.map((s, i) => {
         const line = fig.chart === 'line' || area || s.type === 'line';
-        const c = fig.groups ? rrGroupColor(fig, s) : rrColor(i, n);
+        const c = s.color || (fig.groups ? rrGroupColor(fig, s) : rrColor(i, n));
         return {label: s.group ? `${s.name} – ${s.group}` : s.name, data: s.data, _pct: !!s.pct, ...(s.group ? {stack: s.group} : {}),
           type: line ? 'line' : 'bar', ...(hbar ? {} : {yAxisID: s.axis === 'y2' ? 'y1' : 'y'}),
-          backgroundColor: area ? rrColor(i, n, 0.55) : c, borderColor: line ? c.replace(/[\d.]+\)$/, '1)') : c,
-          borderWidth: line ? 2 : 0, pointRadius: line ? (cats.length > 30 ? 0 : 2.5) : 0, pointHoverRadius: 4,
+          backgroundColor: s.outline ? '#fff' : area ? rrColor(i, n, 0.55) : c, borderColor: line ? c.replace(/[\d.]+\)$/, '1)') : c,
+          borderWidth: line ? 2 : s.outline ? 1.5 : 0, pointRadius: line ? (cats.length > 30 ? 0 : 2.5) : 0, pointHoverRadius: 4,
           fill: area ? 'stack' : false, spanGaps: false, tension: 0,
           // Linjer over søylene, og utenfor stabelen.
           order: line && !area ? 0 : 1, ...(line && !area && fig.chart !== 'line' ? {stack: '_line' + i} : {})};
       });
 
   setChartTable(''); setProfile('');
-  const legend = fig.groups ? null : (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), rrColor(i, n), datasets[i].type === 'line' && !area]));
+  const legend = fig.groups ? null : (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), s.color || rrColor(i, n), datasets[i].type === 'line' && !area, s.outline]));
   document.getElementById('chartArea').innerHTML = `${yearPills}
     <div class="rr-wrap">${list}
       <div class="rr-main">${select}
-        <div class="chart-container rr-chart${pie ? ' rr-pie' : ''}${hbar ? ' rr-hbar' : ''}"><canvas id="prodChart"></canvas></div>
-        <div class="legend-row">${fig.groups ? rrGroupLegend(fig) : legend.map(([l, c, ln]) => `<div class="legend-item">${ln
-          ? `<div style="width:16px;height:0;border-top:2px solid ${c}"></div>` : `<div class="legend-dot" style="background:${c}"></div>`}${esc(l)}</div>`).join('')}</div>
+        <div class="${fig.total ? 'rr-split' : ''}">${fig.total ? '<div class="chart-container rr-chart rr-total"><canvas id="rrTotalChart"></canvas></div>' : ''}
+          <div class="chart-container rr-chart${pie ? ' rr-pie' : ''}${hbar ? ' rr-hbar' : ''}"><canvas id="prodChart"></canvas></div></div>
+        <div class="legend-row">${fig.groups ? rrGroupLegend(fig) : legend.map(([l, c, ln, ol]) => `<div class="legend-item">${ln
+          ? `<div style="width:16px;height:0;border-top:2px solid ${c}"></div>`
+          : `<div class="legend-dot" style="background:${ol ? '#fff' : c}${ol ? `;box-shadow:inset 0 0 0 1.5px ${c}` : ''}"></div>`}${esc(l)}</div>`).join('')}</div>
       </div></div>`;
   if (chartInstance) chartInstance.destroy();
+  if (rrTotalChart) { rrTotalChart.destroy(); rrTotalChart = null; }
 
   const tick = {font: {size: 9}};
   const ttl = t => t ? {display: true, text: t, color: '#4a5568', font: {size: 10}} : {display: false};
@@ -12221,6 +12226,27 @@ function drawNcsResources() {
       scales,
     },
   });
+
+  // Totalsøylen: summen for hele sokkelen, i egen skala, til venstre for
+  // årsgrafen (2024, fig. 5.2). Samme farger og omriss som seriene i grafen.
+  if (fig.total) {
+    const look = nm => { const k = ser.findIndex(s => s.name === nm); return k < 0 ? {} : datasets[k]; };
+    rrTotalChart = new Chart(document.getElementById('rrTotalChart').getContext('2d'), {
+      type: 'bar',
+      data: {labels: [fig.total.label], datasets: fig.total.series.map(t => {
+        const d = look(t.name);
+        return {label: t.name, data: [t.value], backgroundColor: d.backgroundColor, borderColor: d.borderColor, borderWidth: d.borderWidth || 0};
+      })},
+      options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+        plugins: {legend: {display: false}, title: {display: true, text: fig.total.title, color: '#4a5568', font: {size: 11, weight: '600'}},
+          tooltip: {callbacks: {label: ctx => ` ${ctx.dataset.label}: ${rrFmt(ctx.parsed.y)}`,
+                                footer: it => `Total: ${rrFmt(it.reduce((a, i) => a + i.parsed.y, 0))}`}}},
+        scales: {x: {stacked: true, ticks: tick, grid: {display: false}},
+                 y: {stacked: true, beginAtZero: true, title: ttl(fig.total.y), ticks: tick, grid: {color: 'rgba(0,0,0,0.05)'}}}},
+    });
+    xlsExtra = [{name: fig.total.title, header: ['', ...fig.total.series.map(t => t.name)],
+                 rows: [[fig.total.label, ...fig.total.series.map(t => t.value)]]}];
+  }
 
   lastLabels = cats; lastXTitle = fig.x || 'Category';
   lastDatasets = ser.map(s => ({label: (s.group ? `${s.name} – ${s.group}` : s.name) + (s.pct ? ', %' : ''), data: s.data}));
