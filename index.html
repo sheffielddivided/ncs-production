@@ -110,12 +110,19 @@
     .rr-t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
     .rr-select{display:none;width:100%;margin-bottom:10px;padding:6px 8px;font-size:0.8rem;border:1.5px solid var(--border);border-radius:7px;background:#fff;}
     .chart-container.rr-chart{height:420px;}
+    .rr-nav{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+    .rr-step{border:1.5px solid var(--border);background:#fff;border-radius:7px;padding:5px 10px;font-size:0.75rem;color:var(--navy);cursor:pointer;white-space:nowrap;}
+    .rr-step:hover:not(:disabled){background:#f1f4f8;}
+    .rr-step:disabled{opacity:0.4;cursor:default;}
+    .rr-pos{flex:1;text-align:center;font-size:0.75rem;color:var(--muted);}
     .chart-container.rr-hbar{height:560px;}
+    .rr-split{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;}
     .rr-data summary{cursor:pointer;font-size:0.78rem;color:var(--muted);padding:6px 2px;}
     @media (max-width: 899px){
       .rr-wrap{grid-template-columns:minmax(0,1fr);}
       .rr-list{display:none;}
-      .rr-select{display:block;}
+      .rr-select{display:block;flex:1;min-width:0;margin-bottom:0;}
+      .rr-pos{display:none;}
       .chart-container.rr-chart{height:340px;}
     }
     /* Periode og produsert vann ligger i grafkortet, under tittelen, som
@@ -12114,20 +12121,43 @@ function drawNcsReplacement() {
 // fila. ncsF.rr er årgangen ('' = nyeste), ncsF.rg arknavnet til figuren
 // ('' = første).
 let ncsResources = null;
+let rrShownYear = '';   // årgangen som vises, så figurlisten vet om den byttes
+let rrTotalChart = null;   // totalsøylen til venstre for grafen (fig.total)
 async function ncsLoadResources() {
   if (!ncsResources) ncsResources = await fetchBundle('resource_reports');
 }
 
+// Piltastene blar mellom figurene i Resources når ingen felt eller dialog har fokus.
+document.addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (topMode !== 'ncs' || ncsSubView !== 'resources' || !ncsResources || modalTop()) return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  const reps = ncsResources.reports, rep = reps.find(r => String(r.year) === rrShownYear) || reps[0];
+  const figs = rep.figures, i = Math.max(0, figs.findIndex(f => f.id === ncsF.rg));
+  const f = figs[i + (e.key === 'ArrowRight' ? 1 : -1)];
+  if (!f) return;
+  e.preventDefault();
+  ncsRrPick(String(rep.year), f.id);
+});
+
 function ncsRrPick(year, fig) {
+  // Figurlisten tegnes på nytt ved hvert valg. Den skal bli stående der
+  // brukeren har rullet den, ikke hoppe; ny årgang starter øverst.
+  const list = document.querySelector('.rr-list');
+  const top = list && year === rrShownYear ? list.scrollTop : 0;
   ncsF.rr = year; ncsF.rg = fig;
   syncUrl(); drawChart();
-  // Figurlisten bytter ut innholdet; hold valgt figur synlig.
-  const a = document.querySelector('.rr-list .active');
-  if (a) a.scrollIntoView({block: 'nearest'});
+  const nl = document.querySelector('.rr-list');
+  if (nl) nl.scrollTop = top;
 }
 
 // Fargene: paletten først, deretter jevnt fordelt rundt fargehjulet for
 // figurer med mange serier (konsesjonsrundene i 2024, fig. 5.20).
+// Figurer med væske og gass side om side (fig.groups): grønn skala for
+// væske, rød for gass, mørkest for reservene og lysest for uoppdaget.
+const RR_RAMPS = [['#00a33b', '#00c25a', '#40d48c', '#86e3b0', '#c2f0d6'],
+                  ['#e8002a', '#f0124f', '#f54274', '#f8889c', '#fbbfca']];
+const rrGroupColor = (fig, s) => RR_RAMPS[fig.groups.indexOf(s.group) % 2][Math.min(s.shade, 4)];
 function rrColor(i, n, a = 0.85) {
   if (n <= PALETTE.length) return PALETTE[i][0].replace(/0\.85\)$/, a + ')');
   return `hsla(${Math.round(i * 360 / n + 330) % 360},62%,${i % 2 ? 58 : 44}%,${a})`;
@@ -12140,11 +12170,21 @@ function rrFmt(v, pct) {
   return v.toLocaleString('en', {minimumFractionDigits: 0, maximumFractionDigits: d}) + (pct ? ' %' : '');
 }
 
+// Forklaringen for væske/gass-figurene: gruppene først, så hver
+// ressursklasse med ett fargefelt per gruppe.
+function rrGroupLegend(fig) {
+  const dot = c => `<div class="legend-dot" style="background:${c}"></div>`;
+  const first = fig.series.filter(s => s.group === fig.groups[0]);
+  return fig.groups.map((g, gi) => `<div class="legend-item">${dot(RR_RAMPS[gi % 2][0])}<strong>${esc(g)}</strong></div>`).join('')
+    + first.map(s => `<div class="legend-item">${fig.groups.map(g => dot(rrGroupColor(fig, {group: g, shade: s.shade}))).join('')}${esc(s.name)}</div>`).join('');
+}
+
 function drawNcsResources() {
   const reps = (ncsResources && ncsResources.reports) || [];
   if (!reps.length) { setChartEmpty('The resource report data could not be loaded.'); setInfo(''); return; }
   const rep = reps.find(r => String(r.year) === ncsF.rr) || reps[0];
   const figs = rep.figures;
+  rrShownYear = String(rep.year);
   const fig = figs.find(f => f.id === ncsF.rg) || figs[0];
   const label = f => f.num ? `Fig. ${f.num}` : 'Fact box';
   const yearPills = `<div class="pill-group rr-years">${reps.map(r =>
@@ -12152,8 +12192,14 @@ function drawNcsResources() {
   const list = `<nav class="rr-list">${figs.map(f =>
     `<button class="rr-item${f === fig ? ' active' : ''}" onclick="ncsRrPick('${rep.year}', ${esc(jsStr(f.id))})" title="${esc(f.title)}">
       <span class="rr-num">${label(f)}</span><span class="rr-t">${esc(f.title)}</span></button>`).join('')}</nav>`;
+  const fi = figs.indexOf(fig), prev = figs[fi - 1], next = figs[fi + 1];
+  const step = f => f ? `onclick="ncsRrPick('${rep.year}', ${esc(jsStr(f.id))})" title="${label(f)} · ${esc(f.title)}"` : 'disabled';
   const select = `<select class="rr-select" onchange="ncsRrPick('${rep.year}', this.value)">${figs.map(f =>
     `<option value="${esc(f.id)}"${f === fig ? ' selected' : ''}>${label(f)} · ${esc(f.title)}</option>`).join('')}</select>`;
+  // Bla mellom figurene uten å gå via listen (også med piltastene, se rrKeys).
+  const nav = `<div class="rr-nav"><button class="rr-step" ${step(prev)} aria-label="Previous figure">‹ Previous</button>
+    ${select}<span class="rr-pos">${label(fig)} · ${fi + 1} of ${figs.length}</span>
+    <button class="rr-step" ${step(next)} aria-label="Next figure">Next ›</button></div>`;
 
   const pie = fig.chart === 'pie', hbar = fig.chart === 'hbar', area = fig.chart === 'area';
   const cats = fig.cats.map(String);
@@ -12163,26 +12209,35 @@ function drawNcsResources() {
       backgroundColor: cats.map((_, i) => rrColor(i, cats.length)), borderColor: '#fff', borderWidth: 1.5}]
     : ser.map((s, i) => {
         const line = fig.chart === 'line' || area || s.type === 'line';
-        const c = rrColor(i, n);
-        return {label: s.name, data: s.data, _pct: !!s.pct,
+        const c = s.color || (fig.groups ? rrGroupColor(fig, s) : rrColor(i, n));
+        return {label: s.group ? `${s.name} – ${s.group}` : s.name, data: s.data, _pct: !!s.pct, ...(s.group ? {stack: s.group} : {}),
           type: line ? 'line' : 'bar', ...(hbar ? {} : {yAxisID: s.axis === 'y2' ? 'y1' : 'y'}),
-          backgroundColor: area ? rrColor(i, n, 0.55) : c, borderColor: line ? c.replace(/[\d.]+\)$/, '1)') : c,
-          borderWidth: line ? 2 : 0, pointRadius: line ? (cats.length > 30 ? 0 : 2.5) : 0, pointHoverRadius: 4,
+          backgroundColor: s.outline ? '#fff' : area ? rrColor(i, n, 0.55) : c, borderColor: line ? c.replace(/[\d.]+\)$/, '1)') : c,
+          borderWidth: line ? 2 : s.outline ? 1.5 : 0, pointRadius: line ? (cats.length > 30 ? 0 : 2.5) : 0, pointHoverRadius: 4,
           fill: area ? 'stack' : false, spanGaps: false, tension: 0,
           // Linjer over søylene, og utenfor stabelen.
-          order: line && !area ? 0 : 1, ...(line && !area && fig.chart !== 'line' ? {stack: '_line' + i} : {})};
+          order: line && !area ? 0 : 1, ...(line && !area && fig.chart !== 'line' ? {stack: '_line' + i} : {}),
+          ...(fig.barWidth && !line ? {barPercentage: fig.barWidth} : {}), ...(fig.skipNull ? {skipNull: true} : {}),
+          // Fylt flate bak søylene (lisensiert areal i 2024, fig. 5.21), utenfor stabelen.
+          ...(s.type === 'area' ? {type: 'line', fill: 'origin', backgroundColor: c, borderColor: c, borderWidth: 0,
+                                   pointRadius: 0, order: 2, stack: '_area' + i} : {})};
       });
 
   setChartTable(''); setProfile('');
-  const legend = (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), rrColor(i, n), datasets[i].type === 'line' && !area]));
+  const legend = fig.groups ? null : (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), s.color || rrColor(i, n), datasets[i].type === 'line' && !area && s.type !== 'area', s.outline])
+    .concat(((fig.total && fig.total.series) || []).filter(t => !ser.some(s => s.name === t.name))
+      .map(t => [t.name + ' (total only)', t.color || rrColor(0, 1), false, t.outline])));
   document.getElementById('chartArea').innerHTML = `${yearPills}
     <div class="rr-wrap">${list}
-      <div class="rr-main">${select}
-        <div class="chart-container rr-chart${pie ? ' rr-pie' : ''}${hbar ? ' rr-hbar' : ''}"><canvas id="prodChart"></canvas></div>
-        <div class="legend-row">${legend.map(([l, c, ln]) => `<div class="legend-item">${ln
-          ? `<div style="width:16px;height:0;border-top:2px solid ${c}"></div>` : `<div class="legend-dot" style="background:${c}"></div>`}${esc(l)}</div>`).join('')}</div>
+      <div class="rr-main">${nav}
+        <div class="${fig.total ? 'rr-split' : ''}">${fig.total ? '<div class="chart-container rr-chart rr-total"><canvas id="rrTotalChart"></canvas></div>' : ''}
+          <div class="chart-container rr-chart${pie ? ' rr-pie' : ''}${hbar ? ' rr-hbar' : ''}"><canvas id="prodChart"></canvas></div></div>
+        <div class="legend-row">${fig.groups ? rrGroupLegend(fig) : legend.map(([l, c, ln, ol]) => `<div class="legend-item">${ln
+          ? `<div style="width:16px;height:0;border-top:2px solid ${c}"></div>`
+          : `<div class="legend-dot" style="background:${ol ? '#fff' : c}${ol ? `;box-shadow:inset 0 0 0 1.5px ${c}` : ''}"></div>`}${esc(l)}</div>`).join('')}</div>
       </div></div>`;
   if (chartInstance) chartInstance.destroy();
+  if (rrTotalChart) { rrTotalChart.destroy(); rrTotalChart = null; }
 
   const tick = {font: {size: 9}};
   const ttl = t => t ? {display: true, text: t, color: '#4a5568', font: {size: 10}} : {display: false};
@@ -12194,9 +12249,19 @@ function drawNcsResources() {
     ...(hasY2 ? {y1: {position: 'right', beginAtZero: true, stacked: ser.filter(s => s.axis === 'y2' && s.type !== 'line').length > 1,
                       title: ttl(fig.y2), ticks: tick, grid: {display: false}}} : {}),
   };
+  // Stiplet loddrett strek med etikett ved en kategori (TFO/APA fra 2003).
+  const vline = fig.vline && {id: 'rrVline', afterDatasetsDraw(ch) {
+    const k = cats.indexOf(String(fig.vline.at));
+    if (k < 0) return;
+    const {ctx: c, chartArea: a, scales: {x}} = ch, px = Math.round(x.getPixelForValue(k)) + 0.5;
+    c.save(); c.strokeStyle = '#e8002a'; c.lineWidth = 1.5; c.setLineDash([6, 4]);
+    c.beginPath(); c.moveTo(px, a.top + 16); c.lineTo(px, a.bottom); c.stroke();
+    c.setLineDash([]); c.fillStyle = '#e8002a'; c.font = '600 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
+    c.fillText(fig.vline.label, px, a.top); c.restore();
+  }};
   chartInstance = new Chart(document.getElementById('prodChart').getContext('2d'), {
     type: pie ? 'doughnut' : fig.chart === 'line' || area ? 'line' : 'bar',
-    data: {labels: cats, datasets},
+    data: {labels: cats, datasets}, plugins: vline ? [vline] : [],
     options: {
       responsive: true, maintainAspectRatio: false, ...(hbar ? {indexAxis: 'y'} : {}),
       interaction: pie ? {mode: 'nearest', intersect: true} : {mode: 'index', intersect: false},
@@ -12208,8 +12273,31 @@ function drawNcsResources() {
     },
   });
 
+  // Totalsøylen: summen for hele sokkelen, i egen skala, til venstre for
+  // årsgrafen (2024, fig. 5.2). Samme farger og omriss som seriene i grafen.
+  if (fig.total) {
+    const look = nm => { const k = ser.findIndex(s => s.name === nm); return k < 0 ? {} : datasets[k]; };
+    rrTotalChart = new Chart(document.getElementById('rrTotalChart').getContext('2d'), {
+      type: 'bar',
+      data: {labels: [fig.total.label], datasets: fig.total.series.map(t => {
+        // Klasser som bare finnes i totalen (uåpnede områder i 2024, fig. 5.18) har egen farge.
+        const d = look(t.name), c = t.color || rrColor(0, 1);
+        return {label: t.name, data: [t.value], backgroundColor: d.backgroundColor || (t.outline ? '#fff' : c),
+                borderColor: d.borderColor || c, borderWidth: d.borderWidth ?? (t.outline ? 1.5 : 0)};
+      })},
+      options: {responsive: true, maintainAspectRatio: false, interaction: {mode: 'index', intersect: false},
+        plugins: {legend: {display: false}, title: {display: true, text: fig.total.title, color: '#4a5568', font: {size: 11, weight: '600'}},
+          tooltip: {callbacks: {label: ctx => ` ${ctx.dataset.label}: ${rrFmt(ctx.parsed.y)}`,
+                                footer: it => `Total: ${rrFmt(it.reduce((a, i) => a + i.parsed.y, 0))}`}}},
+        scales: {x: {stacked: true, ticks: tick, grid: {display: false}},
+                 y: {stacked: true, beginAtZero: true, title: ttl(fig.total.y), ticks: tick, grid: {color: 'rgba(0,0,0,0.05)'}}}},
+    });
+    xlsExtra = [{name: fig.total.title, header: ['', ...fig.total.series.map(t => t.name)],
+                 rows: [[fig.total.label, ...fig.total.series.map(t => t.value)]]}];
+  }
+
   lastLabels = cats; lastXTitle = fig.x || 'Category';
-  lastDatasets = ser.map(s => ({label: s.name + (s.pct ? ', %' : ''), data: s.data}));
+  lastDatasets = ser.map(s => ({label: (s.group ? `${s.name} – ${s.group}` : s.name) + (s.pct ? ', %' : ''), data: s.data}));
   // PowerPoint: liggende søyler og kakediagram har ingen automatisk
   // oversettelse fra Chart.js-grafen, så de beskrives her.
   if (pie) pptSpec = {kind: 'pie', labels: cats, values: ser[0].data, colors: cats.map((_, i) => pptHex(rrColor(i, cats.length)))};
@@ -12220,7 +12308,7 @@ function drawNcsResources() {
   setChartTitle(`${label(fig)} · ${esc(fig.title)}`, `Sodir · Resource Report ${rep.year}${fig.y ? ' · ' + esc(fig.y) : ''}`);
   setInfo(`<strong>Source:</strong> ${esc(fig.source || 'Norwegian Offshore Directorate')}, <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a>, background data (Excel) &nbsp;|&nbsp; Figures are redrawn from Sodir's published numbers; the chart type is ours and may differ from the report's layout &nbsp;|&nbsp; ${figs.length} figures in this report`);
   // Tallgrunnlaget under grafen.
-  const head = `<tr><th>${esc(fig.x || '')}</th>${ser.map(s => `<th>${esc(s.name)}${s.pct ? ', %' : ''}</th>`).join('')}</tr>`;
+  const head = `<tr><th>${esc(fig.x || '')}</th>${ser.map(s => `<th>${esc(s.group ? `${s.name} – ${s.group}` : s.name)}${s.pct ? ', %' : ''}</th>`).join('')}</tr>`;
   setChartTable(`<details class="rr-data"><summary>Show data</summary><table class="res-table">
       <caption>${label(fig)} · ${esc(fig.title)}</caption><thead>${head}</thead>
       <tbody>${cats.map((c, i) => `<tr><td>${esc(c)}</td>${ser.map(s => `<td>${rrFmt(s.data[i], false)}</td>`).join('')}</tr>`).join('')}</tbody>

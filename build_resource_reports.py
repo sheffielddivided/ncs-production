@@ -125,10 +125,12 @@ def parse_sheet(ws, swap=False):
         outer, cat_j = (text[-1], text[0]) if swap else (text[0], text[-1])
     def norm(c):
         return int(c) if isinstance(c, float) and c.is_integer() else c
-    cats, series = [], {}
+    # Seriene holdes per kolonne (og ytre verdi), ikke per navn: Sodir har ark
+    # med to kolonner med samme overskrift (2024, fig. 5.18).
+    cats, series, names = [], {}, {}
     if outer is None:
         for j in nums:
-            series[name(j)] = {}
+            series[j], names[j] = {}, name(j)
     for n, r in enumerate(body):
         c = norm(r[cat_j]) if cat_j is not None else n + 1
         if c in (None, ''):
@@ -140,9 +142,13 @@ def parse_sheet(ws, swap=False):
             v = num(r[j])
             if v is None:
                 continue
-            key = f'{r[outer]} – {name(j)}' if outer is not None and r[outer] not in (None, '') else name(j)
+            if outer is None:
+                key = j
+            else:
+                key = f'{r[outer]} – {name(j)}' if r[outer] not in (None, '') else name(j)
+                names[key] = key
             series.setdefault(key, {})[ci] = v
-    out = [{'name': k, 'data': [d.get(i) for i in range(len(cats))]} for k, d in series.items() if d]
+    out = [{'name': names[k], 'data': [d.get(i) for i in range(len(cats))]} for k, d in series.items() if d]
     # En tallkolonne som bare gjentar kategoriene (et ekstra «Year»).
     out = [s for s in out if s['data'] != cats]
     cat_label = str(hdr[cat_j]) if cat_j is not None and hdr[cat_j] not in (None, '') and not HDR.match(label_key(hdr[cat_j]) or '') else None
@@ -173,6 +179,20 @@ CAT_MAP = {
 #   catFrom  serien med startåret, som slås sammen med kategorien til «fra–til»
 #   title, x, y, y2Title  overstyrer tekstene fra arket
 #   skip     arket har ikke tallgrunnlag
+#   add      [(navn, ark, [serier])]: ny serie som summen av serier i et
+#            annet ark i samme rapport (der Sodir har delt figurene opp)
+#   area     serier tegnet som fylt flate bak søylene
+#   vline    {'at': kategori, 'label': tekst}: stiplet loddrett strek
+#   barWidth søylebredde som andel av plassen (standard Chart.js 0.9)
+#   sumCat   navn på en ekstra kategori med summen av de andre (etter transpose)
+#   skipNull søyler uten verdi tar ikke plass i gruppen
+#   colors   {serie: farge}; outline: serier tegnet som omriss uten fyll
+#   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
+#            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
+#   split    kategorier som «Liquids - North Sea» deles i gruppe og kategori:
+#            {'Liquids': 'Liquids', 'Gas': 'Gas'} (prefiks -> gruppenavn). Hver
+#            gruppe blir sin egen stabel per kategori (væske og gass side om
+#            side), i hver sin fargeskala. Kategorier uten prefiks utelates.
 STYLE = {
     2026: {
         'Fig. 1.5': {'drop': ['Mn bbl/day']},
@@ -198,17 +218,59 @@ STYLE = {
         'Fig. 4.3': {'skip': True},
         'Fig. 4.4': {'y2': ['USD/bbl']},
         'Fig. 4.7': {'chart': 'line', 'rename': {0: 'Historical production'}},
+        'Fig. 5.1': {'split': {'Liquids': 'Liquids', 'Gas': 'Gas'}, 'x': '-'},
+        # Ressursene står ikke i arket: de er summen av ressursklassene i
+        # fig. 5.18, og totalsøylen er summene for hele sokkelen i fig. 5.1.
+        'Fig 5.2': {'add': [('Resources', 'Fig. 5.18', ['Resources', 'Undiscovered'])],
+                    'colors': {'Historical': '#b3b3b3', 'Reserves': '#382ca3', 'Resources': '#a9b9e3'},
+                    'outline': ['Resources'], 'y': 'Million scm oe per year', 'x': '-',
+                    'total': {'title': 'Total', 'label': 'NCS', 'y': 'Million scm oe', 'sheet': 'Fig. 5.1', 'cat': 'Tatal',
+                              'series': [('Reserves', ['Reserves']), ('Resources', ['Resources', 'Undiscovered'])]}},
+        'Fig. 5.6': {'add': [('Resources in discoveries and undiscovered resources in open areas', 'Fig. 5.18', ['Resources in discoveries', 'Undiscovered'])],
+                     'colors': {'Historical': '#b3b3b3', 'Reserves': '#382ca3', 'Resources in fields': '#5066b5',
+                                'Resources in discoveries and undiscovered resources in open areas': '#a9b9e3'},
+                     'outline': ['Resources in discoveries and undiscovered resources in open areas'], 'y': 'Million scm oe per year', 'x': '-',
+                     'total': {'title': 'Total', 'label': 'NCS', 'y': 'Million scm oe', 'sheet': 'Fig. 5.1', 'cat': 'Tatal',
+                               'series': [('Reserves', ['Reserves']), ('Resources in fields', ['Resources in fields']),
+                                          ('Resources in discoveries and undiscovered resources in open areas', ['Resources in discoveries', 'Undiscovered'])]}},
+        'Fig. 5.13': {'title': 'Remaining reserves and resources in fields and discoveries: historical production 2019–2023 and expected production 2024–2033',
+                      'add': [('Undiscovered resources - open areas', 'Fig. 5.18', ['Undiscovered'])],
+                      'colors': {'Historical': '#b3b3b3', 'Reserves': '#382ca3', 'Resources in fields': '#5066b5',
+                                 'Resources in discoveries': '#8197cf', 'Undiscovered resources - open areas': '#a9b9e3'},
+                      'outline': ['Undiscovered resources - open areas'], 'y': 'Million scm oe per year', 'x': '-',
+                      'total': {'title': 'Total', 'label': 'NCS', 'y': 'Million scm oe', 'sheet': 'Fig. 5.1', 'cat': 'Tatal',
+                                'series': [('Reserves', ['Reserves']), ('Resources in fields', ['Resources in fields']),
+                                           ('Resources in discoveries', ['Resources in discoveries']),
+                                           ('Undiscovered resources - open areas', ['Undiscovered'])]}},
         'Fig. 5.7': {'chart': 'hbar', 'x': 'Field'},
         'Fig. 5.8': {'chart': 'pie', 'y': 'Million scm', 'x': '-'},
         'Fig. 5.9': {'chart': 'pie', 'y': 'Million scm', 'x': '-'},
         'Fig. 5.10': {'title': 'Number of production wells and investments in production drilling on the NCS, 2011–2023',
                       'y2': ['Production wells'], 'rename': {3: 'Production wells'}},
-        'Fig. 5.13': {'title': 'Remaining reserves and resources in fields and discoveries: historical production 2019–2023 and expected production 2024–2033'},
         'Fig. 5.18': {'title': 'Remaining reserves and resources: historical production 2019–2023 and expected production from reserves, resources and undiscovered resources in opened areas 2024–2033',
-                      'rename': {3: 'Resources in discoveries'}},
-        'Fig 5.21': {'chart': 'line'},
+                      'rename': {3: 'Resources in discoveries', 4: 'Undiscovered resources - open areas'},
+                      'colors': {'Historical': '#b3b3b3', 'Reserves': '#382ca3', 'Resources in fields': '#5066b5',
+                                 'Resources in discoveries': '#8197cf', 'Undiscovered resources - open areas': '#b0c2e6',
+                                 'Undiscovered resources - unopened areas': '#a9b9e3'},
+                      'outline': ['Undiscovered resources - unopened areas'], 'y': 'Million scm oe per year', 'x': '-',
+                      'total': {'title': 'Total', 'label': 'NCS', 'y': 'Million scm oe', 'sheet': 'Fig. 5.1', 'cat': 'Tatal',
+                                'series': [('Reserves', ['Reserves']), ('Resources in fields', ['Resources in fields']),
+                                           ('Resources in discoveries', ['Resources in discoveries']),
+                                           ('Undiscovered resources - open areas', ['Undiscovered resources - open']),
+                                           ('Undiscovered resources - unopened areas', ['Undiscovered resources - unopened'])]}},
+        'Fig 5.21': {'area': ['Licensed'], 'x': '-', 'barWidth': 0.5,
+                     'colors': {'Licensed': '#5066b5', 'Awarded': '#92cdf0', 'Relinquished': '#b3b3b3'},
+                     'vline': {'at': 2003, 'label': 'APA'}},
+        'Fig. 5.22': {'transpose': True, 'stacked': False, 'sumCat': 'Total', 'x': '-',
+                      'colors': {'2014-2018': '#00c264', '2019-2023': '#f5c400'}},
+        'Fig. 5.23': {'transpose': True, 'stacked': False, 'sumCat': 'Total', 'x': '-',
+                      'colors': {'2014-2018': '#00c264', '2019-2023': '#f5c400'}},
+        'Fig. 5.24': {'transpose': True, 'stacked': False, 'sumCat': 'Total', 'x': '-',
+                      'colors': {'2014-2018': '#00c264', '2019-2023': '#f5c400'}},
         'Fig. 5.26': {'line': ['Accumulated'], 'y2': ['Number of'], 'y2bar': True},
-        'Fig. 5.28': {'stacked': False},
+        'Fig. 5.28': {'transpose': True, 'stacked': False, 'skipNull': True, 'x': '-', 'y': 'Million scm oe',
+                      'colors': {'1967-1973': '#382ca3', '1974-1983': '#f5c400', '1984-1993': '#00a83b',
+                                 '1994-2003': '#3a85d9', '2004-2013': '#8f0080', '2014-2023': '#e8001c'}},
         'Fig. 5.29': {'y2': ['Average annual'], 'y2Title': 'Million scm oe per field'},
         'Fig. 5.30': {'stacked': False},
         'funnrate': {'y2': ['Success rate'], 'pct': ['Success rate'], 'y2Title': 'Technical success rate, %', 'x': 'Period'},
@@ -259,7 +321,7 @@ def match(name, sel):
     return any(name.lower().startswith(p.lower()) for p in sel)
 
 
-def build_figure(ws, st):
+def build_figure(ws, st, wb=None, style=None):
     meta, t = parse_sheet(ws, swap=st.get('swap', False))
     if not t or not t['series'] or st.get('skip'):
         return None
@@ -274,7 +336,50 @@ def build_figure(ws, st):
         cats, series = [s['name'] for s in series], [
             {'name': str(c), 'data': [s['data'][i] for s in series]} for i, c in enumerate(cats)]
     cats = [CAT_MAP.get(c, c) if isinstance(c, str) else c for c in cats]
+    if st.get('sumCat'):
+        cats = cats + [st['sumCat']]
+        for s in series:
+            s['data'] = s['data'] + [round(sum(v or 0 for v in s['data']), 4)]
     series = [s for s in series if not match(s['name'], st.get('drop', []))]
+    for nm, src, sel in st.get('add', []):
+        o = build_figure(wb[src], style.get(src, {}), wb, style)
+        idx = {c: i for i, c in enumerate(o['cats'])}
+        picked = [s for s in o['series'] if match(s['name'], sel)]
+        series.append({'name': nm, 'data': [None if c not in idx or all(s['data'][idx[c]] is None for s in picked)
+                                            else round(sum(s['data'][idx[c]] or 0 for s in picked), 4) for c in cats]})
+    total = None
+    if st.get('total'):
+        tt = st['total']
+        o = parse_sheet(wb[tt['sheet']])[1]   # rått: summeringsraden er tatt ut av den ferdige figuren
+        ci = o['cats'].index(tt['cat'])
+        total = {'title': tt['title'], 'label': tt['label'], 'y': tt['y'],
+                 'series': [{'name': nm, 'value': round(sum(s['data'][ci] or 0 for s in o['series'] if match(s['name'], sel)), 1),
+                             **({'color': st['colors'][nm]} if nm in st.get('colors', {}) else {}),
+                             **({'outline': True} if nm in st.get('outline', []) else {})}
+                            for nm, sel in tt['series']]}
+    for s in series:
+        if s['name'] in st.get('colors', {}):
+            s['color'] = st['colors'][s['name']]
+        if s['name'] in st.get('outline', []):
+            s['outline'] = True
+    groups = None
+    if st.get('split'):
+        groups = list(st['split'].values())
+        parsed = []
+        for i, c in enumerate(cats):
+            pre, _, rest = str(c).partition(' - ')
+            if rest and pre in st['split']:
+                parsed.append((i, st['split'][pre], CAT_MAP.get(rest.strip(), rest.strip())))
+        new_cats = list(dict.fromkeys(a for _, _, a in parsed))
+        split = []
+        for g in groups:
+            for k, s in enumerate(series):
+                d = [None] * len(new_cats)
+                for i, gg, a in parsed:
+                    if gg == g:
+                        d[new_cats.index(a)] = s['data'][i]
+                split.append({'name': s['name'], 'group': g, 'shade': k, 'data': d})
+        cats, series = new_cats, split
     chart = st.get('chart', 'bar')
     pct = st.get('pct')
     for s in series:
@@ -289,6 +394,8 @@ def build_figure(ws, st):
                 s['type'] = 'line'
         elif match(s['name'], st.get('line', [])):
             s['type'] = 'line'
+        elif match(s['name'], st.get('area', [])):
+            s['type'] = 'area'
     # Figurnummeret tas fra arknavnet: Sodir har kopiert ark uten å rette
     # nummeret i arket. Faktabokser har ikke nummer.
     m = re.match(r'^Fig\.?\s*([\d.]+)$', ws.title)
@@ -305,6 +412,11 @@ def build_figure(ws, st):
         'source': meta.get('source'),
         'cats': cats,
         'series': series,
+        'groups': groups,
+        'total': total,
+        'vline': st.get('vline'),
+        'barWidth': st.get('barWidth'),
+        'skipNull': st.get('skipNull'),
     }
     return {k: v for k, v in fig.items() if v not in (None, '')}
 
@@ -317,7 +429,7 @@ def build():
         style = STYLE.get(year, {})
         figs = []
         for ws in wb.worksheets:
-            f = build_figure(ws, style.get(ws.title, {}))
+            f = build_figure(ws, style.get(ws.title, {}), wb, style)
             if f:
                 figs.append(f)
             else:
