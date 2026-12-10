@@ -120,6 +120,9 @@
     .rr-ov{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;}
     .rr-ramp{display:inline-flex;gap:1px;margin-right:2px;}
     .rr-ramp i{width:8px;height:10px;border-radius:2px;display:block;}
+    .rr-un{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;}
+    .chart-container.rr-unc{height:200px;}
+    .rr-unt{font-size:0.82rem;font-weight:600;color:var(--navy);padding-left:44px;}
     .rr-data summary{cursor:pointer;font-size:0.78rem;color:var(--muted);padding:6px 2px;}
     @media (max-width: 899px){
       .rr-wrap{grid-template-columns:minmax(0,1fr);}
@@ -12236,6 +12239,7 @@ function drawRrOverview(fig, rep, head, setTitle) {
       </div></div>`;
   if (chartInstance) chartInstance.destroy();
   if (rrTotalChart) { rrTotalChart.destroy(); rrTotalChart = null; }
+  rrMiniCharts.forEach(c => c.destroy()); rrMiniCharts = [];
   const tick = {font: {size: 9}};
   chartInstance = new Chart(document.getElementById('prodChart').getContext('2d'), {
     type: 'line', data: {datasets}, plugins: [marks],
@@ -12280,6 +12284,77 @@ function drawRrOverview(fig, rep, head, setTitle) {
     </table></details>`);
 }
 
+// Uoppdagede ressurser med usikkerhetsspenn (2026, fig. 1.9): ett panel per
+// havområde, med væske og gass som flater fra P95 (venstre) til P05 (høyre).
+// Formen mellom ytterpunktene er en lognormal fordeling tilpasset P95 og
+// P05; forventningen er merket der kurven når den.
+let rrMiniCharts = [];
+const RR_UN_COL = {Liquids: '#00a33b', Gas: '#e8002a'};
+function drawRrUncert(fig, rep, head, setTitle) {
+  const Z = 1.6449, N = 40, GAP = 0.15;
+  const curve = it => {
+    const mu = (Math.log(it.p95) + Math.log(it.p05)) / 2, sg = (Math.log(it.p05) - Math.log(it.p95)) / (2 * Z);
+    const q = t => Math.exp(mu + sg * Z * (2 * t - 1));
+    // Der kurven når forventningen (flaten er en kvantilkurve, P95 → P05).
+    const tm = Math.min(0.97, Math.max(0.03, (Math.log(it.mean) - mu) / (sg * Z) / 2 + 0.5));
+    return {pts: Array.from({length: N + 1}, (_, k) => ({t: k / N, y: q(k / N)})), tm, qm: q(tm)};
+  };
+  const ymax = Math.ceil(Math.max(...fig.panels.flatMap(p => p.items.map(i => i.p05))) / 500) * 500;
+  const items = fig.panels[0].items.map(i => i.name);
+  document.getElementById('chartArea').innerHTML = `${head}
+        <div class="rr-un">${fig.panels.map((p, k) => `<div class="rr-unp"><div class="chart-container rr-unc"><canvas id="rrUn${k}"></canvas></div>
+          <div class="rr-unt">${esc(p.name)}</div></div>`).join('')}</div>
+        <div class="legend-row">${items.map(n => `<div class="legend-item"><div class="legend-dot" style="background:${RR_UN_COL[n]}"></div>${esc(n)}</div>`).join('')}
+          <div class="legend-item" style="color:var(--muted)">Each shape runs from P95 (left) to P05 (right); the number marks the expected volume</div></div>
+      </div></div>`;
+  if (chartInstance) chartInstance.destroy();
+  if (rrTotalChart) { rrTotalChart.destroy(); rrTotalChart = null; }
+  rrMiniCharts.forEach(c => c.destroy()); rrMiniCharts = [];
+  fig.panels.forEach((p, k) => {
+    const cs = p.items.map(curve);
+    const datasets = p.items.map((it, j) => ({label: it.name, data: cs[j].pts.map(o => ({x: j * (1 + GAP) + o.t, y: o.y})),
+      backgroundColor: RR_UN_COL[it.name], borderColor: RR_UN_COL[it.name], borderWidth: 0, pointRadius: 0, fill: 'origin', tension: 0}));
+    const marks = {id: 'rrUnMarks', afterDatasetsDraw(ch) {
+      const {ctx: g, scales: {x, y}} = ch;
+      g.save(); g.font = '700 12px sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom';
+      p.items.forEach((it, j) => {
+        const c = cs[j], px = x.getPixelForValue(j * (1 + GAP) + c.tm), py = y.getPixelForValue(c.qm);
+        g.strokeStyle = '#1a2b4a'; g.lineWidth = 1; g.beginPath(); g.moveTo(px - 26, py); g.lineTo(px + 10, py); g.stroke();
+        g.fillStyle = '#1a2b4a'; g.fillText(String(it.mean), px - 10, py - 2);
+      });
+      g.restore();
+    }};
+    const ch = new Chart(document.getElementById('rrUn' + k).getContext('2d'), {
+      type: 'line', data: {datasets}, plugins: [marks],
+      options: {responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: {legend: {display: false}, tooltip: {mode: 'nearest', intersect: false, callbacks: {
+          title: () => p.name,
+          label: c => { const it = p.items[c.datasetIndex]; return ` ${it.name}: P95 ${it.p95} · expected ${it.mean} · P05 ${it.p05}`; }}}},
+        scales: {x: {type: 'linear', min: -0.05, max: 2 + GAP + 0.05, display: false},
+                 y: {min: 0, max: ymax, ticks: {font: {size: 9}, stepSize: 500}, grid: {color: 'rgba(0,0,0,0.05)'},
+                     title: {display: true, text: fig.y, color: '#4a5568', font: {size: 10}}}}},
+    });
+    if (k === 0) chartInstance = ch; else rrMiniCharts.push(ch);
+  });
+
+  // Eksport og tabell: hele tabell 3-1, også Barentshavet samlet og totalen.
+  lastLabels = fig.cats; lastXTitle = 'Sea area';
+  lastDatasets = fig.series.map(s => ({label: s.name, data: s.data}));
+  pptSpec = {kind: 'cat', dir: 'col', labels: fig.panels.map(p => p.name), yTitle: fig.y,
+    series: items.map(n => ({name: `${n}, expected`, type: 'bar', color: pptHex(RR_UN_COL[n]),
+                             values: fig.panels.map(p => p.items.find(i => i.name === n).mean)}))};
+  document.getElementById('downloadBtn').disabled = false;
+  setTitle();
+  setInfo(`<strong>Source:</strong> Norwegian Offshore Directorate, <a href="${esc(fig.sourceUrl)}" target="_blank" rel="noopener">resource accounts 2025, undiscovered resources</a> (table 3-1) &nbsp;|&nbsp; This figure has no background data in the <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a> Excel file &nbsp;|&nbsp; <strong>Shapes:</strong> P95 at the left edge, P05 at the right; the curve between is a lognormal fit to P95 and P05, so only the end points and the expected value are Sodir's numbers &nbsp;|&nbsp; Gas in billion Sm³ = million Sm³ o.e.`);
+  const grp = ['Liquids', 'Gas', 'Total'];
+  setChartTable(`<details class="rr-data"><summary>Show data</summary><table class="res-table">
+      <caption>Undiscovered resources per sea area, million Sm³ o.e.</caption>
+      <thead><tr><th></th>${grp.map(g => `<th colspan="3">${g}</th>`).join('')}</tr>
+        <tr><th>Sea area</th>${grp.map(() => '<th>P95</th><th>Expected</th><th>P05</th>').join('')}</tr></thead>
+      <tbody>${fig.cats.map((c, i) => `<tr><td>${esc(c)}</td>${fig.series.map(s => `<td>${rrFmt(s.data[i])}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></details>`);
+}
+
 function drawNcsResources() {
   const reps = (ncsResources && ncsResources.reports) || [];
   if (!reps.length) { setChartEmpty('The resource report data could not be loaded.'); setInfo(''); return; }
@@ -12306,6 +12381,11 @@ function drawNcsResources() {
     setChartTable(''); setProfile('');
     return drawRrOverview(fig, rep, `${yearPills}<div class="rr-wrap">${list}<div class="rr-main">${nav}`, title);
   }
+  if (fig.chart === 'uncert') {
+    setChartTable(''); setProfile('');
+    return drawRrUncert(fig, rep, `${yearPills}<div class="rr-wrap">${list}<div class="rr-main">${nav}`, title);
+  }
+  rrMiniCharts.forEach(c => c.destroy()); rrMiniCharts = [];
 
   const pie = fig.chart === 'pie', hbar = fig.chart === 'hbar', area = fig.chart === 'area';
   const cats = fig.cats.map(String);
