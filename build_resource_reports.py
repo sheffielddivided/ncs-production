@@ -173,6 +173,10 @@ CAT_MAP = {
 #   catFrom  serien med startåret, som slås sammen med kategorien til «fra–til»
 #   title, x, y, y2Title  overstyrer tekstene fra arket
 #   skip     arket har ikke tallgrunnlag
+#   split    kategorier som «Liquids - North Sea» deles i gruppe og kategori:
+#            {'Liquids': 'Liquids', 'Gas': 'Gas'} (prefiks -> gruppenavn). Hver
+#            gruppe blir sin egen stabel per kategori (væske og gass side om
+#            side), i hver sin fargeskala. Kategorier uten prefiks utelates.
 STYLE = {
     2026: {
         'Fig. 1.5': {'drop': ['Mn bbl/day']},
@@ -198,6 +202,7 @@ STYLE = {
         'Fig. 4.3': {'skip': True},
         'Fig. 4.4': {'y2': ['USD/bbl']},
         'Fig. 4.7': {'chart': 'line', 'rename': {0: 'Historical production'}},
+        'Fig. 5.1': {'split': {'Liquids': 'Liquids', 'Gas': 'Gas'}, 'x': '-'},
         'Fig. 5.7': {'chart': 'hbar', 'x': 'Field'},
         'Fig. 5.8': {'chart': 'pie', 'y': 'Million scm', 'x': '-'},
         'Fig. 5.9': {'chart': 'pie', 'y': 'Million scm', 'x': '-'},
@@ -275,6 +280,24 @@ def build_figure(ws, st):
             {'name': str(c), 'data': [s['data'][i] for s in series]} for i, c in enumerate(cats)]
     cats = [CAT_MAP.get(c, c) if isinstance(c, str) else c for c in cats]
     series = [s for s in series if not match(s['name'], st.get('drop', []))]
+    groups = None
+    if st.get('split'):
+        groups = list(st['split'].values())
+        parsed = []
+        for i, c in enumerate(cats):
+            pre, _, rest = str(c).partition(' - ')
+            if rest and pre in st['split']:
+                parsed.append((i, st['split'][pre], CAT_MAP.get(rest.strip(), rest.strip())))
+        new_cats = list(dict.fromkeys(a for _, _, a in parsed))
+        split = []
+        for g in groups:
+            for k, s in enumerate(series):
+                d = [None] * len(new_cats)
+                for i, gg, a in parsed:
+                    if gg == g:
+                        d[new_cats.index(a)] = s['data'][i]
+                split.append({'name': s['name'], 'group': g, 'shade': k, 'data': d})
+        cats, series = new_cats, split
     chart = st.get('chart', 'bar')
     pct = st.get('pct')
     for s in series:
@@ -305,6 +328,7 @@ def build_figure(ws, st):
         'source': meta.get('source'),
         'cats': cats,
         'series': series,
+        'groups': groups,
     }
     return {k: v for k, v in fig.items() if v not in (None, '')}
 

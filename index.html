@@ -12128,6 +12128,11 @@ function ncsRrPick(year, fig) {
 
 // Fargene: paletten først, deretter jevnt fordelt rundt fargehjulet for
 // figurer med mange serier (konsesjonsrundene i 2024, fig. 5.20).
+// Figurer med væske og gass side om side (fig.groups): grønn skala for
+// væske, rød for gass, mørkest for reservene og lysest for uoppdaget.
+const RR_RAMPS = [['#00a33b', '#00c25a', '#40d48c', '#86e3b0', '#c2f0d6'],
+                  ['#e8002a', '#f0124f', '#f54274', '#f8889c', '#fbbfca']];
+const rrGroupColor = (fig, s) => RR_RAMPS[fig.groups.indexOf(s.group) % 2][Math.min(s.shade, 4)];
 function rrColor(i, n, a = 0.85) {
   if (n <= PALETTE.length) return PALETTE[i][0].replace(/0\.85\)$/, a + ')');
   return `hsla(${Math.round(i * 360 / n + 330) % 360},62%,${i % 2 ? 58 : 44}%,${a})`;
@@ -12138,6 +12143,15 @@ function rrFmt(v, pct) {
   if (v == null || isNaN(v)) return '–';
   const a = Math.abs(v), d = pct ? 1 : a >= 100 ? 0 : a >= 10 ? 1 : a >= 1 ? 2 : 3;
   return v.toLocaleString('en', {minimumFractionDigits: 0, maximumFractionDigits: d}) + (pct ? ' %' : '');
+}
+
+// Forklaringen for væske/gass-figurene: gruppene først, så hver
+// ressursklasse med ett fargefelt per gruppe.
+function rrGroupLegend(fig) {
+  const dot = c => `<div class="legend-dot" style="background:${c}"></div>`;
+  const first = fig.series.filter(s => s.group === fig.groups[0]);
+  return fig.groups.map((g, gi) => `<div class="legend-item">${dot(RR_RAMPS[gi % 2][0])}<strong>${esc(g)}</strong></div>`).join('')
+    + first.map(s => `<div class="legend-item">${fig.groups.map(g => dot(rrGroupColor(fig, {group: g, shade: s.shade}))).join('')}${esc(s.name)}</div>`).join('');
 }
 
 function drawNcsResources() {
@@ -12163,8 +12177,8 @@ function drawNcsResources() {
       backgroundColor: cats.map((_, i) => rrColor(i, cats.length)), borderColor: '#fff', borderWidth: 1.5}]
     : ser.map((s, i) => {
         const line = fig.chart === 'line' || area || s.type === 'line';
-        const c = rrColor(i, n);
-        return {label: s.name, data: s.data, _pct: !!s.pct,
+        const c = fig.groups ? rrGroupColor(fig, s) : rrColor(i, n);
+        return {label: s.group ? `${s.name} – ${s.group}` : s.name, data: s.data, _pct: !!s.pct, ...(s.group ? {stack: s.group} : {}),
           type: line ? 'line' : 'bar', ...(hbar ? {} : {yAxisID: s.axis === 'y2' ? 'y1' : 'y'}),
           backgroundColor: area ? rrColor(i, n, 0.55) : c, borderColor: line ? c.replace(/[\d.]+\)$/, '1)') : c,
           borderWidth: line ? 2 : 0, pointRadius: line ? (cats.length > 30 ? 0 : 2.5) : 0, pointHoverRadius: 4,
@@ -12174,12 +12188,12 @@ function drawNcsResources() {
       });
 
   setChartTable(''); setProfile('');
-  const legend = (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), rrColor(i, n), datasets[i].type === 'line' && !area]));
+  const legend = fig.groups ? null : (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), rrColor(i, n), datasets[i].type === 'line' && !area]));
   document.getElementById('chartArea').innerHTML = `${yearPills}
     <div class="rr-wrap">${list}
       <div class="rr-main">${select}
         <div class="chart-container rr-chart${pie ? ' rr-pie' : ''}${hbar ? ' rr-hbar' : ''}"><canvas id="prodChart"></canvas></div>
-        <div class="legend-row">${legend.map(([l, c, ln]) => `<div class="legend-item">${ln
+        <div class="legend-row">${fig.groups ? rrGroupLegend(fig) : legend.map(([l, c, ln]) => `<div class="legend-item">${ln
           ? `<div style="width:16px;height:0;border-top:2px solid ${c}"></div>` : `<div class="legend-dot" style="background:${c}"></div>`}${esc(l)}</div>`).join('')}</div>
       </div></div>`;
   if (chartInstance) chartInstance.destroy();
@@ -12209,7 +12223,7 @@ function drawNcsResources() {
   });
 
   lastLabels = cats; lastXTitle = fig.x || 'Category';
-  lastDatasets = ser.map(s => ({label: s.name + (s.pct ? ', %' : ''), data: s.data}));
+  lastDatasets = ser.map(s => ({label: (s.group ? `${s.name} – ${s.group}` : s.name) + (s.pct ? ', %' : ''), data: s.data}));
   // PowerPoint: liggende søyler og kakediagram har ingen automatisk
   // oversettelse fra Chart.js-grafen, så de beskrives her.
   if (pie) pptSpec = {kind: 'pie', labels: cats, values: ser[0].data, colors: cats.map((_, i) => pptHex(rrColor(i, cats.length)))};
@@ -12220,7 +12234,7 @@ function drawNcsResources() {
   setChartTitle(`${label(fig)} · ${esc(fig.title)}`, `Sodir · Resource Report ${rep.year}${fig.y ? ' · ' + esc(fig.y) : ''}`);
   setInfo(`<strong>Source:</strong> ${esc(fig.source || 'Norwegian Offshore Directorate')}, <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a>, background data (Excel) &nbsp;|&nbsp; Figures are redrawn from Sodir's published numbers; the chart type is ours and may differ from the report's layout &nbsp;|&nbsp; ${figs.length} figures in this report`);
   // Tallgrunnlaget under grafen.
-  const head = `<tr><th>${esc(fig.x || '')}</th>${ser.map(s => `<th>${esc(s.name)}${s.pct ? ', %' : ''}</th>`).join('')}</tr>`;
+  const head = `<tr><th>${esc(fig.x || '')}</th>${ser.map(s => `<th>${esc(s.group ? `${s.name} – ${s.group}` : s.name)}${s.pct ? ', %' : ''}</th>`).join('')}</tr>`;
   setChartTable(`<details class="rr-data"><summary>Show data</summary><table class="res-table">
       <caption>${label(fig)} · ${esc(fig.title)}</caption><thead>${head}</thead>
       <tbody>${cats.map((c, i) => `<tr><td>${esc(c)}</td>${ser.map(s => `<td>${rrFmt(s.data[i], false)}</td>`).join('')}</tr>`).join('')}</tbody>
