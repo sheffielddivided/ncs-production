@@ -12186,11 +12186,15 @@ function drawNcsResources() {
           borderWidth: line ? 2 : s.outline ? 1.5 : 0, pointRadius: line ? (cats.length > 30 ? 0 : 2.5) : 0, pointHoverRadius: 4,
           fill: area ? 'stack' : false, spanGaps: false, tension: 0,
           // Linjer over søylene, og utenfor stabelen.
-          order: line && !area ? 0 : 1, ...(line && !area && fig.chart !== 'line' ? {stack: '_line' + i} : {})};
+          order: line && !area ? 0 : 1, ...(line && !area && fig.chart !== 'line' ? {stack: '_line' + i} : {}),
+          ...(fig.barWidth && !line ? {barPercentage: fig.barWidth} : {}),
+          // Fylt flate bak søylene (lisensiert areal i 2024, fig. 5.21), utenfor stabelen.
+          ...(s.type === 'area' ? {type: 'line', fill: 'origin', backgroundColor: c, borderColor: c, borderWidth: 0,
+                                   pointRadius: 0, order: 2, stack: '_area' + i} : {})};
       });
 
   setChartTable(''); setProfile('');
-  const legend = fig.groups ? null : (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), s.color || rrColor(i, n), datasets[i].type === 'line' && !area, s.outline])
+  const legend = fig.groups ? null : (pie ? cats.map((c, i) => [c, rrColor(i, cats.length), false]) : ser.map((s, i) => [s.name + (s.axis === 'y2' ? ' (right axis)' : ''), s.color || rrColor(i, n), datasets[i].type === 'line' && !area && s.type !== 'area', s.outline])
     .concat(((fig.total && fig.total.series) || []).filter(t => !ser.some(s => s.name === t.name))
       .map(t => [t.name + ' (total only)', t.color || rrColor(0, 1), false, t.outline])));
   document.getElementById('chartArea').innerHTML = `${yearPills}
@@ -12215,9 +12219,19 @@ function drawNcsResources() {
     ...(hasY2 ? {y1: {position: 'right', beginAtZero: true, stacked: ser.filter(s => s.axis === 'y2' && s.type !== 'line').length > 1,
                       title: ttl(fig.y2), ticks: tick, grid: {display: false}}} : {}),
   };
+  // Stiplet loddrett strek med etikett ved en kategori (TFO/APA fra 2003).
+  const vline = fig.vline && {id: 'rrVline', afterDatasetsDraw(ch) {
+    const k = cats.indexOf(String(fig.vline.at));
+    if (k < 0) return;
+    const {ctx: c, chartArea: a, scales: {x}} = ch, px = Math.round(x.getPixelForValue(k)) + 0.5;
+    c.save(); c.strokeStyle = '#e8002a'; c.lineWidth = 1.5; c.setLineDash([6, 4]);
+    c.beginPath(); c.moveTo(px, a.top + 16); c.lineTo(px, a.bottom); c.stroke();
+    c.setLineDash([]); c.fillStyle = '#e8002a'; c.font = '600 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
+    c.fillText(fig.vline.label, px, a.top); c.restore();
+  }};
   chartInstance = new Chart(document.getElementById('prodChart').getContext('2d'), {
     type: pie ? 'doughnut' : fig.chart === 'line' || area ? 'line' : 'bar',
-    data: {labels: cats, datasets},
+    data: {labels: cats, datasets}, plugins: vline ? [vline] : [],
     options: {
       responsive: true, maintainAspectRatio: false, ...(hbar ? {indexAxis: 'y'} : {}),
       interaction: pie ? {mode: 'nearest', intersect: true} : {mode: 'index', intersect: false},

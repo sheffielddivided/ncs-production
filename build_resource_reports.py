@@ -181,6 +181,9 @@ CAT_MAP = {
 #   skip     arket har ikke tallgrunnlag
 #   add      [(navn, ark, [serier])]: ny serie som summen av serier i et
 #            annet ark i samme rapport (der Sodir har delt figurene opp)
+#   area     serier tegnet som fylt flate bak søylene
+#   vline    {'at': kategori, 'label': tekst}: stiplet loddrett strek
+#   barWidth søylebredde som andel av plassen (standard Chart.js 0.9)
 #   colors   {serie: farge}; outline: serier tegnet som omriss uten fyll
 #   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
 #            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
@@ -253,7 +256,9 @@ STYLE = {
                                            ('Resources in discoveries', ['Resources in discoveries']),
                                            ('Undiscovered resources - open areas', ['Undiscovered resources - open']),
                                            ('Undiscovered resources - unopened areas', ['Undiscovered resources - unopened'])]}},
-        'Fig 5.21': {'chart': 'line'},
+        'Fig 5.21': {'area': ['Licensed'], 'x': '-', 'barWidth': 0.5,
+                     'colors': {'Licensed': '#5066b5', 'Awarded': '#92cdf0', 'Relinquished': '#b3b3b3'},
+                     'vline': {'at': 2003, 'label': 'APA'}},
         'Fig. 5.26': {'line': ['Accumulated'], 'y2': ['Number of'], 'y2bar': True},
         'Fig. 5.28': {'stacked': False},
         'Fig. 5.29': {'y2': ['Average annual'], 'y2Title': 'Million scm oe per field'},
@@ -375,6 +380,8 @@ def build_figure(ws, st, wb=None, style=None):
                 s['type'] = 'line'
         elif match(s['name'], st.get('line', [])):
             s['type'] = 'line'
+        elif match(s['name'], st.get('area', [])):
+            s['type'] = 'area'
     # Figurnummeret tas fra arknavnet: Sodir har kopiert ark uten å rette
     # nummeret i arket. Faktabokser har ikke nummer.
     m = re.match(r'^Fig\.?\s*([\d.]+)$', ws.title)
@@ -393,6 +400,8 @@ def build_figure(ws, st, wb=None, style=None):
         'series': series,
         'groups': groups,
         'total': total,
+        'vline': st.get('vline'),
+        'barWidth': st.get('barWidth'),
     }
     return {k: v for k, v in fig.items() if v not in (None, '')}
 
