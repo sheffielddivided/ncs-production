@@ -12415,8 +12415,10 @@ function drawRrWaterfall(fig, rep, head, setTitle) {
       interaction: {mode: 'index', intersect: false},
       plugins: {legend: {display: false}, tooltip: {filter: it => it.dataset.label !== '_base', callbacks: {
         label: c => ` ${c.dataset.label}: ${rrFmt(c.parsed.y)}`,
-        footer: it => it.length ? `Total: ${rrFmt(totals[it[0].dataIndex])}${counts ? ` · ${counts[it[0].dataIndex]} projects` : ''}` : ''}}},
-      scales: {x: {stacked: true, grid: {display: false}, ticks: {font: {size: 11, weight: '600'}, padding: counts ? 36 : 4}},
+        footer: it => it.length ? `Total: ${rrFmt(totals[it[0].dataIndex])}${counts ? ` · ${counts[it[0].dataIndex]} ${w.unit || ''}` : ''}` : ''}}},
+      scales: {x: {stacked: true, grid: {display: false}, ticks: {font: {size: 11, weight: '600'}, padding: counts ? 36 : 4,
+                        // Lange navn brytes over flere linjer.
+                        callback: (v, k) => cats[k].length > 24 ? cats[k].replace(/(.{1,24})(\s|$)/g, '$1\n').trim().split('\n') : cats[k]}},
                y: {stacked: true, beginAtZero: true, ticks: {font: {size: 9}},
                    title: {display: true, text: fig.y, color: '#4a5568', font: {size: 10}}, grid: {color: 'rgba(0,0,0,0.05)'}}}},
   });
@@ -12427,7 +12429,7 @@ function drawRrWaterfall(fig, rep, head, setTitle) {
     series: ser.map(s => ({name: s.name, type: 'bar', color: pptHex(s.color), values: [...keep.map(i => s.data[i]), sumOf(s)]}))};
   document.getElementById('downloadBtn').disabled = false;
   setTitle();
-  setInfo(`<strong>Source:</strong> ${esc(fig.source || 'Norwegian Offshore Directorate')}, <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a>, background data (Excel) &nbsp;|&nbsp; Each measure is stacked on top of the ones before it; the total includes ${(w.fold || []).map(c => c.toLowerCase()).join(', ') || 'all measures'} (${rrFmt(all.filter((_, i) => !keep.includes(i)).reduce((a, v) => a + v, 0))} ${esc((fig.y || '').toLowerCase())}${cnt ? `, ${(w.fold || []).reduce((a, c) => a + (cnt.data[fig.cats.indexOf(c)] || 0), 0)} projects` : ''})`);
+  setInfo(`<strong>Source:</strong> ${esc(fig.source || 'Norwegian Offshore Directorate')}, <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a>, background data (Excel) &nbsp;|&nbsp; Each bar is stacked on top of the ones before it${(w.fold || []).length ? `; the total includes ${(w.fold || []).map(c => c.toLowerCase()).join(', ') || 'all measures'} (${rrFmt(all.filter((_, i) => !keep.includes(i)).reduce((a, v) => a + v, 0))} ${esc((fig.y || '').toLowerCase())}${cnt ? `, ${(w.fold || []).reduce((a, c) => a + (cnt.data[fig.cats.indexOf(c)] || 0), 0)} ${w.unit || ''}` : ''})` : ''}`);
   setChartTable(`<details class="rr-data"><summary>Show data</summary><table class="res-table">
       <caption>${esc(fig.title)}</caption><thead><tr><th>Measure</th>${fig.series.map(s => `<th>${esc(s.name)}</th>`).join('')}<th>Total</th></tr></thead>
       <tbody>${fig.cats.map((c, i) => `<tr><td>${esc(c)}</td>${fig.series.map(s => `<td>${rrFmt(s.data[i])}</td>`).join('')}<td>${rrFmt(all[i])}</td></tr>`).join('')}</tbody>

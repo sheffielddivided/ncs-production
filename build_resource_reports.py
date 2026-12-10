@@ -191,6 +191,7 @@ CAT_MAP = {
 #   endLabels seriene får navnet sitt ved enden av linjen, i seriens farge
 #   smooth   linjene tegnes glatte
 #   catRename {kategori: nytt navn}
+#   seriesOrder [serier]: rekkefølgen seriene stables i (nederst først)
 #   waterfall {'total': navn, 'count': serie, 'fold': [kategorier]}: hvert
 #            tiltak flyter oppå summen av de forrige, og en totalsøyle til
 #            slutt; fold-kategorier har ingen egen søyle, men er med i
@@ -216,8 +217,14 @@ STYLE = {
                      'catRename': {'Late-life production': 'Late-phase production',
                                    'Injection and advanced recovery methods': 'Advanced methods (EOGR)'},
                      'rename': {1: 'Gas', 2: 'Liquids'}, 'colors': {'Gas': '#e8002a', 'Liquids': '#00a33b'},
-                     'waterfall': {'total': 'Total incl. other', 'count': 'Number of projects', 'fold': ['Other']}},
-        'Fig. 3.13': {'swap': True, 'y2': ['Number of projects']},
+                     'waterfall': {'total': 'Total incl. other', 'count': 'Number of projects', 'unit': 'projects', 'fold': ['Other']}},
+        'Fig. 3.13': {'swap': True, 'chart': 'waterfall', 'x': '-', 'sortBy': ['Liquids', 'Gas'],
+                      'title': 'Possible development solutions for the development of discoveries',
+                      'catRename': {'Well(s) from an existing facility': 'Well(s) from existing facility',
+                                    'Subsea development tied back to an existing facility': 'Subsea development tied back to existing facility'},
+                      'rename': {0: 'Number of discoveries', 1: 'Liquids', 2: 'Gas'}, 'seriesOrder': ['Number of discoveries', 'Gas', 'Liquids'],
+                      'colors': {'Gas': '#e8002a', 'Liquids': '#00a33b'},
+                      'waterfall': {'total': 'Total', 'count': 'Number of discoveries', 'unit': 'discoveries'}},
         'Fig. 4.2': {'y2': ['Oil price']},
         'Fig. 4.3': {'y2': ['Oil price']},
         'Fig. 4.4': {'y2': ['Number of active']},
@@ -415,6 +422,9 @@ def build_figure(ws, st, wb=None, style=None):
     # nummeret i arket. Faktabokser har ikke nummer.
     m = re.match(r'^Fig\.?\s*([\d.]+)$', ws.title)
     num_ = m.group(1) if m else None
+    if st.get('seriesOrder'):
+        rank = {n: i for i, n in enumerate(st['seriesOrder'])}
+        series = sorted(series, key=lambda s: rank.get(s['name'], -1))
     if st.get('sortBy'):
         keys = [s for s in series if any(s['name'].startswith(p) for p in st['sortBy'])]
         order = sorted(range(len(cats)), key=lambda i: -sum(s['data'][i] or 0 for s in keys))
