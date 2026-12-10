@@ -12537,7 +12537,7 @@ function drawNcsResources() {
   const val = hbar ? 'x' : 'y', cat = hbar ? 'y' : 'x';
   const scales = pie ? {} : {
     [cat]: {stacked, ticks: {...tick, autoSkip: !hbar, maxRotation: 45, maxTicksLimit: hbar ? undefined : 20}, grid: {display: false}, title: ttl(fig.x)},
-    [val]: {stacked, beginAtZero: true, title: ttl(fig.y), ticks: tick, grid: {color: 'rgba(0,0,0,0.05)'}},
+    [val]: {stacked, beginAtZero: true, ...(fig.yMax ? {max: fig.yMax} : {}), title: ttl(fig.y), ticks: tick, grid: {color: 'rgba(0,0,0,0.05)'}},
     ...(hasY2 ? {y1: {position: 'right', beginAtZero: true, stacked: ser.filter(s => s.axis === 'y2' && s.type !== 'line').length > 1,
                       title: ttl(fig.y2), ticks: tick, grid: {display: false}}} : {}),
   };
@@ -12561,9 +12561,42 @@ function drawNcsResources() {
     });
     c.restore();
   }};
+  // Søyler over yMax kuttes med tonet topp og merkelapp (funnmengden i 2010,
+  // 2026, fig. 4.7); stiplet snittstrek over en periode (hline).
+  const clip = (fig.yMax || fig.hline) && {id: 'rrClip', afterDatasetsDraw(ch) {
+    const {ctx: c, chartArea: a, scales: {x, y}} = ch;
+    c.save();
+    if (fig.hline) {
+      const h = fig.hline, k0 = cats.indexOf(String(h.from)), k1 = cats.indexOf(String(h.to));
+      if (k0 >= 0 && k1 >= 0) {
+        const py = Math.round(y.getPixelForValue(h.value)) + 0.5, x0 = x.getPixelForValue(k0) - 8, x1 = x.getPixelForValue(k1) + 8;
+        c.strokeStyle = '#6b7685'; c.lineWidth = 1; c.setLineDash([3, 3]);
+        c.beginPath(); c.moveTo(x0, py); c.lineTo(x1, py); c.stroke(); c.setLineDash([]);
+        const t = `${h.label}: ${Math.round(h.value)} ${fig.y ? fig.y.replace(/^Million scm oe$/i, 'mn scm oe') : ''}`;
+        c.font = '11px sans-serif'; const tw = c.measureText(t).width;
+        c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(x1 - tw - 4, py - 17, tw + 6, 14);
+        c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillStyle = '#4a5568'; c.fillText(t, x1, py - 4);
+      }
+    }
+    if (fig.yMax) ch.data.datasets.forEach((d, i) => {
+      if (d.type === 'line') return;
+      d.data.forEach((v, k) => {
+        if (v == null || v <= fig.yMax) return;
+        const el = ch.getDatasetMeta(i).data[k], fade = (a.bottom - a.top) * 0.35;
+        const g = c.createLinearGradient(0, a.top, 0, a.top + fade);
+        g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = g; c.fillRect(el.x - el.width / 2 - 1, a.top, el.width + 2, fade);
+        const t = (fig.clipLabel || '{cat}: {value}').replace('{cat}', cats[k]).replace('{value}', Math.round(v));
+        c.font = '11px sans-serif'; const w = c.measureText(t).width + 14, bx = el.x + el.width / 2 + 6;
+        c.fillStyle = '#fff'; c.strokeStyle = '#c3cad3'; c.fillRect(bx, a.top + 4, w, 22); c.strokeRect(bx + 0.5, a.top + 4.5, w, 22);
+        c.fillStyle = '#4a5568'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(t, bx + 7, a.top + 15);
+      });
+    });
+    c.restore();
+  }};
   chartInstance = new Chart(document.getElementById('prodChart').getContext('2d'), {
     type: pie ? 'doughnut' : fig.chart === 'line' || area ? 'line' : 'bar',
-    data: {labels: cats, datasets}, plugins: [vline, endLabels].filter(Boolean),
+    data: {labels: cats, datasets}, plugins: [vline, endLabels, clip].filter(Boolean),
     options: {
       responsive: true, maintainAspectRatio: false, ...(hbar ? {indexAxis: 'y'} : {}),
       ...(endLabels ? {layout: {padding: {right: 48}}} : {}),
