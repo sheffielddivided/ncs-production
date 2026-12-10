@@ -362,7 +362,22 @@ på kart (`rigProject` / `rigBaseLayers` som riggsporet, stiplet over hull i
 sporet) og turene i perioden (30 dager / 3 / 6 måneder / alt). En tur er fra
 ankomsten til et lastefelt til ankomsten til neste; anløpene samles fra alle
 feltene i `shipping.json` og slås sammen som i huben (`SHIP_GAP_H`). Klikk på
-en tur viser den alene, zoomet inn. Avspilling som for riggene (`tkToggle`, `tkRender`, `rigPosAt`): markøren går langs turen eller hele perioden, med 6 timer – 1 uke per sekund og en tidslinje; strekningen som er seilt tegnes mørk, og markøren er blekere over hull i sporet. Adressen: `xt` = MMSI, `xv` = turens
+en tur viser den alene, zoomet inn. Avspilling som for riggene (`tkToggle`, `tkRender`, `rigPosAt`): markøren går langs turen eller hele perioden, med 6 timer – 1 uke per sekund og en tidslinje; strekningen som er seilt tegnes mørk, og markøren er blekere over hull i sporet.
+
+Turer ut av dekningen (`tankerAway`, `awayHtml`, i «To» i begge tabellene):
+når «to» er en utseiling, er turen det første hullet i skipets spor på minst
+`AWAY_MIN_H` (12) timer etter avgang, slått sammen med senere hull når skipet
+var under `VISIBLE_H` (36) timer innom dekningen imellom, og aldri forbi neste
+anløp. Losset: dypgangen da skipet kom tilbake (siste melding i
+`tanker_obs.json` innen et døgn) minst `DISCHARGE_M` (1,5 m) under dypgangen
+ved avgang, ellers fordi skipet lastet igjen etterpå (et skytteltankskip kan
+ikke laste to ganger uten å losse); «draught unchanged» når dypgangen er målt
+og ikke endret. Hull som (nesten) alle skipene har samtidig (`tankerHoles`,
+≥ 95 % av skipene, f.eks. 31. okt – 9. nov 2026), er hull i Kystverkets data:
+turen vises da som «away ≤ n days». Har skipet meldt en kjent havn som
+AIS-destinasjon (`PORT_XY`, koordinater for havnene i `AIS_PORT`), legges
+havnen inn som et anslått veipunkt midt i det lengste hullet på turen, så
+kartet og avspillingen går stiplet via havnen (blå sirkel). Adressen: `xt` = MMSI, `xv` = turens
 ankomst (minutter siden 1970).
 
 ### `data/licensees.json` — eierandeler over tid
