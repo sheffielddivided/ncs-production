@@ -185,6 +185,7 @@ CAT_MAP = {
 #   vline    {'at': kategori, 'label': tekst}: stiplet loddrett strek
 #   barWidth søylebredde som andel av plassen (standard Chart.js 0.9)
 #   sumCat   navn på en ekstra kategori med summen av de andre (etter transpose)
+#   skipNull søyler uten verdi tar ikke plass i gruppen
 #   colors   {serie: farge}; outline: serier tegnet som omriss uten fyll
 #   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
 #            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
@@ -267,7 +268,9 @@ STYLE = {
         'Fig. 5.24': {'transpose': True, 'stacked': False, 'sumCat': 'Total', 'x': '-',
                       'colors': {'2014-2018': '#00c264', '2019-2023': '#f5c400'}},
         'Fig. 5.26': {'line': ['Accumulated'], 'y2': ['Number of'], 'y2bar': True},
-        'Fig. 5.28': {'stacked': False},
+        'Fig. 5.28': {'transpose': True, 'stacked': False, 'skipNull': True, 'x': '-', 'y': 'Million scm oe',
+                      'colors': {'1967-1973': '#382ca3', '1974-1983': '#f5c400', '1984-1993': '#00a83b',
+                                 '1994-2003': '#3a85d9', '2004-2013': '#8f0080', '2014-2023': '#e8001c'}},
         'Fig. 5.29': {'y2': ['Average annual'], 'y2Title': 'Million scm oe per field'},
         'Fig. 5.30': {'stacked': False},
         'funnrate': {'y2': ['Success rate'], 'pct': ['Success rate'], 'y2Title': 'Technical success rate, %', 'x': 'Period'},
@@ -413,6 +416,7 @@ def build_figure(ws, st, wb=None, style=None):
         'total': total,
         'vline': st.get('vline'),
         'barWidth': st.get('barWidth'),
+        'skipNull': st.get('skipNull'),
     }
     return {k: v for k, v in fig.items() if v not in (None, '')}
 

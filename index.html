@@ -12192,7 +12192,7 @@ function drawNcsResources() {
           fill: area ? 'stack' : false, spanGaps: false, tension: 0,
           // Linjer over søylene, og utenfor stabelen.
           order: line && !area ? 0 : 1, ...(line && !area && fig.chart !== 'line' ? {stack: '_line' + i} : {}),
-          ...(fig.barWidth && !line ? {barPercentage: fig.barWidth} : {}),
+          ...(fig.barWidth && !line ? {barPercentage: fig.barWidth} : {}), ...(fig.skipNull ? {skipNull: true} : {}),
           // Fylt flate bak søylene (lisensiert areal i 2024, fig. 5.21), utenfor stabelen.
           ...(s.type === 'area' ? {type: 'line', fill: 'origin', backgroundColor: c, borderColor: c, borderWidth: 0,
                                    pointRadius: 0, order: 2, stack: '_area' + i} : {})};
