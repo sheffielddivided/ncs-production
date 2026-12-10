@@ -187,6 +187,16 @@ CAT_MAP = {
 #   sumCat   navn på en ekstra kategori med summen av de andre (etter transpose)
 #   skipNull søyler uten verdi tar ikke plass i gruppen
 #   colors   {serie: farge}; outline: serier tegnet som omriss uten fyll
+#   band     [lav, høy]: grå flate mellom to linjeserier (scenariospenn)
+#   endLabels seriene får navnet sitt ved enden av linjen, i seriens farge
+#   smooth   linjene tegnes glatte
+#   catRename {kategori: nytt navn}
+#   seriesOrder [serier]: rekkefølgen seriene stables i (nederst først)
+#   waterfall {'total': navn, 'count': serie, 'fold': [kategorier]}: hvert
+#            tiltak flyter oppå summen av de forrige, og en totalsøyle til
+#            slutt; fold-kategorier har ingen egen søyle, men er med i
+#            totalen; count-serien vises som tall i sirkler under søylene
+#   sortBy   [serier]: kategoriene sorteres synkende på summen av seriene
 #   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
 #            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
 #   split    kategorier som «Liquids - North Sea» deles i gruppe og kategori:
@@ -197,13 +207,24 @@ STYLE = {
     2026: {
         'Fig. 1.5': {'drop': ['Mn bbl/day']},
         'Fig. 1.8': {'line': ['Number of active']},
-        'Fig. 1.10': {'chart': 'line'},
+        'Fig. 1.10': {'chart': 'line', 'x': '-', 'band': ['Low', 'High'], 'endLabels': True, 'smooth': True,
+                      'colors': {'Historical production': '#b3b3b3', 'Base': '#4a6fb5', 'High': '#8e0a8e', 'Low': '#ef7d00'}},
         'Fig. 3.1': {'line': ['Total production'], 'y2': ['Fields', 'Non-producing'], 'y2bar': True},
         'Fig. 3.2': {'y2': ['Share of gas'], 'y2Title': 'Share of gas, %'},
         'Fig. 3.4': {'y2': ['Operating costs per', 'Production']},
-        'Fig. 3.5': {'chart': 'hbar', 'drop': ['Total remaining'], 'y': 'Million scm oil', 'x': 'Field'},
-        'Fig. 3.6': {'y2': ['Number of projects'], 'x': 'Measure'},
-        'Fig. 3.13': {'swap': True, 'y2': ['Number of projects']},
+        'Fig. 3.5': {'chart': 'hbar', 'drop': ['Total remaining'], 'sortBy': ['Remaining'], 'y': 'Million scm oil', 'x': 'Field'},
+        'Fig. 3.6': {'chart': 'waterfall', 'x': '-', 'title': 'Concrete measures awaiting development decision reported in 2025',
+                     'catRename': {'Late-life production': 'Late-phase production',
+                                   'Injection and advanced recovery methods': 'Advanced methods (EOGR)'},
+                     'rename': {1: 'Gas', 2: 'Liquids'}, 'colors': {'Gas': '#e8002a', 'Liquids': '#00a33b'},
+                     'waterfall': {'total': 'Total incl. other', 'count': 'Number of projects', 'unit': 'projects', 'fold': ['Other']}},
+        'Fig. 3.13': {'swap': True, 'chart': 'waterfall', 'x': '-', 'sortBy': ['Liquids', 'Gas'],
+                      'title': 'Possible development solutions for the development of discoveries',
+                      'catRename': {'Well(s) from an existing facility': 'Well(s) from existing facility',
+                                    'Subsea development tied back to an existing facility': 'Subsea development tied back to existing facility'},
+                      'rename': {0: 'Number of discoveries', 1: 'Liquids', 2: 'Gas'}, 'seriesOrder': ['Number of discoveries', 'Gas', 'Liquids'],
+                      'colors': {'Gas': '#e8002a', 'Liquids': '#00a33b'},
+                      'waterfall': {'total': 'Total', 'count': 'Number of discoveries', 'unit': 'discoveries'}},
         'Fig. 4.2': {'y2': ['Oil price']},
         'Fig. 4.3': {'y2': ['Oil price']},
         'Fig. 4.4': {'y2': ['Number of active']},
@@ -336,6 +357,7 @@ def build_figure(ws, st, wb=None, style=None):
         cats, series = [s['name'] for s in series], [
             {'name': str(c), 'data': [s['data'][i] for s in series]} for i, c in enumerate(cats)]
     cats = [CAT_MAP.get(c, c) if isinstance(c, str) else c for c in cats]
+    cats = [st.get('catRename', {}).get(c, c) for c in cats]
     if st.get('sumCat'):
         cats = cats + [st['sumCat']]
         for s in series:
@@ -400,6 +422,15 @@ def build_figure(ws, st, wb=None, style=None):
     # nummeret i arket. Faktabokser har ikke nummer.
     m = re.match(r'^Fig\.?\s*([\d.]+)$', ws.title)
     num_ = m.group(1) if m else None
+    if st.get('seriesOrder'):
+        rank = {n: i for i, n in enumerate(st['seriesOrder'])}
+        series = sorted(series, key=lambda s: rank.get(s['name'], -1))
+    if st.get('sortBy'):
+        keys = [s for s in series if any(s['name'].startswith(p) for p in st['sortBy'])]
+        order = sorted(range(len(cats)), key=lambda i: -sum(s['data'][i] or 0 for s in keys))
+        cats = [cats[i] for i in order]
+        for s in series:
+            s['data'] = [s['data'][i] for i in order]
     fig = {
         'id': ws.title,
         'num': num_,
@@ -417,6 +448,10 @@ def build_figure(ws, st, wb=None, style=None):
         'vline': st.get('vline'),
         'barWidth': st.get('barWidth'),
         'skipNull': st.get('skipNull'),
+        'band': st.get('band'),
+        'endLabels': st.get('endLabels'),
+        'smooth': st.get('smooth'),
+        'waterfall': st.get('waterfall'),
     }
     return {k: v for k, v in fig.items() if v not in (None, '')}
 
@@ -506,9 +541,37 @@ def build_undiscovered(year):
         'sourceUrl': u['url'],
         'cats': [r[0] for r in u['rows']],
         'series': [{'name': c, 'data': [r[1 + k // 3][k % 3] for r in u['rows']]} for k, c in enumerate(cols)],
-        'panels': [{'name': n, 'items': [{'name': 'Liquids', 'p95': rows[n][1][0], 'mean': rows[n][1][1], 'p05': rows[n][1][2]},
-                                         {'name': 'Gas', 'p95': rows[n][2][0], 'mean': rows[n][2][1], 'p05': rows[n][2][2]}]}
+        'panels': [{'name': n, 'items': [{'name': 'Liquids', 'lo': rows[n][1][0], 'mean': rows[n][1][1], 'hi': rows[n][1][2]},
+                                         {'name': 'Gas', 'lo': rows[n][2][0], 'mean': rows[n][2][1], 'hi': rows[n][2][2]}]}
                    for n in u['panels']],
+        'lo': 'P95', 'hi': 'P05', 'shape': 'lognormal',
+        'note': 'the curve between is a lognormal fit to P95 and P05, so only the end points and the expected value are Sodir\'s numbers; gas in billion Sm³ = million Sm³ o.e.',
+    }
+
+
+# Figur 3.17 i 2026-rapporten (kartlagt ressurspotensial i tette reservoarer)
+# har ingen tall, verken i bakgrunnsdataene eller i teksten. Lavt (P90) og
+# høyt (P10) estimat er lest av figuren, i millioner Sm³ o.e. (tilstedeværende).
+TIGHT = {
+    2026: {'num': '3.17', 'items': [('Liquids', 1110, 1580), ('Gas', 615, 1355)]},
+}
+
+
+def build_tight(year):
+    t = TIGHT.get(year)
+    if not t:
+        return None
+    return {
+        'id': 'tight', 'num': t['num'], 'chart': 'uncert',
+        'title': 'Mapped resource potential (resources in place) in tight reservoirs divided into liquids and gas',
+        'y': 'Million Sm³ o.e.', 'x': '', 'stacked': False,
+        'source': 'Norwegian Offshore Directorate; values read from the report figure',
+        'cats': [n for n, _, _ in t['items']],
+        'series': [{'name': 'Low estimate (P90)', 'data': [lo for _, lo, _ in t['items']]},
+                   {'name': 'High estimate (P10)', 'data': [hi for _, _, hi in t['items']]}],
+        'panels': [{'name': '', 'items': [{'name': n, 'lo': lo, 'hi': hi} for n, lo, hi in t['items']]}],
+        'lo': 'P90', 'hi': 'P10', 'shape': 'normal', 'itemLabels': True,
+        'note': 'the figure has no numbers, so the end points are read from the report figure (about ±10) and the curve between is a normal distribution',
     }
 
 
@@ -530,7 +593,7 @@ def build():
             else:
                 print(f'  {year} {ws.title}: hoppet over (ingen tabell)')
         # Figurer som ikke står i bakgrunnsdataene, satt inn etter figurnummer.
-        for extra in (build_overview(year), build_undiscovered(year)):
+        for extra in (build_overview(year), build_undiscovered(year), build_tight(year)):
             if extra:
                 k = next((i for i, f in enumerate(figs) if f.get('num') and fig_key(f) > fig_key(extra)), len(figs))
                 figs.insert(k, extra)

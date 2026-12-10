@@ -122,6 +122,7 @@
     .rr-ramp i{width:8px;height:10px;border-radius:2px;display:block;}
     .rr-un{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;}
     .chart-container.rr-unc{height:200px;}
+    .rr-un.rr-un1{grid-template-columns:minmax(0,1fr);}
     .rr-unt{font-size:0.82rem;font-weight:600;color:var(--navy);padding-left:44px;}
     .rr-data summary{cursor:pointer;font-size:0.78rem;color:var(--muted);padding:6px 2px;}
     @media (max-width: 899px){
@@ -12291,21 +12292,28 @@ function drawRrOverview(fig, rep, head, setTitle) {
 let rrMiniCharts = [];
 const RR_UN_COL = {Liquids: '#00a33b', Gas: '#e8002a'};
 function drawRrUncert(fig, rep, head, setTitle) {
-  const Z = 1.6449, N = 40, GAP = 0.15;
+  const Z = 1.6449, N = 48, GAP = 0.15;
+  // Normalfordelingens kvantil (tilnærming), brukt til S-formen.
+  const ninv = p => 4.91 * (p ** 0.14 - (1 - p) ** 0.14);
   const curve = it => {
-    const mu = (Math.log(it.p95) + Math.log(it.p05)) / 2, sg = (Math.log(it.p05) - Math.log(it.p95)) / (2 * Z);
+    if (fig.shape === 'normal') {
+      const a = 0.01, e = ninv(1 - a);
+      return {pts: Array.from({length: N + 1}, (_, k) => ({t: k / N, y: it.lo + (it.hi - it.lo) * (ninv(a + (1 - 2 * a) * k / N) + e) / (2 * e)}))};
+    }
+    const mu = (Math.log(it.lo) + Math.log(it.hi)) / 2, sg = (Math.log(it.hi) - Math.log(it.lo)) / (2 * Z);
     const q = t => Math.exp(mu + sg * Z * (2 * t - 1));
-    // Der kurven når forventningen (flaten er en kvantilkurve, P95 → P05).
-    const tm = Math.min(0.97, Math.max(0.03, (Math.log(it.mean) - mu) / (sg * Z) / 2 + 0.5));
-    return {pts: Array.from({length: N + 1}, (_, k) => ({t: k / N, y: q(k / N)})), tm, qm: q(tm)};
+    // Der kurven når forventningen (flaten er en kvantilkurve, lav → høy).
+    const tm = it.mean == null ? null : Math.min(0.97, Math.max(0.03, (Math.log(it.mean) - mu) / (sg * Z) / 2 + 0.5));
+    return {pts: Array.from({length: N + 1}, (_, k) => ({t: k / N, y: q(k / N)})), tm, qm: tm == null ? null : q(tm)};
   };
-  const ymax = Math.ceil(Math.max(...fig.panels.flatMap(p => p.items.map(i => i.p05))) / 500) * 500;
+  const ymax = Math.ceil(Math.max(...fig.panels.flatMap(p => p.items.map(i => i.hi))) / 500) * 500;
+  const one = fig.panels.length === 1;
   const items = fig.panels[0].items.map(i => i.name);
   document.getElementById('chartArea').innerHTML = `${head}
-        <div class="rr-un">${fig.panels.map((p, k) => `<div class="rr-unp"><div class="chart-container rr-unc"><canvas id="rrUn${k}"></canvas></div>
-          <div class="rr-unt">${esc(p.name)}</div></div>`).join('')}</div>
+        <div class="rr-un${one ? ' rr-un1' : ''}">${fig.panels.map((p, k) => `<div class="rr-unp"><div class="chart-container ${one ? 'rr-chart' : 'rr-unc'}"><canvas id="rrUn${k}"></canvas></div>
+          ${p.name ? `<div class="rr-unt">${esc(p.name)}</div>` : ''}</div>`).join('')}</div>
         <div class="legend-row">${items.map(n => `<div class="legend-item"><div class="legend-dot" style="background:${RR_UN_COL[n]}"></div>${esc(n)}</div>`).join('')}
-          <div class="legend-item" style="color:var(--muted)">Each shape runs from P95 (left) to P05 (right); the number marks the expected volume</div></div>
+          <div class="legend-item" style="color:var(--muted)">Each shape runs from ${fig.lo} (left) to ${fig.hi} (right)${fig.panels[0].items[0].mean != null ? '; the number marks the expected volume' : ''}</div></div>
       </div></div>`;
   if (chartInstance) chartInstance.destroy();
   if (rrTotalChart) { rrTotalChart.destroy(); rrTotalChart = null; }
@@ -12318,6 +12326,11 @@ function drawRrUncert(fig, rep, head, setTitle) {
       const {ctx: g, scales: {x, y}} = ch;
       g.save(); g.font = '700 12px sans-serif'; g.textAlign = 'right'; g.textBaseline = 'bottom';
       p.items.forEach((it, j) => {
+        if (fig.itemLabels) {
+          g.save(); g.font = '600 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillStyle = '#1a2b4a';
+          g.fillText(it.name, x.getPixelForValue(j * (1 + GAP) + 0.5), ch.chartArea.bottom + 6); g.restore();
+        }
+        if (cs[j].tm == null) return;
         const c = cs[j], px = x.getPixelForValue(j * (1 + GAP) + c.tm), py = y.getPixelForValue(c.qm);
         g.strokeStyle = '#1a2b4a'; g.lineWidth = 1; g.beginPath(); g.moveTo(px - 26, py); g.lineTo(px + 10, py); g.stroke();
         g.fillStyle = '#1a2b4a'; g.fillText(String(it.mean), px - 10, py - 2);
@@ -12328,8 +12341,9 @@ function drawRrUncert(fig, rep, head, setTitle) {
       type: 'line', data: {datasets}, plugins: [marks],
       options: {responsive: true, maintainAspectRatio: false, animation: false,
         plugins: {legend: {display: false}, tooltip: {mode: 'nearest', intersect: false, callbacks: {
-          title: () => p.name,
-          label: c => { const it = p.items[c.datasetIndex]; return ` ${it.name}: P95 ${it.p95} · expected ${it.mean} · P05 ${it.p05}`; }}}},
+          title: () => p.name || fig.title,
+          label: c => { const it = p.items[c.datasetIndex]; return ` ${it.name}: ${fig.lo} ${it.lo}${it.mean != null ? ` · expected ${it.mean}` : ''} · ${fig.hi} ${it.hi}`; }}}},
+        layout: {padding: {bottom: fig.itemLabels ? 24 : 0}},
         scales: {x: {type: 'linear', min: -0.05, max: 2 + GAP + 0.05, display: false},
                  y: {min: 0, max: ymax, ticks: {font: {size: 9}, stepSize: 500}, grid: {color: 'rgba(0,0,0,0.05)'},
                      title: {display: true, text: fig.y, color: '#4a5568', font: {size: 10}}}}},
@@ -12338,20 +12352,105 @@ function drawRrUncert(fig, rep, head, setTitle) {
   });
 
   // Eksport og tabell: hele tabell 3-1, også Barentshavet samlet og totalen.
-  lastLabels = fig.cats; lastXTitle = 'Sea area';
+  lastLabels = fig.cats; lastXTitle = one ? 'Product' : 'Sea area';
   lastDatasets = fig.series.map(s => ({label: s.name, data: s.data}));
-  pptSpec = {kind: 'cat', dir: 'col', labels: fig.panels.map(p => p.name), yTitle: fig.y,
-    series: items.map(n => ({name: `${n}, expected`, type: 'bar', color: pptHex(RR_UN_COL[n]),
-                             values: fig.panels.map(p => p.items.find(i => i.name === n).mean)}))};
+  pptSpec = one ? {kind: 'cat', dir: 'col', labels: items, yTitle: fig.y,
+      series: fig.series.map((s, k) => ({name: s.name, type: 'bar', color: pptHex(k ? '#e8002a' : '#00a33b'), values: s.data}))}
+    : {kind: 'cat', dir: 'col', labels: fig.panels.map(p => p.name), yTitle: fig.y,
+      series: items.map(n => ({name: `${n}, expected`, type: 'bar', color: pptHex(RR_UN_COL[n]),
+                               values: fig.panels.map(p => p.items.find(i => i.name === n).mean)}))};
   document.getElementById('downloadBtn').disabled = false;
   setTitle();
-  setInfo(`<strong>Source:</strong> Norwegian Offshore Directorate, <a href="${esc(fig.sourceUrl)}" target="_blank" rel="noopener">resource accounts 2025, undiscovered resources</a> (table 3-1) &nbsp;|&nbsp; This figure has no background data in the <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a> Excel file &nbsp;|&nbsp; <strong>Shapes:</strong> P95 at the left edge, P05 at the right; the curve between is a lognormal fit to P95 and P05, so only the end points and the expected value are Sodir's numbers &nbsp;|&nbsp; Gas in billion Sm³ = million Sm³ o.e.`);
-  const grp = ['Liquids', 'Gas', 'Total'];
+  const src = fig.sourceUrl ? `<a href="${esc(fig.sourceUrl)}" target="_blank" rel="noopener">${esc(fig.source)}</a>` : esc(fig.source || '');
+  setInfo(`<strong>Source:</strong> ${src} &nbsp;|&nbsp; This figure has no background data in the <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a> Excel file &nbsp;|&nbsp; <strong>Shapes:</strong> ${fig.lo} at the left edge, ${fig.hi} at the right; ${esc(fig.note || '')}`);
+  const grp = one ? null : ['Liquids', 'Gas', 'Total'];
   setChartTable(`<details class="rr-data"><summary>Show data</summary><table class="res-table">
-      <caption>Undiscovered resources per sea area, million Sm³ o.e.</caption>
-      <thead><tr><th></th>${grp.map(g => `<th colspan="3">${g}</th>`).join('')}</tr>
-        <tr><th>Sea area</th>${grp.map(() => '<th>P95</th><th>Expected</th><th>P05</th>').join('')}</tr></thead>
+      <caption>${esc(fig.title)}, ${esc(fig.y)}</caption>
+      <thead>${grp ? `<tr><th></th>${grp.map(g => `<th colspan="3">${g}</th>`).join('')}</tr>
+        <tr><th>Sea area</th>${grp.map(() => '<th>P95</th><th>Expected</th><th>P05</th>').join('')}</tr>`
+        : `<tr><th></th>${fig.series.map(s => `<th>${esc(s.name)}</th>`).join('')}</tr>`}</thead>
       <tbody>${fig.cats.map((c, i) => `<tr><td>${esc(c)}</td>${fig.series.map(s => `<td>${rrFmt(s.data[i])}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></details>`);
+}
+
+// Vannfall (2026, fig. 3.6): hvert tiltak flyter oppå summen av de forrige,
+// med seriene stablet i søylen, og en totalsøyle til slutt. Kategorier i
+// «fold» har ingen egen søyle, men er med i totalen. Antallet (prosjekter)
+// står i sirkler under søylene.
+function drawRrWaterfall(fig, rep, head, setTitle) {
+  const w = fig.waterfall, cnt = fig.series.find(s => s.name === w.count);
+  const ser = fig.series.filter(s => s !== cnt);
+  const all = fig.cats.map((_, i) => ser.reduce((a, s) => a + (s.data[i] || 0), 0));
+  const keep = fig.cats.map((c, i) => i).filter(i => !(w.fold || []).includes(fig.cats[i]));
+  const cats = [...keep.map(i => fig.cats[i]), w.total];
+  const sumOf = s => s.data.reduce((a, v) => a + (v || 0), 0);
+  const base = []; let run = 0;
+  keep.forEach(i => { base.push(run); run += all[i]; });
+  base.push(0);
+  const totals = [...keep.map(i => all[i]), all.reduce((a, v) => a + v, 0)];
+  const counts = cnt && [...keep.map(i => cnt.data[i]), sumOf(cnt)];
+  const datasets = [{label: '_base', data: base, backgroundColor: 'transparent', borderWidth: 0, stack: 'w'},
+    ...ser.map(s => ({label: s.name, data: [...keep.map(i => s.data[i]), sumOf(s)], backgroundColor: s.color,
+                      borderColor: 'rgba(0,0,0,0.55)', borderWidth: 1, stack: 'w'}))];
+  const f0 = v => Math.round(v).toLocaleString('en');
+  const marks = {id: 'rrWf', afterDatasetsDraw(ch) {
+    const {ctx: g, chartArea: a, scales: {x, y}} = ch, last = cats.length - 1;
+    g.save(); g.textAlign = 'center';
+    cats.forEach((_, k) => {
+      const px = x.getPixelForValue(k), top = y.getPixelForValue(base[k] + totals[k]);
+      g.fillStyle = '#1a2b4a'; g.font = '600 12px sans-serif'; g.textBaseline = 'bottom'; g.fillText(f0(totals[k]), px, top - 3);
+      // Stiplet strek fra toppen av hver søyle til neste.
+      if (k < last) {
+        const m = ch.getDatasetMeta(1).data[k], n = ch.getDatasetMeta(1).data[k + 1];
+        g.strokeStyle = '#9aa5b1'; g.setLineDash([3, 3]); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(m.x + m.width / 2, top); g.lineTo(n.x - n.width / 2 + (k + 1 === last ? 0 : 0), top); g.stroke(); g.setLineDash([]);
+      }
+      // Verdiene inne i totalsøylen.
+      if (k === last) {
+        let acc = 0; g.fillStyle = '#fff'; g.font = '600 12px sans-serif'; g.textBaseline = 'middle';
+        ser.forEach(s => { const v = sumOf(s); g.fillText(f0(v), px, y.getPixelForValue(acc + v / 2)); acc += v; });
+      }
+      if (counts) {
+        const cy = a.bottom + 18;
+        g.fillStyle = '#d5dae1'; g.strokeStyle = '#6b7685'; g.lineWidth = 1;
+        g.beginPath(); g.arc(px, cy, 12, 0, 2 * Math.PI); g.fill(); g.stroke();
+        g.fillStyle = '#1a2b4a'; g.font = '600 10px sans-serif'; g.textBaseline = 'middle'; g.fillText(String(counts[k]), px, cy);
+      }
+    });
+    g.restore();
+  }};
+  document.getElementById('chartArea').innerHTML = `${head}
+        <div class="chart-container rr-chart"><canvas id="prodChart"></canvas></div>
+        <div class="legend-row">${ser.slice().reverse().map(s => `<div class="legend-item"><div class="legend-dot" style="background:${s.color}"></div>${esc(s.name)}</div>`).join('')}
+          ${counts ? `<div class="legend-item"><div class="legend-dot" style="background:#d5dae1;border-radius:50%;box-shadow:inset 0 0 0 1px #6b7685"></div>${esc(w.count)}</div>` : ''}</div>
+      </div></div>`;
+  if (chartInstance) chartInstance.destroy();
+  if (rrTotalChart) { rrTotalChart.destroy(); rrTotalChart = null; }
+  rrMiniCharts.forEach(c => c.destroy()); rrMiniCharts = [];
+  chartInstance = new Chart(document.getElementById('prodChart').getContext('2d'), {
+    type: 'bar', data: {labels: cats, datasets}, plugins: [marks],
+    options: {responsive: true, maintainAspectRatio: false, layout: {padding: {top: 16}},
+      interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {display: false}, tooltip: {filter: it => it.dataset.label !== '_base', callbacks: {
+        label: c => ` ${c.dataset.label}: ${rrFmt(c.parsed.y)}`,
+        footer: it => it.length ? `Total: ${rrFmt(totals[it[0].dataIndex])}${counts ? ` · ${counts[it[0].dataIndex]} ${w.unit || ''}` : ''}` : ''}}},
+      scales: {x: {stacked: true, grid: {display: false}, ticks: {font: {size: 11, weight: '600'}, padding: counts ? 36 : 4,
+                        // Lange navn brytes over flere linjer.
+                        callback: (v, k) => cats[k].length > 24 ? cats[k].replace(/(.{1,24})(\s|$)/g, '$1\n').trim().split('\n') : cats[k]}},
+               y: {stacked: true, beginAtZero: true, ticks: {font: {size: 9}},
+                   title: {display: true, text: fig.y, color: '#4a5568', font: {size: 10}}, grid: {color: 'rgba(0,0,0,0.05)'}}}},
+  });
+
+  lastLabels = fig.cats; lastXTitle = 'Measure';
+  lastDatasets = fig.series.map(s => ({label: s.name, data: s.data}));
+  pptSpec = {kind: 'cat', dir: 'col', stacked: true, labels: cats, yTitle: fig.y,
+    series: ser.map(s => ({name: s.name, type: 'bar', color: pptHex(s.color), values: [...keep.map(i => s.data[i]), sumOf(s)]}))};
+  document.getElementById('downloadBtn').disabled = false;
+  setTitle();
+  setInfo(`<strong>Source:</strong> ${esc(fig.source || 'Norwegian Offshore Directorate')}, <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a>, background data (Excel) &nbsp;|&nbsp; Each bar is stacked on top of the ones before it${(w.fold || []).length ? `; the total includes ${(w.fold || []).map(c => c.toLowerCase()).join(', ') || 'all measures'} (${rrFmt(all.filter((_, i) => !keep.includes(i)).reduce((a, v) => a + v, 0))} ${esc((fig.y || '').toLowerCase())}${cnt ? `, ${(w.fold || []).reduce((a, c) => a + (cnt.data[fig.cats.indexOf(c)] || 0), 0)} ${w.unit || ''}` : ''})` : ''}`);
+  setChartTable(`<details class="rr-data"><summary>Show data</summary><table class="res-table">
+      <caption>${esc(fig.title)}</caption><thead><tr><th>Measure</th>${fig.series.map(s => `<th>${esc(s.name)}</th>`).join('')}<th>Total</th></tr></thead>
+      <tbody>${fig.cats.map((c, i) => `<tr><td>${esc(c)}</td>${fig.series.map(s => `<td>${rrFmt(s.data[i])}</td>`).join('')}<td>${rrFmt(all[i])}</td></tr>`).join('')}</tbody>
     </table></details>`);
 }
 
@@ -12381,6 +12480,10 @@ function drawNcsResources() {
     setChartTable(''); setProfile('');
     return drawRrOverview(fig, rep, `${yearPills}<div class="rr-wrap">${list}<div class="rr-main">${nav}`, title);
   }
+  if (fig.chart === 'waterfall') {
+    setChartTable(''); setProfile('');
+    return drawRrWaterfall(fig, rep, `${yearPills}<div class="rr-wrap">${list}<div class="rr-main">${nav}`, title);
+  }
   if (fig.chart === 'uncert') {
     setChartTable(''); setProfile('');
     return drawRrUncert(fig, rep, `${yearPills}<div class="rr-wrap">${list}<div class="rr-main">${nav}`, title);
@@ -12400,7 +12503,10 @@ function drawNcsResources() {
           type: line ? 'line' : 'bar', ...(hbar ? {} : {yAxisID: s.axis === 'y2' ? 'y1' : 'y'}),
           backgroundColor: s.outline ? '#fff' : area ? rrColor(i, n, 0.55) : c, borderColor: line ? c.replace(/[\d.]+\)$/, '1)') : c,
           borderWidth: line ? 2 : s.outline ? 1.5 : 0, pointRadius: line ? (cats.length > 30 ? 0 : 2.5) : 0, pointHoverRadius: 4,
-          fill: area ? 'stack' : false, spanGaps: false, tension: 0,
+          fill: area ? 'stack' : false, spanGaps: false, tension: fig.smooth ? 0.35 : 0,
+          // Grå flate mellom lav og høy (scenariospenn, 2026, fig. 1.10).
+          ...(fig.band && s.name === fig.band[1] ? {fill: {target: ser.findIndex(x => x.name === fig.band[0]), above: 'rgba(0,0,0,0.11)', below: 'rgba(0,0,0,0.11)'},
+                                                    backgroundColor: c} : {}),
           // Linjer over søylene, og utenfor stabelen.
           order: line && !area ? 0 : 1, ...(line && !area && fig.chart !== 'line' ? {stack: '_line' + i} : {}),
           ...(fig.barWidth && !line ? {barPercentage: fig.barWidth} : {}), ...(fig.skipNull ? {skipNull: true} : {}),
@@ -12445,11 +12551,22 @@ function drawNcsResources() {
     c.setLineDash([]); c.fillStyle = '#e8002a'; c.font = '600 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
     c.fillText(fig.vline.label, px, a.top); c.restore();
   }};
+  // Serienavnet ved enden av hver linje, i seriens farge (scenarioene i 2026, fig. 1.10).
+  const endLabels = fig.endLabels && {id: 'rrEndLabels', afterDatasetsDraw(ch) {
+    const c = ch.ctx; c.save(); c.font = '600 12px sans-serif'; c.textBaseline = 'middle';
+    ch.data.datasets.forEach((d, i) => {
+      const k = d.data.length - 1 - [...d.data].reverse().findIndex(v => v != null);
+      if (k >= d.data.length || k < cats.length - 1) return;
+      const pt = ch.getDatasetMeta(i).data[k]; c.fillStyle = d.borderColor; c.fillText(d.label, pt.x + 6, pt.y);
+    });
+    c.restore();
+  }};
   chartInstance = new Chart(document.getElementById('prodChart').getContext('2d'), {
     type: pie ? 'doughnut' : fig.chart === 'line' || area ? 'line' : 'bar',
-    data: {labels: cats, datasets}, plugins: vline ? [vline] : [],
+    data: {labels: cats, datasets}, plugins: [vline, endLabels].filter(Boolean),
     options: {
       responsive: true, maintainAspectRatio: false, ...(hbar ? {indexAxis: 'y'} : {}),
+      ...(endLabels ? {layout: {padding: {right: 48}}} : {}),
       interaction: pie ? {mode: 'nearest', intersect: true} : {mode: 'index', intersect: false},
       plugins: {legend: {display: false}, tooltip: {callbacks: {
         label: ctx => pie ? ` ${ctx.label}: ${rrFmt(ctx.parsed, ser[0].pct)}`
