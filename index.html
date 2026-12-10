@@ -10769,8 +10769,9 @@ function lngBench() {
   lngCharts.push(ch);
 }
 
-// Revisjonsloggen: anslått totalhandel for de seks siste månedene ved hver
-// ukentlige oppdatering. Med færre enn to øyeblikksbilder forklares bare loggen.
+// Revisjonsloggen: hvor mye anslaget for hver måned er endret siden første
+// øyeblikksbilde (prosent, så små revisjoner synes), og hva siste anslag
+// bygger på (kildeandeler). Med færre enn to øyeblikksbilder forklares bare loggen.
 function lngRevisions() {
   const box = document.getElementById('lngRevCard'), snaps = ((priceData.lngRev || {}).snapshots) || [];
   if (snaps.length < 2) {
@@ -10779,22 +10780,46 @@ function lngRevisions() {
       `. Once there are several, this card shows how the estimate for each month has moved as customs statistics replaced modelled figures, and so how accurate the first estimates are.</div>`;
     return;
   }
-  const targets = Object.keys(snaps[snaps.length - 1].months).slice(-6);
-  const C = ['#2a6fa8', '#7d2248', '#3fa7a0', '#e3a73a', '#ce0f69', '#8e6bbf'];
+  const last = snaps[snaps.length - 1], ms = Object.keys(last.months).slice(-12);
+  const hexA = (c, a) => c + Math.round(a * 255).toString(16).padStart(2, '0');
+  // Hver måneds historikk: [dato, kt] for øyeblikksbildene der måneden finnes.
+  const hist = ms.map(m => snaps.filter(s => s.months[m]).map(s => [s.date, s.months[m].kt]));
+  const rev = hist.map(h => h.length > 1 ? (h[h.length - 1][1] / h[0][1] - 1) * 100 : null);
+  const pre = ms.map(m => last.months[m].prelim);
+  const labels = ms.map(m => `${MONTH_ABBR[+m.slice(5) - 1]} ${m.slice(2, 4)}`);
+  const big = rev.reduce((a, v, i) => v != null && Math.abs(v) > Math.abs(a[1]) ? [i, v] : a, [-1, 0]);
+  const sgn = v => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(Math.abs(v) < 1 ? 2 : 1)} %`;
+  const FL = [['Reported by the importer', '#2a6fa8'], ['Mirrored from the exporter', '#7fb0d6'], ['Annual figure / 12', '#e3a73a'], ['Modelled from JODI totals', '#c9d1da']];
   box.innerHTML = `<h4>How the estimates change</h4>
-    <div class="om-csub">Estimated total LNG trade for the latest months, ${lngUnit()}, as it stood at each weekly update. The lines flatten as customs statistics replace modelled figures.</div>
-    <div class="chart-container" style="height:260px"><canvas id="lngRev"></canvas></div>
-    <div class="legend-row">${targets.map((m, j) => `<div class="legend-item"><div class="legend-dot" style="background:${C[j]}"></div>${lngYm(m)}</div>`).join('')}</div>`;
-  const ch = new Chart(document.getElementById('lngRev').getContext('2d'), {type: 'line',
-    data: {labels: snaps.map(s => fmtShort(s.date)), datasets: targets.map((m, j) => ({label: lngYm(m),
-      data: snaps.map(s => s.months[m] ? +lngConv(s.months[m].kt).toFixed(3) : null), borderColor: C[j], backgroundColor: C[j],
-      borderWidth: 2, pointRadius: 2, tension: 0.2, spanGaps: true}))},
+    <div class="om-csub">Change in the estimated total LNG trade for each month since its first estimate in the log (${fmtShort(snaps[0].date)}), per cent.
+      ${snaps.length} weekly snapshots so far.${big[0] >= 0 ? ` Largest revision: ${lngYm(ms[big[0]])}, ${sgn(big[1])}.` : ''} Pale bars are preliminary months.</div>
+    <div class="chart-container" style="height:200px"><canvas id="lngRev"></canvas></div>
+    <div class="om-csub" style="margin-top:10px">What the latest estimate rests on: share of each month's volume by source. Modelled and mirrored volumes are what later customs statistics revise.</div>
+    <div class="chart-container" style="height:200px"><canvas id="lngRevSrc"></canvas></div>
+    <div class="legend-row">${FL.map(([l, c]) => `<div class="legend-item"><div class="legend-dot" style="background:${c}"></div>${l}</div>`).join('')}</div>`;
+  const tipTitle = it => lngYm(ms[it[0].dataIndex]) + (pre[it[0].dataIndex] ? ' (preliminary)' : '');
+  const ch = new Chart(document.getElementById('lngRev').getContext('2d'), {type: 'bar',
+    data: {labels, datasets: [{label: 'Revision', data: rev.map(v => v == null ? null : +v.toFixed(3)),
+      backgroundColor: rev.map((v, i) => hexA(v != null && v < 0 ? '#ce0f69' : '#2a6fa8', pre[i] ? 0.4 : 0.9)), borderRadius: 2}]},
     options: {responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
-      plugins: {legend: {display: false}, tooltip: {callbacks: {title: it => `Estimate as of ${snaps[it[0].dataIndex].date}`,
-        label: c => c.parsed.y == null ? null : ` ${c.dataset.label}: ${lngFmt(c.parsed.y, 2)} ${lngUnit()}`}}},
-      scales: {x: {ticks: {maxRotation: 0, autoSkipPadding: 14, font: {size: 9}}, grid: {display: false}},
-               y: {title: {display: true, text: lngUnit(), color: '#4a5568', font: {size: 10}}, ticks: {font: {size: 9}}, grid: {color: 'rgba(0,0,0,0.05)'}}}}});
+      plugins: {legend: {display: false}, tooltip: {callbacks: {title: tipTitle,
+        label: c => { const h = hist[c.dataIndex]; return h.length > 1 ? ` ${sgn(rev[c.dataIndex])} since ${fmtShort(h[0][0])}` : ' First estimated in the latest update'; },
+        afterBody: it => hist[it[0].dataIndex].map(([d, kt]) => `${fmtShort(d)}: ${lngFmt(lngConv(kt), 2)} ${lngUnit()}`)}}},
+      scales: {x: {ticks: {maxRotation: 0, autoSkipPadding: 6, font: {size: 9}}, grid: {display: false}},
+               y: {title: {display: true, text: '% since first estimate', color: '#4a5568', font: {size: 10}},
+                 ticks: {font: {size: 9}, callback: v => `${v} %`}, grid: {color: c => c.tick.value === 0 ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.05)'}}}}});
   lngCharts.push(ch);
+  const sh = ms.map(m => { const f = last.months[m].byFlag || [], t = f.reduce((a, b) => a + b, 0) || 1; return f.map(v => v / t * 100); });
+  const ch2 = new Chart(document.getElementById('lngRevSrc').getContext('2d'), {type: 'bar',
+    data: {labels, datasets: FL.map(([l, c], k) => ({label: l, data: sh.map(r => +(r[k] || 0).toFixed(2)),
+      backgroundColor: pre.map(p => hexA(c, p ? 0.45 : 1)), borderRadius: 0}))},
+    options: {responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {display: false}, tooltip: {filter: it => it.parsed.y > 0, callbacks: {title: tipTitle,
+        label: c => ` ${c.dataset.label}: ${c.parsed.y.toFixed(0)} %`,
+        footer: it => `Total: ${lngFmt(lngConv(last.months[ms[it[0].dataIndex]].kt), 2)} ${lngUnit()}`}}},
+      scales: {x: {stacked: true, ticks: {maxRotation: 0, autoSkipPadding: 6, font: {size: 9}}, grid: {display: false}},
+               y: {stacked: true, max: 100, ticks: {font: {size: 9}, callback: v => `${v} %`}, grid: {color: 'rgba(0,0,0,0.05)'}}}}});
+  lngCharts.push(ch2);
 }
 
 function drawPriceUs() {
