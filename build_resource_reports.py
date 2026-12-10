@@ -262,6 +262,8 @@ STYLE = {
                      'vline': {'at': 2003, 'label': 'APA'}},
         'Fig. 5.22': {'transpose': True, 'stacked': False, 'sumCat': 'Total', 'x': '-',
                       'colors': {'2014-2018': '#00c264', '2019-2023': '#f5c400'}},
+        'Fig. 5.23': {'transpose': True, 'stacked': False, 'sumCat': 'Total', 'x': '-',
+                      'colors': {'2014-2018': '#00c264', '2019-2023': '#f5c400'}},
         'Fig. 5.26': {'line': ['Accumulated'], 'y2': ['Number of'], 'y2bar': True},
         'Fig. 5.28': {'stacked': False},
         'Fig. 5.29': {'y2': ['Average annual'], 'y2Title': 'Million scm oe per field'},
