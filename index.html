@@ -12115,17 +12115,21 @@ function drawNcsReplacement() {
 // fila. ncsF.rr er årgangen ('' = nyeste), ncsF.rg arknavnet til figuren
 // ('' = første).
 let ncsResources = null;
+let rrShownYear = '';   // årgangen som vises, så figurlisten vet om den byttes
 let rrTotalChart = null;   // totalsøylen til venstre for grafen (fig.total)
 async function ncsLoadResources() {
   if (!ncsResources) ncsResources = await fetchBundle('resource_reports');
 }
 
 function ncsRrPick(year, fig) {
+  // Figurlisten tegnes på nytt ved hvert valg. Den skal bli stående der
+  // brukeren har rullet den, ikke hoppe; ny årgang starter øverst.
+  const list = document.querySelector('.rr-list');
+  const top = list && year === rrShownYear ? list.scrollTop : 0;
   ncsF.rr = year; ncsF.rg = fig;
   syncUrl(); drawChart();
-  // Figurlisten bytter ut innholdet; hold valgt figur synlig.
-  const a = document.querySelector('.rr-list .active');
-  if (a) a.scrollIntoView({block: 'nearest'});
+  const nl = document.querySelector('.rr-list');
+  if (nl) nl.scrollTop = top;
 }
 
 // Fargene: paletten først, deretter jevnt fordelt rundt fargehjulet for
@@ -12161,6 +12165,7 @@ function drawNcsResources() {
   if (!reps.length) { setChartEmpty('The resource report data could not be loaded.'); setInfo(''); return; }
   const rep = reps.find(r => String(r.year) === ncsF.rr) || reps[0];
   const figs = rep.figures;
+  rrShownYear = String(rep.year);
   const fig = figs.find(f => f.id === ncsF.rg) || figs[0];
   const label = f => f.num ? `Fig. ${f.num}` : 'Fact box';
   const yearPills = `<div class="pill-group rr-years">${reps.map(r =>
