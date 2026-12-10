@@ -190,6 +190,11 @@ CAT_MAP = {
 #   band     [lav, høy]: grå flate mellom to linjeserier (scenariospenn)
 #   endLabels seriene får navnet sitt ved enden av linjen, i seriens farge
 #   smooth   linjene tegnes glatte
+#   catRename {kategori: nytt navn}
+#   waterfall {'total': navn, 'count': serie, 'fold': [kategorier]}: hvert
+#            tiltak flyter oppå summen av de forrige, og en totalsøyle til
+#            slutt; fold-kategorier har ingen egen søyle, men er med i
+#            totalen; count-serien vises som tall i sirkler under søylene
 #   sortBy   [serier]: kategoriene sorteres synkende på summen av seriene
 #   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
 #            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
@@ -207,7 +212,11 @@ STYLE = {
         'Fig. 3.2': {'y2': ['Share of gas'], 'y2Title': 'Share of gas, %'},
         'Fig. 3.4': {'y2': ['Operating costs per', 'Production']},
         'Fig. 3.5': {'chart': 'hbar', 'drop': ['Total remaining'], 'sortBy': ['Remaining'], 'y': 'Million scm oil', 'x': 'Field'},
-        'Fig. 3.6': {'y2': ['Number of projects'], 'x': 'Measure'},
+        'Fig. 3.6': {'chart': 'waterfall', 'x': '-', 'title': 'Concrete measures awaiting development decision reported in 2025',
+                     'catRename': {'Late-life production': 'Late-phase production',
+                                   'Injection and advanced recovery methods': 'Advanced methods (EOGR)'},
+                     'rename': {1: 'Gas', 2: 'Liquids'}, 'colors': {'Gas': '#e8002a', 'Liquids': '#00a33b'},
+                     'waterfall': {'total': 'Total incl. other', 'count': 'Number of projects', 'fold': ['Other']}},
         'Fig. 3.13': {'swap': True, 'y2': ['Number of projects']},
         'Fig. 4.2': {'y2': ['Oil price']},
         'Fig. 4.3': {'y2': ['Oil price']},
@@ -341,6 +350,7 @@ def build_figure(ws, st, wb=None, style=None):
         cats, series = [s['name'] for s in series], [
             {'name': str(c), 'data': [s['data'][i] for s in series]} for i, c in enumerate(cats)]
     cats = [CAT_MAP.get(c, c) if isinstance(c, str) else c for c in cats]
+    cats = [st.get('catRename', {}).get(c, c) for c in cats]
     if st.get('sumCat'):
         cats = cats + [st['sumCat']]
         for s in series:
@@ -431,6 +441,7 @@ def build_figure(ws, st, wb=None, style=None):
         'band': st.get('band'),
         'endLabels': st.get('endLabels'),
         'smooth': st.get('smooth'),
+        'waterfall': st.get('waterfall'),
     }
     return {k: v for k, v in fig.items() if v not in (None, '')}
 

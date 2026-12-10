@@ -12355,6 +12355,85 @@ function drawRrUncert(fig, rep, head, setTitle) {
     </table></details>`);
 }
 
+// Vannfall (2026, fig. 3.6): hvert tiltak flyter oppå summen av de forrige,
+// med seriene stablet i søylen, og en totalsøyle til slutt. Kategorier i
+// «fold» har ingen egen søyle, men er med i totalen. Antallet (prosjekter)
+// står i sirkler under søylene.
+function drawRrWaterfall(fig, rep, head, setTitle) {
+  const w = fig.waterfall, cnt = fig.series.find(s => s.name === w.count);
+  const ser = fig.series.filter(s => s !== cnt);
+  const all = fig.cats.map((_, i) => ser.reduce((a, s) => a + (s.data[i] || 0), 0));
+  const keep = fig.cats.map((c, i) => i).filter(i => !(w.fold || []).includes(fig.cats[i]));
+  const cats = [...keep.map(i => fig.cats[i]), w.total];
+  const sumOf = s => s.data.reduce((a, v) => a + (v || 0), 0);
+  const base = []; let run = 0;
+  keep.forEach(i => { base.push(run); run += all[i]; });
+  base.push(0);
+  const totals = [...keep.map(i => all[i]), all.reduce((a, v) => a + v, 0)];
+  const counts = cnt && [...keep.map(i => cnt.data[i]), sumOf(cnt)];
+  const datasets = [{label: '_base', data: base, backgroundColor: 'transparent', borderWidth: 0, stack: 'w'},
+    ...ser.map(s => ({label: s.name, data: [...keep.map(i => s.data[i]), sumOf(s)], backgroundColor: s.color,
+                      borderColor: 'rgba(0,0,0,0.55)', borderWidth: 1, stack: 'w'}))];
+  const f0 = v => Math.round(v).toLocaleString('en');
+  const marks = {id: 'rrWf', afterDatasetsDraw(ch) {
+    const {ctx: g, chartArea: a, scales: {x, y}} = ch, last = cats.length - 1;
+    g.save(); g.textAlign = 'center';
+    cats.forEach((_, k) => {
+      const px = x.getPixelForValue(k), top = y.getPixelForValue(base[k] + totals[k]);
+      g.fillStyle = '#1a2b4a'; g.font = '600 12px sans-serif'; g.textBaseline = 'bottom'; g.fillText(f0(totals[k]), px, top - 3);
+      // Stiplet strek fra toppen av hver søyle til neste.
+      if (k < last) {
+        const m = ch.getDatasetMeta(1).data[k], n = ch.getDatasetMeta(1).data[k + 1];
+        g.strokeStyle = '#9aa5b1'; g.setLineDash([3, 3]); g.lineWidth = 1;
+        g.beginPath(); g.moveTo(m.x + m.width / 2, top); g.lineTo(n.x - n.width / 2 + (k + 1 === last ? 0 : 0), top); g.stroke(); g.setLineDash([]);
+      }
+      // Verdiene inne i totalsøylen.
+      if (k === last) {
+        let acc = 0; g.fillStyle = '#fff'; g.font = '600 12px sans-serif'; g.textBaseline = 'middle';
+        ser.forEach(s => { const v = sumOf(s); g.fillText(f0(v), px, y.getPixelForValue(acc + v / 2)); acc += v; });
+      }
+      if (counts) {
+        const cy = a.bottom + 18;
+        g.fillStyle = '#d5dae1'; g.strokeStyle = '#6b7685'; g.lineWidth = 1;
+        g.beginPath(); g.arc(px, cy, 12, 0, 2 * Math.PI); g.fill(); g.stroke();
+        g.fillStyle = '#1a2b4a'; g.font = '600 10px sans-serif'; g.textBaseline = 'middle'; g.fillText(String(counts[k]), px, cy);
+      }
+    });
+    g.restore();
+  }};
+  document.getElementById('chartArea').innerHTML = `${head}
+        <div class="chart-container rr-chart"><canvas id="prodChart"></canvas></div>
+        <div class="legend-row">${ser.slice().reverse().map(s => `<div class="legend-item"><div class="legend-dot" style="background:${s.color}"></div>${esc(s.name)}</div>`).join('')}
+          ${counts ? `<div class="legend-item"><div class="legend-dot" style="background:#d5dae1;border-radius:50%;box-shadow:inset 0 0 0 1px #6b7685"></div>${esc(w.count)}</div>` : ''}</div>
+      </div></div>`;
+  if (chartInstance) chartInstance.destroy();
+  if (rrTotalChart) { rrTotalChart.destroy(); rrTotalChart = null; }
+  rrMiniCharts.forEach(c => c.destroy()); rrMiniCharts = [];
+  chartInstance = new Chart(document.getElementById('prodChart').getContext('2d'), {
+    type: 'bar', data: {labels: cats, datasets}, plugins: [marks],
+    options: {responsive: true, maintainAspectRatio: false, layout: {padding: {top: 16}},
+      interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {display: false}, tooltip: {filter: it => it.dataset.label !== '_base', callbacks: {
+        label: c => ` ${c.dataset.label}: ${rrFmt(c.parsed.y)}`,
+        footer: it => it.length ? `Total: ${rrFmt(totals[it[0].dataIndex])}${counts ? ` · ${counts[it[0].dataIndex]} projects` : ''}` : ''}}},
+      scales: {x: {stacked: true, grid: {display: false}, ticks: {font: {size: 11, weight: '600'}, padding: counts ? 36 : 4}},
+               y: {stacked: true, beginAtZero: true, ticks: {font: {size: 9}},
+                   title: {display: true, text: fig.y, color: '#4a5568', font: {size: 10}}, grid: {color: 'rgba(0,0,0,0.05)'}}}},
+  });
+
+  lastLabels = fig.cats; lastXTitle = 'Measure';
+  lastDatasets = fig.series.map(s => ({label: s.name, data: s.data}));
+  pptSpec = {kind: 'cat', dir: 'col', stacked: true, labels: cats, yTitle: fig.y,
+    series: ser.map(s => ({name: s.name, type: 'bar', color: pptHex(s.color), values: [...keep.map(i => s.data[i]), sumOf(s)]}))};
+  document.getElementById('downloadBtn').disabled = false;
+  setTitle();
+  setInfo(`<strong>Source:</strong> ${esc(fig.source || 'Norwegian Offshore Directorate')}, <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a>, background data (Excel) &nbsp;|&nbsp; Each measure is stacked on top of the ones before it; the total includes ${(w.fold || []).map(c => c.toLowerCase()).join(', ') || 'all measures'} (${rrFmt(all.filter((_, i) => !keep.includes(i)).reduce((a, v) => a + v, 0))} ${esc((fig.y || '').toLowerCase())}${cnt ? `, ${(w.fold || []).reduce((a, c) => a + (cnt.data[fig.cats.indexOf(c)] || 0), 0)} projects` : ''})`);
+  setChartTable(`<details class="rr-data"><summary>Show data</summary><table class="res-table">
+      <caption>${esc(fig.title)}</caption><thead><tr><th>Measure</th>${fig.series.map(s => `<th>${esc(s.name)}</th>`).join('')}<th>Total</th></tr></thead>
+      <tbody>${fig.cats.map((c, i) => `<tr><td>${esc(c)}</td>${fig.series.map(s => `<td>${rrFmt(s.data[i])}</td>`).join('')}<td>${rrFmt(all[i])}</td></tr>`).join('')}</tbody>
+    </table></details>`);
+}
+
 function drawNcsResources() {
   const reps = (ncsResources && ncsResources.reports) || [];
   if (!reps.length) { setChartEmpty('The resource report data could not be loaded.'); setInfo(''); return; }
@@ -12380,6 +12459,10 @@ function drawNcsResources() {
   if (fig.chart === 'overview') {
     setChartTable(''); setProfile('');
     return drawRrOverview(fig, rep, `${yearPills}<div class="rr-wrap">${list}<div class="rr-main">${nav}`, title);
+  }
+  if (fig.chart === 'waterfall') {
+    setChartTable(''); setProfile('');
+    return drawRrWaterfall(fig, rep, `${yearPills}<div class="rr-wrap">${list}<div class="rr-main">${nav}`, title);
   }
   if (fig.chart === 'uncert') {
     setChartTable(''); setProfile('');
