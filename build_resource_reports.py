@@ -421,6 +421,58 @@ def build_figure(ws, st, wb=None, style=None):
     return {k: v for k, v in fig.items() if v not in (None, '')}
 
 
+# Figur 1.1 i 2026-rapporten (totale ressurser) står ikke i bakgrunnsdataene.
+# Den bygges fra Sodirs ressursregnskap for året før (egen Excel-fil, toppen
+# av arket «Totale ressurser per område»). Lavt (P90) og høyt (P10) estimat for de
+# gjenværende ressursene står ikke i noen av filene og er lest av figuren.
+OVERVIEW = {
+    2026: {'file': 'ressursregnskap-2025.xlsx', 'date': '31.12.2025', 'num': '1.1',
+           'range': {'Total': (4.9, 9.0), 'Gas': (2.6, 4.3), 'Liquids': (2.4, 4.5)},
+           'expected': {'Total': 7.0, 'Gas': 3.5, 'Liquids': 3.5}},
+}
+RA_URL = 'https://www.sodir.no/aktuelt/publikasjoner/rapporter/ressursregnskap/'
+RA_ROWS = [('Sold and delivered', 'produsert'), ('Reserves', 'reserver'),
+           ('Contingent resources in fields', 'betingede ressurser i felt'),
+           ('Contingent resources in discoveries', 'betingede ressurser i funn'),
+           ('Undiscovered resources', 'uoppdagede')]
+
+
+def build_overview(year):
+    o = OVERVIEW.get(year)
+    if not o or not (RAW / o['file']).exists():
+        return None
+    ws = openpyxl.load_workbook(RAW / o['file'], data_only=True)['Totale ressurser per område']
+    rows = {}
+    for r in ws.iter_rows(min_row=1, max_row=12, max_col=6, values_only=True):
+        a = str(r[0] or '').lower()
+        for name, key in RA_ROWS:
+            if a.startswith(key) and name not in rows:
+                oil, gas, ngl, cond, tot = (num(v) or 0 for v in r[1:6])
+                # Mrd. Sm³ o.e.: 1000 Sm³ gass = 1 Sm³ o.e.; væske = olje + 1,9 × NGL (tonn) + kondensat.
+                rows[name] = {'Total': tot / 1000, 'Gas': gas / 1000, 'Liquids': (oil + 1.9 * ngl + cond) / 1000}
+    assert len(rows) == len(RA_ROWS), rows
+    cols = ['Total', 'Gas', 'Liquids']
+    classes = [n for n, _ in RA_ROWS[1:]]
+    total = sum(rows[n]['Total'] for n, _ in RA_ROWS)
+    rd = lambda v: round(v, 3)
+    return {
+        'id': 'overview', 'num': o['num'], 'chart': 'overview',
+        'title': f'Total resources on the Norwegian continental shelf as of {o["date"]}',
+        'y': 'Billion Sm³ o.e.', 'x': '', 'stacked': True,
+        'source': f'Norwegian Offshore Directorate, resource accounts as of {o["date"]}; '
+                  'low (P90) and high (P10) estimates read from the report figure',
+        'sourceUrl': RA_URL,
+        'cats': cols,
+        'series': [{'name': n, 'data': [rd(rows[n][c]) for c in cols]} for n in classes]
+                  + [{'name': 'Sold and delivered', 'data': [rd(-rows['Sold and delivered'][c]) for c in cols]}],
+        'range': {c: list(o['range'][c]) for c in cols},
+        'expected': o['expected'],
+        'pie': {'title': f'Total resources: {total:.1f} billion Sm³ o.e.',
+                'labels': ['Sold and delivered'] + classes,
+                'values': [rd(rows[n]['Total']) for n, _ in RA_ROWS]},
+    }
+
+
 def build():
     reports = []
     for path in sorted(RAW.glob('ressursrapport-*-bakgrunnsdata.xlsx'), reverse=True):
@@ -434,6 +486,9 @@ def build():
                 figs.append(f)
             else:
                 print(f'  {year} {ws.title}: hoppet over (ingen tabell)')
+        ov = build_overview(year)
+        if ov:
+            figs.insert(0, ov)
         reports.append({'year': year, 'title': f'Resource Report {year}', 'url': REPORT_URL, 'figures': figs})
         print(f'{year}: {len(figs)} figurer')
     OUT.write_text(json.dumps({'reports': reports}, ensure_ascii=False, separators=(',', ':')))

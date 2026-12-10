@@ -117,12 +117,17 @@
     .rr-pos{flex:1;text-align:center;font-size:0.75rem;color:var(--muted);}
     .chart-container.rr-hbar{height:560px;}
     .rr-split{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;}
+    .rr-ov{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px;}
+    .rr-ramp{display:inline-flex;gap:1px;margin-right:2px;}
+    .rr-ramp i{width:8px;height:10px;border-radius:2px;display:block;}
     .rr-data summary{cursor:pointer;font-size:0.78rem;color:var(--muted);padding:6px 2px;}
     @media (max-width: 899px){
       .rr-wrap{grid-template-columns:minmax(0,1fr);}
       .rr-list{display:none;}
       .rr-select{display:block;flex:1;min-width:0;margin-bottom:0;}
       .rr-pos{display:none;}
+      .rr-ov{grid-template-columns:minmax(0,1fr);}
+      .chart-container.rr-ovpie{height:260px;}
       .chart-container.rr-chart{height:340px;}
     }
     /* Periode og produsert vann ligger i grafkortet, under tittelen, som
@@ -12179,6 +12184,102 @@ function rrGroupLegend(fig) {
     + first.map(s => `<div class="legend-item">${fig.groups.map(g => dot(rrGroupColor(fig, {group: g, shade: s.shade}))).join('')}${esc(s.name)}</div>`).join('');
 }
 
+// Totale ressurser (2026, fig. 1.1): én stolpe hver for totalt, gass og
+// væske. Gjenværende ressurser stables over null, klasse for klasse; stolpen
+// går fra lavt estimat (P90) i venstre kant til høyt (P10) i høyre, og
+// klassene skaleres med. Solgt og levert ligger under null. Kakediagrammet
+// viser fordelingen av forventet volum.
+const RR_OV_RAMPS = [['#1f4e79', '#2e75b6', '#6fa8dc', '#bdd7ee'],
+                     ['#a3001f', '#e8002a', '#f5798f', '#fbc5cf'],
+                     ['#00782b', '#00a33b', '#5fd08f', '#bfeed3']];
+const RR_OV_SOLD = '#9aa5b1';
+function drawRrOverview(fig, rep, head, setTitle) {
+  const cats = fig.cats, classes = fig.series.filter(s => !/^Sold/.test(s.name)), sold = fig.series.find(s => /^Sold/.test(s.name));
+  const W = 0.36, datasets = [], labels = [];
+  cats.forEach((c, i) => {
+    const [lo, hi] = fig.range[c], sum = classes.reduce((a, s) => a + s.data[i], 0);
+    let cum = 0;
+    classes.forEach((s, k) => {
+      cum += s.data[i] / sum;
+      datasets.push({label: `${s.name} – ${c}`, data: [{x: i - W, y: lo * cum}, {x: i + W, y: hi * cum}],
+        backgroundColor: RR_OV_RAMPS[i][k], borderColor: '#fff', borderWidth: 0.5, pointRadius: 0, fill: k ? '-1' : 'origin', tension: 0});
+    });
+    datasets.push({label: `Sold and delivered – ${c}`, data: [{x: i - W, y: sold.data[i]}, {x: i + W, y: sold.data[i]}],
+      backgroundColor: RR_OV_SOLD, borderColor: RR_OV_SOLD, borderWidth: 0, pointRadius: 0, fill: 'origin', tension: 0});
+    labels.push({i, lo, hi, exp: fig.expected[c], sold: -sold.data[i]});
+  });
+  const f1 = v => v.toLocaleString('en', {minimumFractionDigits: 1, maximumFractionDigits: 1});
+  const marks = {id: 'rrOvLabels', afterDatasetsDraw(ch) {
+    const {ctx: g, scales: {x, y}} = ch;
+    g.save(); g.textAlign = 'center'; g.textBaseline = 'bottom'; g.fillStyle = '#1a2b4a';
+    labels.forEach(l => {
+      g.font = '11px sans-serif';
+      g.fillText(f1(l.lo), x.getPixelForValue(l.i - W), y.getPixelForValue(l.lo) - 3);
+      g.fillText(f1(l.hi), x.getPixelForValue(l.i + W), y.getPixelForValue(l.hi) - 3);
+      g.font = '700 13px sans-serif';
+      g.fillText(f1(l.exp), x.getPixelForValue(l.i), y.getPixelForValue((l.lo + l.hi) / 2) - 6);
+      g.font = '600 12px sans-serif'; g.fillStyle = '#fff'; g.textBaseline = 'middle';
+      g.fillText(f1(l.sold), x.getPixelForValue(l.i), y.getPixelForValue(-l.sold / 2));
+      g.fillStyle = '#1a2b4a'; g.textBaseline = 'bottom';
+    });
+    g.restore();
+  }};
+  const pie = fig.pie, pieCol = [RR_OV_SOLD, ...RR_OV_RAMPS[0]], pieSum = pie.values.reduce((a, v) => a + v, 0);
+  const pct = v => Math.round(v / pieSum * 100) + ' %';
+  const legend = classes.map((s, k) => `<div class="legend-item"><span class="rr-ramp">${RR_OV_RAMPS.map(r =>
+      `<i style="background:${r[k]}"></i>`).join('')}</span>${esc(s.name)}</div>`).join('')
+    + `<div class="legend-item"><div class="legend-dot" style="background:${RR_OV_SOLD}"></div>Sold and delivered</div>`;
+  document.getElementById('chartArea').innerHTML = `${head}
+        <div class="rr-ov"><div class="chart-container rr-chart"><canvas id="prodChart"></canvas></div>
+          <div class="chart-container rr-chart rr-ovpie"><canvas id="rrTotalChart"></canvas></div></div>
+        <div class="legend-row">${legend}</div>
+      </div></div>`;
+  if (chartInstance) chartInstance.destroy();
+  if (rrTotalChart) { rrTotalChart.destroy(); rrTotalChart = null; }
+  const tick = {font: {size: 9}};
+  chartInstance = new Chart(document.getElementById('prodChart').getContext('2d'), {
+    type: 'line', data: {datasets}, plugins: [marks],
+    options: {responsive: true, maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: {enabled: false}},
+      scales: {x: {type: 'linear', min: -0.6, max: cats.length - 0.4, grid: {display: false},
+                   afterBuildTicks: a => { a.ticks = cats.map((_, i) => ({value: i})); },
+                   ticks: {font: {size: 12, weight: '600'}, callback: v => cats[v] ?? ''}},
+               y: {min: -10, max: 10, ticks: {...tick, stepSize: 2}, grid: {color: c => c.tick.value === 0 ? '#4a5568' : 'rgba(0,0,0,0.05)'},
+                   title: {display: true, text: fig.y, color: '#4a5568', font: {size: 10}}}}},
+  });
+  const pieLabels = {id: 'rrOvPie', afterDatasetsDraw(ch) {
+    const g = ch.ctx; g.save(); g.font = '600 11px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    ch.getDatasetMeta(0).data.forEach((a, k) => {
+      const p = a.tooltipPosition(); g.fillStyle = k === 4 ? '#1a2b4a' : '#fff'; g.fillText(pct(pie.values[k]), p.x, p.y);
+    });
+    g.restore();
+  }};
+  rrTotalChart = new Chart(document.getElementById('rrTotalChart').getContext('2d'), {
+    type: 'pie', data: {labels: pie.labels, datasets: [{data: pie.values, backgroundColor: pieCol, borderColor: '#fff', borderWidth: 1.5}]},
+    plugins: [pieLabels],
+    options: {responsive: true, maintainAspectRatio: false,
+      plugins: {legend: {display: false}, title: {display: true, text: pie.title, color: '#4a5568', font: {size: 11, weight: '600'}},
+        tooltip: {callbacks: {label: c => ` ${c.label}: ${rrFmt(c.parsed)} (${pct(c.parsed)})`}}}},
+  });
+
+  // Eksport: forventede volum per klasse, med lavt og høyt estimat som egne rader.
+  lastLabels = cats; lastXTitle = 'Product';
+  lastDatasets = [...fig.series.map(s => ({label: s.name, data: s.data})),
+    {label: 'Low estimate (P90), remaining', data: cats.map(c => fig.range[c][0])},
+    {label: 'Expected, remaining (report figure)', data: cats.map(c => fig.expected[c])},
+    {label: 'High estimate (P10), remaining', data: cats.map(c => fig.range[c][1])}];
+  xlsExtra = [{name: 'Total resources', header: ['Class', 'Billion Sm³ o.e.', 'Share'],
+               rows: pie.labels.map((l, k) => [l, pie.values[k], +(pie.values[k] / pieSum).toFixed(3)])}];
+  pptSpec = {kind: 'cat', dir: 'col', stacked: true, labels: cats, yTitle: fig.y,
+    series: fig.series.map((s, k) => ({name: s.name, type: 'bar', color: pptHex(k < classes.length ? RR_OV_RAMPS[0][k] : RR_OV_SOLD), values: s.data}))};
+  document.getElementById('downloadBtn').disabled = false;
+  setTitle();
+  setInfo(`<strong>Source:</strong> Norwegian Offshore Directorate, <a href="${esc(fig.sourceUrl)}" target="_blank" rel="noopener">resource accounts</a> (expected volumes per resource class) and <a href="${esc(rep.url)}" target="_blank" rel="noopener">Resource Report ${rep.year}</a> &nbsp;|&nbsp; <strong>Bars:</strong> remaining resources from the low estimate (P90, left edge) to the high estimate (P10, right edge), with the expected volume in bold; sold and delivered below zero &nbsp;|&nbsp; This figure has no background data in the report's Excel file: the classes come from the resource accounts, and the low, expected and high totals are read from the report figure (the resource accounts sum to ${cats.map((c, i) => `${f1(classes.reduce((a, s) => a + s.data[i], 0))} ${c.toLowerCase()}`).join(', ')}) &nbsp;|&nbsp; Liquids = oil + 1.9 × NGL (tonnes) + condensate`);
+  setChartTable(`<details class="rr-data"><summary>Show data</summary><table class="res-table">
+      <caption>Expected volumes, billion Sm³ o.e.</caption><thead><tr><th></th>${cats.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${lastDatasets.map(d => `<tr><td>${esc(d.label)}</td>${d.data.map(v => `<td>${rrFmt(v)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></details>`);
+}
+
 function drawNcsResources() {
   const reps = (ncsResources && ncsResources.reports) || [];
   if (!reps.length) { setChartEmpty('The resource report data could not be loaded.'); setInfo(''); return; }
@@ -12200,6 +12301,11 @@ function drawNcsResources() {
   const nav = `<div class="rr-nav"><button class="rr-step" ${step(prev)} aria-label="Previous figure">‹ Previous</button>
     ${select}<span class="rr-pos">${label(fig)} · ${fi + 1} of ${figs.length}</span>
     <button class="rr-step" ${step(next)} aria-label="Next figure">Next ›</button></div>`;
+  const title = () => setChartTitle(`${label(fig)} · ${esc(fig.title)}`, `Sodir · Resource Report ${rep.year}${fig.y ? ' · ' + esc(fig.y) : ''}`);
+  if (fig.chart === 'overview') {
+    setChartTable(''); setProfile('');
+    return drawRrOverview(fig, rep, `${yearPills}<div class="rr-wrap">${list}<div class="rr-main">${nav}`, title);
+  }
 
   const pie = fig.chart === 'pie', hbar = fig.chart === 'hbar', area = fig.chart === 'area';
   const cats = fig.cats.map(String);
