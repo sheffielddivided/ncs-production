@@ -12172,6 +12172,10 @@ function rrColor(i, n, a = 0.85) {
   return `hsla(${Math.round(i * 360 / n + 330) % 360},62%,${i % 2 ? 58 : 44}%,${a})`;
 }
 
+// Hex-farge blandet halvveis mot hvitt.
+const rrLighten = (hex, t = 0.5) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - t) + 255 * t)
+  .toString(16).padStart(2, '0')).join('');
+
 // Tall med fornuftig antall desimaler etter størrelsen.
 function rrFmt(v, pct) {
   if (v == null || isNaN(v)) return '–';
@@ -12510,6 +12514,9 @@ function drawNcsResources() {
           // Linjer over søylene, og utenfor stabelen.
           order: line && !area ? 0 : 1, ...(line && !area && fig.chart !== 'line' ? {stack: '_line' + i} : {}),
           ...(fig.barWidth && !line ? {barPercentage: fig.barWidth} : {}), ...(fig.skipNull ? {skipNull: true} : {}),
+          // Prognoseårene lysere (2026, fig. 4.14).
+          ...(fig.fadeFrom && !line && /^#[\da-f]{6}$/i.test(c) ? {backgroundColor: cats.map(k => +k >= fig.fadeFrom ? rrLighten(c) : c),
+                                                                    borderColor: 'rgba(0,0,0,0.25)', borderWidth: 0.5} : {}),
           // Fylt flate bak søylene (lisensiert areal i 2024, fig. 5.21), utenfor stabelen.
           ...(s.type === 'area' ? {type: 'line', fill: 'origin', backgroundColor: c, borderColor: c, borderWidth: 0,
                                    pointRadius: 0, order: 2, stack: '_area' + i} : {})};

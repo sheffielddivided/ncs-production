@@ -200,6 +200,7 @@ CAT_MAP = {
 #   clipLabel tekst på kuttede søyler, med {cat} og {value}
 #   hline    {'series', 'from', 'to', 'label'}: stiplet vannrett strek ved
 #            snittet av serien fra og med from til og med to
+#   fadeFrom søylene fra og med denne kategorien tegnes lysere (prognose)
 #   sortBy   [serier]: kategoriene sorteres synkende på summen av seriene
 #   total    egen søyle til venstre for grafen: {'title', 'label', 'y',
 #            'sheet', 'cat', 'series': [(navn, [serier i arket])]}
@@ -238,8 +239,18 @@ STYLE = {
                      'clipLabel': 'Discovery volume in {cat}: {value} mn scm oe',
                      'hline': {'series': 'Discovery volume', 'from': 2016, 'to': 2025,
                                'label': 'Avg. annual resource growth'}},
-        'Fig. 4.9': {'chart': 'line', 'y2': ['Sum 3D']},
-        'Fig. 4.14': {'chart': 'line'},
+        'Fig. 4.9': {'chart': 'bar', 'stacked': False, 'x': '-', 'title': 'Historical acquisition of seismic data (1979–2025)',
+                     'line': ['Total kilometers', '2D km'], 'y2': ['Sum 3D'], 'y2bar': True, 'y': 'Total kilometers sailed / 2D km',
+                     'rename': {0: 'Total kilometers sailed'},
+                     'colors': {'Total kilometers sailed': '#3a82d8', '2D km': '#00a33b', 'Sum 3D/4D/4C km2': '#e8002a'}},
+        'Fig. 4.14': {'chart': 'bar', 'stacked': True, 'x': '-', 'fadeFrom': 2026, 'line': ['Accumulated cash flow'],
+                      'title': 'Estimated cumulative cash flow from exploration activities in the period 2000–2025',
+                      'rename': {0: 'Accumulated revenues', 1: 'Accumulated investments and costs',
+                                 2: 'Accumulated exploration costs', 3: 'Accumulated cash flow'},
+                      'seriesOrder': ['Accumulated revenues', 'Accumulated exploration costs',
+                                      'Accumulated investments and costs', 'Accumulated cash flow'],
+                      'colors': {'Accumulated revenues': '#00a33b', 'Accumulated exploration costs': '#8e0a8e',
+                                 'Accumulated investments and costs': '#f5c400', 'Accumulated cash flow': '#2e2e9e'}},
         'Fig. 4.15': {'stacked': False},
         'Fig. 5.2': {'y2': ['USD/bbl'], 'rename': {7: 'Oil price, USD/bbl'}},
         'Fig. 5.3': {'line': ['Sum of shares']},
@@ -470,6 +481,7 @@ def build_figure(ws, st, wb=None, style=None):
         'yMax': st.get('yMax'),
         'clipLabel': st.get('clipLabel'),
         'hline': hline,
+        'fadeFrom': st.get('fadeFrom'),
     }
     return {k: v for k, v in fig.items() if v not in (None, '')}
 
