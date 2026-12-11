@@ -8836,41 +8836,48 @@ function qualBlendTable(months) {
         <td>${r.pt ? fmt(r.pt.x) : '—'}</td>
         <td>${r.names.join(', ')}${r.note ? `<br><small class="an-sh">${esc(r.note)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div></div></dialog>`;
 }
-  // Feltnavnet ved hvert punkt, uten at navnene overlapper hverandre eller
+// Feltnavnet ved hvert punkt, uten at navnene overlapper hverandre eller
 // punktene: tette punkter plasseres først, og hvert navn får den første
-  // ledige plassen av kandidatene rundt punktet (høyre, venstre, over, under,
-  // på skrå, så lenger ut med en tynn strek til punktet). Er ingen ledig,
-  // brukes plassen med minst overlapp.
+// ledige plassen av kandidatene rundt punktet (høyre, venstre, over, under,
+// på skrå, så lenger ut med en tynn strek til punktet). Er ingen ledig,
+// brukes plassen med minst overlapp. Delt mellom nettlesergrafen og
+// PPT-eksporten (pptAddChart, spec.dots).
+// P: [{x, y, w, R}] i samme enhet som A ({left, right, top, bottom}) og H
+// (piksler i nettleseren, punkter på lysbildet). Setter p.lab = {r, k}.
+function placeScatterNames(P, A, H) {
+  P.forEach(p => { p.near = P.filter(q => Math.hypot(q.x - p.x, q.y - p.y) < 60).length; });
+  const ov = (a, b) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
+  const dots = P.map(p => ({x1: p.x - p.R, x2: p.x + p.R, y1: p.y - p.R, y2: p.y + p.R}));
+  const placed = [];
+  const cands = p => {
+    const w = p.w, r = p.R - 6, k = r * 0.7;   // r: hvor mye større punktet er enn standard
+    const out = [[8 + r, -H / 2], [-8 - r - w, -H / 2], [-w / 2, -H - 7 - r], [-w / 2, 7 + r], [6 + k, -H - 4 - k], [6 + k, 4 + k], [-6 - k - w, -H - 4 - k], [-6 - k - w, 4 + k]]
+      .map(([dx, dy]) => ({dx, dy, far: false}));
+    [14, 26, 38].forEach(d => [[10 + r, -H / 2 - d], [10 + r, -H / 2 + d], [-10 - r - w, -H / 2 - d], [-10 - r - w, -H / 2 + d], [-w / 2, -H - 7 - r - d], [-w / 2, 7 + r + d]]
+      .forEach(([dx, dy]) => out.push({dx, dy, far: true})));
+    return out;
+  };
+  [...P].sort((a, b) => b.near - a.near).forEach(p => {
+    let best = null;
+    for (const k of cands(p)) {
+      const r = {x1: p.x + k.dx - 1, x2: p.x + k.dx + p.w + 1, y1: p.y + k.dy, y2: p.y + k.dy + H};
+      const out = r.x1 < A.left || r.x2 > A.right || r.y1 < A.top || r.y2 > A.bottom;
+      const cost = (out ? 1e6 : 0) + placed.reduce((t, q) => t + ov(r, q), 0) + dots.reduce((t, q) => t + ov(r, q), 0) + (k.far ? 1 : 0);
+      if (!best || cost < best.cost) best = {r, k, cost};
+      if (cost <= 1) break;
+    }
+    placed.push(best.r);
+    p.lab = best;
+  });
+}
 function scatterNamesPlugin(labels) {
   return {id: 'scatterNames', afterDatasetsDraw(ch) {
     const c = ch.ctx, A = ch.chartArea, H = 12;
     // Punktets radius (kan variere, f.eks. med volumet) styrer avstanden til navnet.
     const P = ch.getDatasetMeta(0).data.map((pt, i) => ({x: pt.x, y: pt.y, t: labels[i], R: ((pt.options && pt.options.radius) || 5) + 1}));
     c.save(); c.font = '600 10px system-ui, sans-serif';
-    P.forEach(p => { p.w = c.measureText(p.t).width; p.near = P.filter(q => Math.hypot(q.x - p.x, q.y - p.y) < 60).length; });
-    const ov = (a, b) => Math.max(0, Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1)) * Math.max(0, Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1));
-    const dots = P.map(p => ({x1: p.x - p.R, x2: p.x + p.R, y1: p.y - p.R, y2: p.y + p.R}));
-    const placed = [];
-    const cands = p => {
-      const w = p.w, r = p.R - 6, k = r * 0.7;   // r: hvor mye større punktet er enn standard
-      const out = [[8 + r, -H / 2], [-8 - r - w, -H / 2], [-w / 2, -H - 7 - r], [-w / 2, 7 + r], [6 + k, -H - 4 - k], [6 + k, 4 + k], [-6 - k - w, -H - 4 - k], [-6 - k - w, 4 + k]]
-        .map(([dx, dy]) => ({dx, dy, far: false}));
-      [14, 26, 38].forEach(d => [[10 + r, -H / 2 - d], [10 + r, -H / 2 + d], [-10 - r - w, -H / 2 - d], [-10 - r - w, -H / 2 + d], [-w / 2, -H - 7 - r - d], [-w / 2, 7 + r + d]]
-        .forEach(([dx, dy]) => out.push({dx, dy, far: true})));
-      return out;
-    };
-    [...P].sort((a, b) => b.near - a.near).forEach(p => {
-      let best = null;
-      for (const k of cands(p)) {
-        const r = {x1: p.x + k.dx - 1, x2: p.x + k.dx + p.w + 1, y1: p.y + k.dy, y2: p.y + k.dy + H};
-        const out = r.x1 < A.left || r.x2 > A.right || r.y1 < A.top || r.y2 > A.bottom;
-        const cost = (out ? 1e6 : 0) + placed.reduce((t, q) => t + ov(r, q), 0) + dots.reduce((t, q) => t + ov(r, q), 0) + (k.far ? 1 : 0);
-        if (!best || cost < best.cost) best = {r, k, cost};
-        if (cost <= 1) break;
-      }
-      placed.push(best.r);
-      p.lab = best;
-    });
+    P.forEach(p => { p.w = c.measureText(p.t).width; });
+    placeScatterNames(P, A, H);
     c.textBaseline = 'top'; c.textAlign = 'left';
     P.forEach(p => {
       const {r, k} = p.lab;
@@ -8923,6 +8930,11 @@ function drawPriceQuality(months) {
     xTitle: vm ? 'Blend crude volume, kbbl/d' : sx ? 'Sulphur, % wt' : 'API gravity', yTitle: `Average differential ${prF.y0}–${prF.y1}, $/bbl`,
     xMin: qualChart.scales.x.min, xMax: qualChart.scales.x.max, yMin: qualChart.scales.y.min, yMax: qualChart.scales.y.max,
     series: [{name: 'Fields', points: pts.map(p => ({x: p.x, y: +p.y.toFixed(2), m: anTitle(p.f)})), color: '003057'}],
+    // Punktene tegnes som figurer over grafen, med fargen, størrelsen og navnet fra nettleseren.
+    xLog: vm, dots: pts.map((p, i) => ({x: p.x, y: p.y, r: rad[i], color: pptHex(col(p)), alpha: pptAlpha(col(p)), label: anTitle(p.f)})),
+    legend: [{color: '003057', label: prF.sel.some(f => pts.some(p => p.f === f)) ? 'Other fields' : 'Fields'},
+      ...prF.sel.filter(f => pts.some(p => p.f === f)).map(f => ({color: pptHex(PRICE_COLORS[prF.slot[f]]), label: anTitle(f)})),
+      ...(vm || !vMax ? [] : [{label: 'Marker area follows blend volume'}])],
     ...(curve ? {curve: {points: curve, color: 'E86E1E', label: `Quadratic fit${fit.peak != null ? `, peaking at ${fit.peak.toFixed(0)}° API` : ''}: R² ${fit.r2.toFixed(2)}, cross-validated ${fit.q2.toFixed(2)}`}} : {})},
     meta: vm ? {title: 'Blend volume vs differential', subtitle: `Average norm price differential ${prF.y0}–${prF.y1} vs estimated blend crude volume · $/bbl, kbbl/d`,
       source: 'Source: Sodir FactPages (production); Petroleum Price Board / Ministry of Energy; NCS Insight blend mapping'}
@@ -21377,6 +21389,67 @@ function pptDateAxis(labels) {
     catAxisMinVal: serial(start)}};
 }
 
+// Punktene i en punktsky som figurer over grafen (spec.dots: [{x, y, r,
+// color, alpha, label}], r i nettleserpiksler): sirkler i punktets farge og
+// størrelse, og navnene plassert med samme logikk som i nettleseren
+// (placeScatterNames), med en tynn strek når navnet står et stykke unna.
+// spec.legend: [{color?, label}] blir en forklaring under grafen.
+function pptAddDots(pptx, slide, spec, box, L) {
+  const lg = v => Math.log10(v);
+  const fx = spec.xLog ? (v => (lg(v) - lg(spec.xMin)) / (lg(spec.xMax) - lg(spec.xMin))) : (v => (v - spec.xMin) / (spec.xMax - spec.xMin));
+  const px = x => box.x + box.w * (L.x + L.w * fx(x));
+  const py = y => box.y + box.h * (L.y + L.h * (1 - (y - spec.yMin) / (spec.yMax - spec.yMin)));
+  const PT = 72, R = r => r * 0.75;   // nettleserpiksler -> punkter (1 px = 0,75 pt)
+  const A = {left: px(spec.xMin) * PT, right: px(spec.xMax) * PT, top: py(spec.yMax) * PT, bottom: py(spec.yMin) * PT};
+  if (spec.xLog) {
+    // Tall på x-aksen ved 1, 2 og 5 ganger tierpotenser, som i nettleseren.
+    for (let e = Math.floor(lg(spec.xMin)); e <= Math.ceil(lg(spec.xMax)); e++) [1, 2, 5].forEach(m => {
+      const v = m * 10 ** e;
+      if (v < spec.xMin * 0.999 || v > spec.xMax * 1.001) return;
+      slide.addText(v.toLocaleString('en'), {x: px(v) - 0.4, y: A.bottom / PT + 0.04, w: 0.8, h: 0.2, align: 'center', margin: 0,
+        fontFace: 'Arial', fontSize: 10, color: '44505F'});
+    });
+  }
+  const inside = spec.dots.filter(d => d.x >= spec.xMin && d.x <= spec.xMax && d.y >= spec.yMin && d.y <= spec.yMax);
+  // Største punkter først, så de små ligger øverst.
+  [...inside].sort((a, b) => b.r - a.r).forEach(d => {
+    const r = R(d.r) / PT;
+    slide.addShape(pptx.shapes.OVAL, {x: px(d.x) - r, y: py(d.y) - r, w: 2 * r, h: 2 * r,
+      fill: {color: d.color, transparency: Math.round((1 - (d.alpha ?? 1)) * 100)}, line: {color: 'FFFFFF', width: 0.75}});
+  });
+  // Navnene: 9 pt Arial, målt med canvas (12 px = 9 pt).
+  const cv = document.createElement('canvas').getContext('2d');
+  cv.font = '12px Arial';
+  const H = 11;
+  const P = inside.map(d => ({x: px(d.x) * PT, y: py(d.y) * PT, t: d.label, R: R(d.r) + 1, w: cv.measureText(d.label).width * 0.75 + 2}));
+  placeScatterNames(P, A, H);
+  P.forEach(p => {
+    const {r, k} = p.lab;
+    if (k.far) {
+      const tx = Math.max(r.x1, Math.min(p.x, r.x2)), ty = Math.max(r.y1, Math.min(p.y, r.y2)), dd = Math.hypot(tx - p.x, ty - p.y) || 1;
+      const x1 = p.x + (tx - p.x) / dd * p.R, y1 = p.y + (ty - p.y) / dd * p.R;
+      slide.addShape(pptx.shapes.LINE, {x: Math.min(x1, tx) / PT, y: Math.min(y1, ty) / PT,
+        w: Math.max(0.001, Math.abs(tx - x1)) / PT, h: Math.max(0.001, Math.abs(ty - y1)) / PT,
+        flipV: (tx - x1) * (ty - y1) < 0, line: {color: '94A3B8', width: 0.6}});
+    }
+    slide.addText(p.t, {x: (r.x1 + 1) / PT, y: r.y1 / PT, w: (r.x2 - r.x1) / PT, h: H / PT, margin: 0, valign: 'middle', wrap: false,
+      fontFace: 'Arial', fontSize: 9, color: '334155'});
+  });
+  if (spec.legend && spec.legend.length) {
+    let x = box.x + box.w * L.x;
+    const y = box.y + box.h - 0.22;
+    spec.legend.forEach(l => {
+      if (l.color) {
+        slide.addShape(pptx.shapes.OVAL, {x, y: y + 0.05, w: 0.12, h: 0.12, fill: {color: l.color}, line: {color: l.color, width: 0.5}});
+        x += 0.17;
+      }
+      const w = cv.measureText(l.label).width * 0.75 * 11 / 9 / PT + 0.15;
+      slide.addText(l.label, {x, y, w, h: 0.22, margin: 0, valign: 'middle', fontFace: 'Arial', fontSize: 11, color: l.color ? '44505F' : '6B7684', italic: !l.color});
+      x += w + 0.2;
+    });
+  }
+}
+
 function pptAddChart(pptx, slide, spec, box) {
   const C = pptx.charts;
   const font = {catAxisLabelFontSize: 10, valAxisLabelFontSize: 10, legendFontSize: 11, dataLabelFontSize: 9,
@@ -21455,9 +21528,17 @@ function pptAddChart(pptx, slide, spec, box) {
     // i sine egne rader.
     const data = pptPointRows(spec.series);
     const L = {x: 0.08, y: 0.03, w: 0.9, h: 0.78};
+    // Med spec.dots tegnes punktene som figurer (egen farge og størrelse per
+    // punkt, og navn), og grafens egne markører skjules; grafen gir aksene,
+    // rutenettet og dataene. Logaritmisk x-akse (spec.xLog) har PptxGenJS
+    // ikke for punktgrafer, så da tegnes også x-aksens tall som tekst.
+    const dots = spec.dots;
     slide.addChart(C.SCATTER, data, {...common, chartColors: spec.series.map(s => s.color), lineSize: 0,
-      lineDataSymbol: 'circle', lineDataSymbolSize: 6, layout: L, catAxisMinVal: spec.xMin, catAxisMaxVal: spec.xMax,
-      valAxisMinVal: spec.yMin, valAxisMaxVal: spec.yMax, catAxisLabelFormatCode: '#,##0', ...axisTitle(spec.yTitle), ...axisTitle(spec.xTitle, 'catAxis')});
+      lineDataSymbol: dots ? 'none' : 'circle', lineDataSymbolSize: 6, layout: L, catAxisMinVal: spec.xMin, catAxisMaxVal: spec.xMax,
+      valAxisMinVal: spec.yMin, valAxisMaxVal: spec.yMax, catAxisLabelFormatCode: spec.xLog ? ';;;' : '#,##0',
+      // x-aksen (og tallene) nederst i plottområdet, som i nettleseren, og ikke ved y = 0 midt blant punktene.
+      ...(dots ? {showLegend: false, valAxisCrossesAt: spec.yMin} : {}), ...(spec.xLog ? {catAxisLabelColor: 'FFFFFF'} : {}), ...axisTitle(spec.yTitle), ...axisTitle(spec.xTitle, 'catAxis')});
+    if (dots) pptAddDots(pptx, slide, spec, box, L);
     if (spec.trend) {
       const px = x => box.x + box.w * (L.x + L.w * (x - spec.xMin) / (spec.xMax - spec.xMin));
       const py = y => box.y + box.h * (L.y + L.h * (1 - (y - spec.yMin) / (spec.yMax - spec.yMin)));
@@ -21470,7 +21551,8 @@ function pptAddChart(pptx, slide, spec, box) {
     // Krum trend (spec.curve: {points, color, label}): én stiplet frihåndsfigur
     // (custGeom) gjennom punktene, avgrenset til plottområdet.
     if (spec.curve) {
-      const px = x => box.x + box.w * (L.x + L.w * (x - spec.xMin) / (spec.xMax - spec.xMin));
+      const fx = spec.xLog ? (x => Math.log10(x / spec.xMin) / Math.log10(spec.xMax / spec.xMin)) : (x => (x - spec.xMin) / (spec.xMax - spec.xMin));
+      const px = x => box.x + box.w * (L.x + L.w * fx(x));
       const py = y => box.y + box.h * (L.y + L.h * (1 - (y - spec.yMin) / (spec.yMax - spec.yMin)));
       const pts = spec.curve.points.filter(p => p.y >= spec.yMin && p.y <= spec.yMax && p.x >= spec.xMin && p.x <= spec.xMax)
         .map(p => ({x: px(p.x), y: py(p.y)}));
