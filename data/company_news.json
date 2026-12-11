@@ -64,7 +64,9 @@
   "https://www.shell.no/nyheter-og-media/nyhetsoversikt-artikler-og-nyhetsarkiv.html": {
    "company": "A/S Norske Shell",
    "title": "Nyhetsoversikt | Shell Norge",
-   "n": 21
+   "n": 21,
+   "error": "The site refuses automated reading (HTTP 403). It blocks servers such as the GitHub job that fetches the feeds, so this feed cannot be used. Try another source for the company's news, e.g. its newswire page on Cision or a Google News search feed.",
+   "since": "2026-12-11"
   },
   "https://newsweb.oslobors.no/search?category=&issuer=8376": {
    "company": "Aker BP ASA",
@@ -74,18 +76,18 @@
  },
  "items": [
   {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "- dno.no",
+   "u": "https://news.google.com/rss/articles/CBMickFVX3lxTE1YYlJXLXhEbTFWMlBRcUxaYURkMGhxQ0NnMUxNNVZ2ZHpsRlJoa1pRYWo3V3BreEFua3dGcEQ2WlZwRkRqQnZ5eEEzd1FPYWZmY1o3YjgzVXhVWGYxSjVwNTE5TWxSZzd3dTR1Ym1XeTNIQQ?oc=5",
+   "d": "2026-12-11",
+   "s": "dno.no"
+  },
+  {
    "f": "https://newsweb.oslobors.no/search?category=&issuer=8376",
    "t": "Flagging i Aker BP ASA",
    "u": "https://newsweb.oslobors.no/message/688673",
    "d": "2026-12-10",
    "s": "Major shareholdings notification"
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "- dno.no",
-   "u": "https://news.google.com/rss/articles/CBMickFVX3lxTE1YYlJXLXhEbTFWMlBRcUxaYURkMGhxQ0NnMUxNNVZ2ZHpsRlJoa1pRYWo3V3BreEFua3dGcEQ2WlZwRkRqQnZ5eEEzd1FPYWZmY1o3YjgzVXhVWGYxSjVwNTE5TWxSZzd3dTR1Ym1XeTNIQQ?oc=5",
-   "d": "2026-12-10",
-   "s": "dno.no"
   },
   {
    "f": "https://newsweb.oslobors.no/search?category=&issuer=1015&fromDate=&toDate=&market=&messageTitle=",
@@ -4627,10 +4629,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "Nærståendes erverv og salg av aksjer i DNO ASA - dno.no",
+   "t": "Nærståendes erverv og salg av aksjer i DNO ASA | Announcements | Investors - dno.no",
    "u": "https://news.google.com/rss/articles/CBMimwFBVV95cUxOemNlVVBXdms5d2VITU9MX0sxOWRjS1pwU0l3dnVOOU5kMkh3RC1VWEdFVUdQTXRpNVhYLWptUk4talpmWmk0SUZxTnkyWGw0QTJKS1NVeFFBaGE5VHJHTGxvMlh3OGNmYmlwR21KVWh3c3E1MzVrQVoxRWxFZ3EwelY3QnN1aWI3LWV3d2lvb2t0bTFxRmN3MWJhRQ?oc=5",
    "d": "2024-08-28",
-   "s": "Nærståendes erverv og salg av aksjer i DNO ASA dno.no"
+   "s": "Nærståendes erverv og salg av aksjer i DNO ASA | Announcements | Investors dno.no"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
