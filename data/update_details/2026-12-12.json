@@ -8,7 +8,8 @@
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
-    "02:37"
+    "02:37",
+    "18:34"
    ],
    "facts": []
   },
@@ -39,6 +40,16 @@
    "summary": "updated",
    "times_utc": [
     "00:13"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "14:57"
    ],
    "facts": []
   }
