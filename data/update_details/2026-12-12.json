@@ -1,0 +1,36 @@
+{
+ "date": "2026-12-12",
+ "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
+ "sources": [
+  {
+   "section": "Other",
+   "source": "argentina_se",
+   "key": "argentina_se",
+   "summary": "updated",
+   "times_utc": [
+    "00:13"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_se_catalog",
+   "key": "argentina_se_catalog",
+   "summary": "updated",
+   "times_utc": [
+    "00:13"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_se_wells",
+   "key": "argentina_se_wells",
+   "summary": "updated",
+   "times_utc": [
+    "00:13"
+   ],
+   "facts": []
+  }
+ ]
+}
