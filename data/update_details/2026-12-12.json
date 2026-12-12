@@ -3,6 +3,16 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Tanker draught readings",
+   "key": "tanker_obs",
+   "summary": "updated",
+   "times_utc": [
+    "02:37"
+   ],
+   "facts": []
+  },
+  {
    "section": "Other",
    "source": "argentina_se",
    "key": "argentina_se",
