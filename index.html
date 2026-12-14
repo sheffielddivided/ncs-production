@@ -16570,7 +16570,8 @@ function tkBuild() {
     ['Length', info.len ? info.len + ' m' : '—'],
     ['Beam', info.beam ? info.beam + ' m' : '—'],
     ['Deadweight', info.dwt ? (info.dwtSrc === 'estimated' ? '≈ ' : '') + Math.round(info.dwt).toLocaleString('en') + ' t' : '—'],
-    ['Cargo capacity', info.cap ? (info.dwtSrc === 'estimated' ? '≈ ' : '') + Math.round(info.cap).toLocaleString('en') + ' bbl' : '—'],
+    ['Cargo capacity', info.capM3 ? (info.capSrc === 'estimated' ? '≈ ' : '') + Math.round(info.capM3).toLocaleString('en') + ' m³ LNG'
+      : info.cap ? (info.dwtSrc === 'estimated' ? '≈ ' : '') + Math.round(info.cap).toLocaleString('en') + ' bbl' : '—'],
     ['Calls since 1 Jan 2026', String(nCalls)],
     ['Last call', lastCall ? `${lastCall.fields.join(' → ')}, ${fmtMin(lastCall.t0)}` : '—'],
   ];
@@ -16913,15 +16914,25 @@ function drawHubShipping() {
 // Lageret (fat) et anløp laster fra: lageret på innretningen skipet lå ved
 // (fetch_shipping.py finner den for felt med flere lasteinnretninger), ellers
 // feltets eneste lager, ellers det største (innretning ikke funnet ennå).
-function storeBbl(F, fac) {
-  const st = (F.storage || []).filter(x => x.bbl);
+// LNG (Snøhvit, lastet på Melkøya): lageret i m³ LNG.
+function storeBbl(F, fac, lng) {
+  const u = lng ? 'm3' : 'bbl';
+  const st = (F.storage || []).filter(x => x[u]);
   const at = fac && st.find(x => x.facility === fac);
-  return at ? at.bbl : st.length ? Math.max(...st.map(x => x.bbl)) : 0;
+  return at ? at[u] : st.length ? Math.max(...st.map(x => x[u])) : 0;
 }
+// LNG fra Snøhvit lastes på Melkøya (Hammerfest LNG); shipping.json har da
+// product 'LNG', og kapasiteten er i m³ LNG (capM3). Skipene lastes normalt
+// fulle (LNG_FILL av tankvolumet), og gassen fra Sodir regnes om til m³ LNG
+// med LNG_SM3_PER_M3 (grovt: 1 m³ LNG ≈ 600 Sm³ gass).
+const LNG_FILL = 0.985;
+const LNG_SM3_PER_M3 = 600;
 function drawShipping(ids, name, kind) {
   const Fs = ids.map(id => shippingData.fields[String(id)]).filter(f => f && f.until);
   const fidOf = new Map(ids.filter(id => shippingData.fields[String(id)]?.until).map(id => [shippingData.fields[String(id)], id]));
-  setChartTitle(name, `Shipping · estimated lifted volume per tanker call · million bbl`);
+  const lng = Fs.length > 0 && Fs.every(F => F.product === 'LNG');
+  setChartTitle(name, lng ? 'Shipping · LNG loaded at Melkøya per carrier call · thousand m³ LNG'
+    : `Shipping · estimated lifted volume per tanker call · million bbl`);
   if (!Fs.length) {
     setChartEmpty(`No tanker data for ${esc(tc(name))}. ${shipTrackedNote()}`);
     setInfo('<strong>Source:</strong> Norwegian Coastal Administration (Kystverket), AIS. Fields are added in data/shipping_fields.json');
@@ -16935,7 +16946,7 @@ function drawShipping(ids, name, kind) {
     const t0 = Date.parse(arrived || s), t1 = open ? Math.max(Date.parse(e), Date.parse(F.until)) : Date.parse(left || e);
     const sh = (F.ships || {})[m] || {};
     return {m, t0, t1, d, open, from, to, draught, cargo, dest, sh, name: shipName(m, sh), fields: [tc(F.name)],
-      stores: [storeBbl(F, fac)], facs: fac ? [fac] : [], fid: fidOf.get(F)};
+      stores: [storeBbl(F, fac, F.product === 'LNG')], facs: fac ? [fac] : [], fid: fidOf.get(F)};
   }));
   if (Fs.length > 1) {
     const merged = [];
@@ -16957,7 +16968,8 @@ function drawShipping(ids, name, kind) {
   // fra (summert over feltene i et hubanløp som går innom flere felt). Uten
   // oppgitt lager brukes tallet som det er.
   const storeCap = (v, x) => v.stores.every(b => b) ? Math.min(x, v.stores.reduce((t, b) => t + b, 0)) : x;
-  const fullOf = v => v.sh.cap ? storeCap(v, v.sh.cap) : 0;
+  const capOf = sh => lng ? (sh.capM3 ? sh.capM3 * LNG_FILL : 0) : sh.cap || 0;
+  const fullOf = v => capOf(v.sh) ? storeCap(v, capOf(v.sh)) : 0;
   // Fyllingsgrad per felt med anløp: rapportert olje for huben feltet hører
   // til (satellittene lastes fra vertsfeltets lager) delt på full last for
   // anløpene i de samme månedene, høyst 1. Skipene lastes sjelden fulle når
@@ -16970,7 +16982,7 @@ function drawShipping(ids, name, kind) {
     fids.forEach(id => (fieldProdCache[id] || []).forEach(({attributes: a}) => {
       if (!a.prfMonth) return;
       const k = `${a.prfYear}-${String(a.prfMonth).padStart(2, '0')}`;
-      o[k] = (o[k] || 0) + (a.prfPrdOilNetMillSm3 || 0) * BBL_PER_SM3 * 1e6;
+      o[k] = (o[k] || 0) + (lng ? (a.prfPrdGasNetBillSm3 || 0) * 1e9 / LNG_SM3_PER_M3 : (a.prfPrdOilNetMillSm3 || 0) * BBL_PER_SM3 * 1e6);
     }));
     return o;
   };
@@ -16994,7 +17006,8 @@ function drawShipping(ids, name, kind) {
   // Skipene, rangert etter antall anløp; de største får egen serie.
   const byShip = {};
   visits.forEach(v => {
-    const o = byShip[v.m] = byShip[v.m] || {m: v.m, name: v.name, len: v.sh.len, dwt: v.sh.dwt, est: v.sh.dwtSrc === 'estimated', cap: v.sh.cap, n: 0, days: 0, last: 0};
+    const o = byShip[v.m] = byShip[v.m] || {m: v.m, name: v.name, len: v.sh.len, dwt: v.sh.dwt, est: v.sh.dwtSrc === 'estimated', cap: lng ? v.sh.capM3 : v.sh.cap,
+      capEst: (lng ? v.sh.capSrc : v.sh.dwtSrc) === 'estimated', n: 0, days: 0, last: 0};
     o.n++; o.days += (v.t1 - v.t0) / 864e5; o.last = Math.max(o.last, v.t0);
   });
   const ranked = Object.values(byShip).sort((a, b) => b.n - a.n || b.days - a.days);
@@ -17012,14 +17025,16 @@ function drawShipping(ids, name, kind) {
     if (i >= 0 && liftOf(v) > 0) byMonth[i].push(v);
   });
   const nMax = Math.max(0, ...byMonth.map(l => l.length));
-  const lifted = true, shipDec = 2;
+  const lifted = true, shipDec = lng ? 0 : 2;
+  // Enhet i grafen: mill. fat olje, eller tusen m³ LNG.
+  const U = lng ? {scale: 1e3, unit: 'thousand m³ LNG', dec: 0} : {scale: 1e6, unit: 'million bbl', dec: 2};
   // Siste måned er ikke ferdig når dataene slutter før månedsskiftet: lysere
   // grå og «so far» under månedsnavnet.
   const untilD = new Date(until), lastEnd = new Date(Date.UTC(untilD.getUTCFullYear(), untilD.getUTCMonth() + 1, 1));
   const partIdx = lastEnd - untilD > 36e5 ? months.length - 1 : -1;
   const datasets = Array.from({length: nMax}, (_, k) => ({
     label: `Call ${k + 1} in the month`, _calls: byMonth.map(l => l[k] || null),
-    data: byMonth.map(l => l[k] ? +(liftOf(l[k]) / 1e6).toFixed(2) : null),
+    data: byMonth.map(l => l[k] ? +(liftOf(l[k]) / U.scale).toFixed(U.dec) : null),
     // 2 px hvitt mellomrom over hver blokk (ikke kant rundt), smale søyler.
     backgroundColor: months.map((_, i) => i === partIdx ? SHIP_FILL_PART : SHIP_FILL),
     borderColor: '#fff', borderWidth: {top: 2, right: 0, bottom: 0, left: 0}, borderSkipped: false,
@@ -17032,23 +17047,24 @@ function drawShipping(ids, name, kind) {
   };
   const callTip = c => {
     const v = c.dataset._calls && c.dataset._calls[c.dataIndex];
-    if (!v) return ` ${c.dataset.label}: ${c.parsed.y.toFixed(2)} million bbl`;
-    return ` ${v.name}, ${v.open ? 'loading now' : 'left ' + fmtShort(new Date(v.t1).toISOString().slice(0, 10))}: ${c.parsed.y.toFixed(2)} million bbl${v.cargo != null ? ' (from draught)' : ' (estimated)'}`;
+    if (!v) return ` ${c.dataset.label}: ${c.parsed.y.toFixed(U.dec)} ${U.unit}`;
+    return ` ${v.name}, ${v.open ? 'loading now' : 'left ' + fmtShort(new Date(v.t1).toISOString().slice(0, 10))}: ${c.parsed.y.toFixed(U.dec)} ${U.unit}${v.cargo != null ? ' (from draught)' : lng ? ' (carrier capacity)' : ' (estimated)'}`;
   };
   // Rapportert oljeproduksjon fra Sodir (mill. fat), som linje over søylene:
   // alle feltene i huben, også i feltvisningen, siden satellitter lastes fra
   // vertsfeltets lager (samme grunnlag som fyllingsgraden). Tom etter siste
   // rapporterte måned.
-  const noCap = visits.filter(v => !v.sh.cap && v.cargo == null).length;
+  const noCap = visits.filter(v => !capOf(v.sh) && v.cargo == null).length;
   const oilIds = [...new Set(ids.flatMap(id => hubFieldIds([hubOfField[id] || fieldNameOf(id)])))];
   const oilHub = !hub && oilIds.length > 1 ? (hubOfField[ids[0]] || fieldNameOf(ids[0])) : null;
   let oilDs = null;
   if (lifted && datasets.length) {
     const oil = oilByMonth(oilIds);
-    const data = months.map(mo => oil[mo] != null ? +(oil[mo] / 1e6).toFixed(2) : null);
-    if (data.some(x => x != null)) oilDs = {type: 'line', label: oilHub ? `Reported oil production, ${tc(oilHub)} hub (Sodir)` : 'Reported oil production (Sodir)', data, stack: 'oil', _noTotal: true,
+    const data = months.map(mo => oil[mo] != null ? +(oil[mo] / U.scale).toFixed(U.dec) : null);
+    const what = lng ? 'gas production as LNG' : 'oil production';
+    if (data.some(x => x != null)) oilDs = {type: 'line', label: oilHub ? `Reported ${what}, ${tc(oilHub)} hub (Sodir)` : `Reported ${what} (Sodir)`, data, stack: 'oil', _noTotal: true,
       borderColor: SHIP_OIL, backgroundColor: SHIP_OIL, borderWidth: 3.5, pointRadius: 5, pointHoverRadius: 6, pointBorderColor: '#fff', pointBorderWidth: 2, tension: 0, spanGaps: false, order: 0,
-      _direct: oilHub ? `Reported oil, ${tc(oilHub)} hub` : 'Reported oil (Sodir)'};
+      _direct: lng ? 'Reported gas as LNG (Sodir)' : oilHub ? `Reported oil, ${tc(oilHub)} hub` : 'Reported oil (Sodir)'};
   }
   // Navnet på produksjonslinjen ved siste rapporterte måned, i teksttone (ikke
   // linjens farge), med en hvit glorie så det leses over søylene. Etter siste
@@ -17096,7 +17112,22 @@ function drawShipping(ids, name, kind) {
   // de andre feltene i huben har ikke egen lasting her, men oljen deres er med
   // i produksjonslinjen.
   const others = hub ? ids.filter(id => !Fs.includes(shippingData.fields[String(id)])).map(id => tc(fieldNameOf(id))) : [];
-  setInfo((hub ? `<strong>Hub:</strong> ${esc(name)}, tanker loading at ${Fs.map(f => esc(tc(f.name))).join(', ')}` +
+  if (lng) setInfo(`<strong>${hub ? 'Hub' : 'Field'}:</strong> ${esc(tc(name))}. The gas is piped to Hammerfest LNG on Melkøya, liquefied and loaded on LNG carriers at the jetty there (${Fs.flatMap(F => F.facilities).map(x => esc(tc(x).replace(/\bLng\b/g, 'LNG'))).join(', ')}) &nbsp;|&nbsp; ` +
+    `<strong>Period:</strong> ${fmtShort(from)} – ${fmtShort(until.slice(0, 10))} &nbsp;|&nbsp; ` +
+    `<strong>Carriers:</strong> AIS ship type 80–89 (or unknown type) and at least ${Fs[0].minLenM || 250} m long, so the smaller tankers that take LPG and condensate from Melkøya, and bunker tankers in Hammerfest, are left out &nbsp;|&nbsp; ` +
+    `<strong>Call:</strong> a carrier within ${radiusKm} km of the LNG jetty for at least 30 minutes that stopped there or stayed at least 2 hours, and stayed at least 6 hours or came within 0.7 km. A carrier lying still at the jetty sends few positions, so a call is also found from its own track: it goes dark near the jetty at low speed and reappears at least 6 hours later. Calls by the same carrier less than 72 hours apart count as one &nbsp;|&nbsp; ` +
+    `<strong>Arrived / Left:</strong> from the carrier's own AIS track (time to sail in and out from its speed) &nbsp;|&nbsp; ` +
+    (() => { const st = Fs.flatMap(f => f.storage || []).filter(x => x.m3); return st.length ? `<strong>Storage:</strong> ${st.map(x => Math.round(x.m3).toLocaleString('en') + ' m³ LNG' + (x.note ? ' (' + esc(x.note) + ')' : '') + (/^https:\/\//.test(x.source || '') ? ` (<a href="${esc(x.source)}" target="_blank" rel="noopener">source</a>)` : '')).join(', ')}; a cargo cannot be larger than the storage &nbsp;|&nbsp; ` : ''; })() +
+    `<strong>Capacity:</strong> the carrier's cargo capacity in m³ LNG, as stated by the owner where known (data/tanker_specs.json), otherwise estimated from length × beam × maximum draught in the AIS register (≈, rough) &nbsp;|&nbsp; ` +
+    `<strong>LNG loaded:</strong> each call counts as a full cargo (${Math.round(LNG_FILL * 1000) / 10} % of the carrier's capacity) times the fill factor, in the month the carrier left. LNG carriers are normally loaded full; the draught is not used, since LNG is light and the change in draught is small. ` +
+    `Reported gas production is Sodir's net gas for ${oilIds.length > 1 ? 'the fields in the hub' : 'the field'}, converted at ${LNG_SM3_PER_M3} Sm³ gas per m³ LNG (rough; it depends on the gas composition). LPG and condensate are shipped separately and are not in the chart. ` +
+    `<strong>Fill factor:</strong> ${Object.entries(fill).map(([fid, f]) => `${esc(tc(fieldNameOf(+fid)))} ${f.k.toFixed(2)}` +
+      (f.months ? ` (${fmtShort(f.months[0] + '-01').replace(/^1 /, '')} – ${fmtShort(f.months[f.months.length - 1] + '-01').replace(/^1 /, '')}, ${f.n} calls)` : ' (too little data)')).join(', ')}` +
+    `: reported gas as LNG divided by full cargoes in the same months, at most 1` +
+    (noCap ? `; ${noCap} ${noCap === 1 ? 'call has' : 'calls have'} no known capacity and ${noCap === 1 ? 'is' : 'are'} left out` : '') + ' &nbsp;|&nbsp; ' +
+    `<strong>From / To:</strong> the carrier's last stop before and first stop after the call, within seven days before and ten days after. Norwegian AIS (Kystverket) covers Norwegian waters only, so a carrier bound for a terminal abroad leaves coverage before it stops: «To» then shows where and in which direction it left, and the AIS destination where reported &nbsp;|&nbsp; ` +
+    `<strong>Source:</strong> Norwegian Coastal Administration (Kystverket), Kystdatahuset AIS. Positions are derived from AIS tracks; public vessels only`);
+  else setInfo((hub ? `<strong>Hub:</strong> ${esc(name)}, tanker loading at ${Fs.map(f => esc(tc(f.name))).join(', ')}` +
       (others.length ? `; the other fields in the hub (${others.map(esc).join(', ')}) have no tanker loading of their own here, but their oil is in the production line` : '') +
       (Fs.length > 1 ? `. A tanker going from one of the loading fields to another with less than ${SHIP_GAP_H} hours between counts as one call` : '') + ` &nbsp;|&nbsp; `
     : `<strong>Field:</strong> ${esc(tc(name))}, around ${Fs[0].facilities.map(x => esc(x)).join(', ')} &nbsp;|&nbsp; `) +
@@ -17124,10 +17155,10 @@ function drawShipping(ids, name, kind) {
     `<strong>Source:</strong> Norwegian Coastal Administration (Kystverket), Kystdatahuset AIS. Positions are derived from AIS tracks; public vessels only`);
   if (!datasets.length) setChartEmpty('No tanker calls in the period.');
   else renderChart(months, datasets.concat(oilDs ? [oilDs] : []),
-    [{label: 'Tanker call, estimated lifted volume (one block per call)', color: SHIP_FILL}]
+    [{label: lng ? 'LNG carrier call, cargo loaded (one block per call)' : 'Tanker call, estimated lifted volume (one block per call)', color: SHIP_FILL}]
       .concat(partIdx >= 0 ? [{label: 'Current month, so far', color: SHIP_FILL_PART}] : [])
       .concat(oilDs ? [{label: oilDs.label + ' (line)', color: SHIP_OIL}] : []),
-    'million bbl', {xTitle: 'Month', dec: shipDec, allTicks: months.length <= 24, tooltipLabel: callTip, skipNull: true, footerDec: 2,
+    U.unit, {xTitle: 'Month', dec: shipDec, allTicks: months.length <= 24, tooltipLabel: callTip, skipNull: true, footerDec: U.dec,
       xTickLabel: tickLabel, noXGrid: true, plugins: [oilLabel]});
 
   // Oppsummering per skip og tabell over anløpene, nyeste først.
@@ -17148,21 +17179,22 @@ function drawShipping(ids, name, kind) {
   const cargoCell = v => {
     if (v.cargo != null) return `<span title="From the tanker's draught after leaving">≈ ${kbbl(v.cargo)}</span>`;
     const x = liftOf(v);
+    if (x && lng) return `<span class="muted" title="Full cargo: the carrier's capacity × ${LNG_FILL} × the fill factor">≈ ${kbbl(x)}*</span>`;
     return x ? `<span class="muted" title="No draught reported: the tanker's capacity × the field's fill factor, at most the storage">≈ ${kbbl(x)}*</span>` : '<span class="muted">—</span>';
   };
   // Anløpene rett under grafen; tankskipene nederst på siden, under infoboksen.
   setChartTable(`
     <table class="res-table">
       <caption>Calls, newest first · times in UTC</caption>
-      <thead><tr><th>Arrived</th><th>Left</th><th>Time at ${kind}</th><th>Tanker</th>${hub ? '<th>Fields</th>' : ''}${showFac ? '<th>Installation</th>' : ''}<th>Est. cargo, bbl</th><th>From</th><th>To</th></tr></thead>
+      <thead><tr><th>Arrived</th><th>Left</th><th>Time at ${kind}</th><th>Tanker</th>${hub ? '<th>Fields</th>' : ''}${showFac ? '<th>Installation</th>' : ''}<th>Est. cargo, ${lng ? 'm³ LNG' : 'bbl'}</th><th>From</th><th>To</th></tr></thead>
       <tbody>${list.slice(0, shipShown).map(v => `<tr><td>${fmtT(v.t0)}</td><td>${v.open ? `<em>at the ${kind}</em>` : fmtT(v.t1)}</td><td>${fmtStay((v.t1 - v.t0) / 36e5)}</td>
           <td>${tankerLink(v.m, v.name, v.t0)}</td>${hub ? `<td>${v.fields.map(esc).join(' → ')}</td>` : ''}${showFac ? `<td>${facCell(v)}</td>` : ''}<td>${cargoCell(v)}</td><td>${shipPlace(v.from)}</td><td>${v.open ? '' : shipTo(v) + awayHtml(tankerAwayAt(awayCache, v.m, v.t0))}</td></tr>`).join('')}</tbody>
     </table>
     ${list.length > shipShown ? `<button class="grp-btn ex-more" style="margin:0 12px 12px" onclick="shipShown+=100;drawChart()">Show more (${list.length - shipShown} older)</button>` : ''}`, `
     <table class="res-table">
-      <caption>Tankers · ${fmtShort(from)} – ${fmtShort(until.slice(0, 10))}</caption>
-      <thead><tr><th>Tanker</th><th>Length</th><th>Deadweight</th><th>Capacity, bbl</th><th>Calls</th><th>Last 30 days</th><th>Days at ${kind}</th><th>Last call</th></tr></thead>
-      <tbody>${ranked.map(o => `<tr><td>${tankerLink(o.m, o.name)}</td><td>${o.len ? o.len + ' m' : '—'}</td><td>${o.dwt ? (o.est ? '≈ ' : '') + Math.round(o.dwt).toLocaleString('en') + ' t' : '—'}</td><td>${o.cap ? (o.est ? '≈ ' : '') + Math.round(o.cap / 1000).toLocaleString('en') + 'k' : '—'}</td><td>${o.n}</td><td>${n30(o.m)}</td><td>${o.days.toFixed(1)}</td><td>${fmtShort(new Date(o.last).toISOString().slice(0, 10))}</td></tr>`).join('')}</tbody>
+      <caption>${lng ? 'LNG carriers' : 'Tankers'} · ${fmtShort(from)} – ${fmtShort(until.slice(0, 10))}</caption>
+      <thead><tr><th>${lng ? 'Carrier' : 'Tanker'}</th><th>Length</th><th>Deadweight</th><th>Capacity, ${lng ? 'm³' : 'bbl'}</th><th>Calls</th><th>Last 30 days</th><th>Days at ${kind}</th><th>Last call</th></tr></thead>
+      <tbody>${ranked.map(o => `<tr><td>${tankerLink(o.m, o.name)}</td><td>${o.len ? o.len + ' m' : '—'}</td><td>${o.dwt ? (o.est ? '≈ ' : '') + Math.round(o.dwt).toLocaleString('en') + ' t' : '—'}</td><td>${o.cap ? (o.capEst ? '≈ ' : '') + Math.round(o.cap / 1000).toLocaleString('en') + 'k' : '—'}</td><td>${o.n}</td><td>${n30(o.m)}</td><td>${o.days.toFixed(1)}</td><td>${fmtShort(new Date(o.last).toISOString().slice(0, 10))}</td></tr>`).join('')}</tbody>
       <tfoot><tr class="total-row"><td>Total</td><td></td><td></td><td></td><td>${visits.length}</td><td>${visits.filter(v => v.t0 >= d30).length}</td><td>${ranked.reduce((t, o) => t + o.days, 0).toFixed(1)}</td><td></td></tr></tfoot>
     </table>`);
 }
