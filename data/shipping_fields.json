@@ -113,6 +113,7 @@
    "product": "LNG",
    "radiusKm": 1.5,
    "minLenM": 250,
+   "trackAll": true,
    "loadPoints": [
     {
      "name": "HAMMERFEST LNG",
@@ -137,5 +138,5 @@
   "257804000": "Heidrun FSU, lagerskip på Heidrun",
   "311036900": "Rørleggingsfartøy, ikke tankskip"
  },
- "note": "excludeShips: MMSI for skip som ikke er tankskip på besøk (lagerskip som ligger fast på feltet, feilklassifiserte fartøy). Redigeres i appen (tannhjulet i Field/Hub → Shipping) eller for hånd. storage: oljelageret på lasteinnretningene (fat, eventuelt m3), med kilde; et løft kan ikke være større enn lageret. loadPoints: egne lastepunkter i stedet for feltets innretninger (Snøhvit: LNG-kaia på Melkøya). product: LNG gir kapasitet og last i m³ LNG. minLenM: bare skip minst så lange (LNG-skipene, ikke LPG/kondensat- eller bunkerskip)."
+ "note": "excludeShips: MMSI for skip som ikke er tankskip på besøk (lagerskip som ligger fast på feltet, feilklassifiserte fartøy). Redigeres i appen (tannhjulet i Field/Hub → Shipping) eller for hånd. storage: oljelageret på lasteinnretningene (fat, eventuelt m3), med kilde; et løft kan ikke være større enn lageret. loadPoints: egne lastepunkter i stedet for feltets innretninger (Snøhvit: LNG-kaia på Melkøya). product: LNG gir kapasitet og last i m³ LNG. minLenM: bare skip minst så lange (LNG-skipene, ikke LPG/kondensat- eller bunkerskip). trackAll: alle tankskip (minst minLenM) som kommer innenfor radiusen, følges, og anløpene finnes fra hullene i sporene deres (LNG-skipene sender nesten ingen posisjoner ved kaia)."
 }

@@ -321,13 +321,16 @@ def is_visit(seg):
     return seg[1] - seg[0] >= MIN_VISIT_MIN and (seg[3] or seg[1] - seg[0] >= LONG_VISIT_MIN)
 
 
-def feed(flog, m, rows, centres, radius):
-    """Legger skipets posisjoner [min, lon, lat, sog] inn i oppholdene."""
+def feed(flog, m, rows, centres, radius, seen=None):
+    """Legger skipets posisjoner [min, lon, lat, sog] inn i oppholdene. seen:
+    {mmsi: siste min} for skip som har vært innenfor radiusen (trackAll)."""
     opened, closed = flog['open'], flog['visits']
     for q in sorted(rows, key=lambda r: r[0]):
         d = min(km(q[1], q[2], c[0], c[1]) for c in centres)
         if d > radius:
             continue
+        if seen is not None:
+            seen[m] = max(seen.get(m, 0), q[0])
         slow = q[3] is not None and q[3] < STOP_KNOTS
         seg = opened.get(m)
         if seg and q[0] <= seg[1]:
@@ -567,7 +570,7 @@ def followed_tankers(log, cfg, by_name=None):
     ml = min_len_by_key(cfg, by_name)
     seen = {}
     for key, flog in (log.get('fields') or {}).items():
-        ms = {v[0] for v in flog.get('visits') or []} | set(flog.get('open') or {}) \
+        ms = {v[0] for v in flog.get('visits') or []} | set(flog.get('open') or {}) | set(flog.get('seen') or {}) \
             | {c[0] for c in (log.get('trackCalls') or {}).get(key, [])}
         for m in ms:
             seen.setdefault(m, set()).add(key)
@@ -866,7 +869,7 @@ def main():
         if 'pts' in flog:
             for m, pts in flog.pop('pts').items():
                 feed(flog, m, pts, centres, radius)
-        setups.append({'fc': fc, 'fid': fid, 'product': fc.get('product') or 'oil', 'minLen': float(fc.get('minLenM') or 0), 'key': key, 'own': own, 'surf': surf, 'load': load, 'centre': centre,
+        setups.append({'fc': fc, 'fid': fid, 'trackAll': bool(fc.get('trackAll')), 'product': fc.get('product') or 'oil', 'minLen': float(fc.get('minLenM') or 0), 'key': key, 'own': own, 'surf': surf, 'load': load, 'centre': centre,
                        'centres': centres, 'radius': radius, 'box': box, 'flog': flog})
 
     # 1. Nye posisjoner, flere felt samtidig.
@@ -881,13 +884,25 @@ def main():
                 print(f'  ! {fc["name"]} {t:%Y-%m-%d}: {exc}', file=sys.stderr)
                 return
             for m, rows in got.items():
-                feed(flog, m, rows, st['centres'], st['radius'])
+                feed(flog, m, rows, st['centres'], st['radius'], flog.setdefault('seen', {}) if st['trackAll'] else None)
             flog['until'] = t1.strftime('%Y-%m-%dT%H:%M:%SZ')
             print(f'  {fc["name"]}: {t:%Y-%m-%d}–{t1:%Y-%m-%d}, {sum(len(v) for v in got.values())} posisjoner, {len(got)} skip', flush=True)
             t = t1
     if not rebuild:
         with ThreadPoolExecutor(max_workers=WORKERS) as pool:
             list(pool.map(fetch_field, setups))
+        # trackAll (Melkøya): LNG-skipene sender nesten ingen posisjoner mens de
+        # ligger ved kaia, og går fort inn og ut, så boksen gir få anløp. Alle
+        # skip som har vært innenfor radiusen, slås opp i skipsregisteret med en
+        # gang, og tankskipene som er lange nok, følges (steg 1b): anløpene
+        # finnes da fra hullene i sporene deres.
+        new = {m for st in setups if st['trackAll'] for m in st['flog'].get('seen') or {}} - set(log['ships'])
+        if new:
+            fetch_ships(sorted(new), log['ships'])
+        for st in setups:   # andre skip enn tankskip trengs ikke i lista
+            if st['trackAll']:
+                st['flog']['seen'] = {m: t for m, t in (st['flog'].get('seen') or {}).items()
+                                      if m not in log['ships'] or category(log['ships'][m]) == 'tanker'}
         write_json(LOG, log, indent=0)
 
     # 1b. Sporene til de kjente tankskipene, for anløp boksen ikke så (gap_calls).
