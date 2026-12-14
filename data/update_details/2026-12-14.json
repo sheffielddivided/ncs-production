@@ -4,11 +4,68 @@
  "sources": [
   {
    "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "64 new calls",
+   "times_utc": [
+    "11:46",
+    "11:47",
+    "12:15"
+   ],
+   "facts": [
+    "SNØHVIT: 64 new tanker calls; heading to Barents Sea, North Sea, Norwegian Sea, Skagerrak"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
-    "01:07"
+    "01:07",
+    "19:41"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Edited in the app",
+   "source": "Shipping fields",
+   "key": "shipping_fields",
+   "summary": "updated",
+   "times_utc": [
+    "11:46"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Edited in the app",
+   "source": "Tanker specifications",
+   "key": "tanker_specs",
+   "summary": "updated",
+   "times_utc": [
+    "11:46"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "14:35"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "11:46",
+    "11:47",
+    "12:15"
    ],
    "facts": []
   }
