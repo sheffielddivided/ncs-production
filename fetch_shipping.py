@@ -34,6 +34,13 @@ skipet lå og ventet til sjøs under WAIT_NEAR_KM fra feltet mellom dem (under
 WAIT_DAYS). Opphold under MIN_LOAD_HOURS er ikke lasting og tas ikke med,
 unntatt når skipet var nærmere enn LOAD_NEAR_KM fra lasteinnretningen.
 
+LNG fra Snøhvit lastes på Melkøya (Hammerfest LNG), som ikke er en
+innretning på feltet i Sodirs data. Et felt kan derfor ha egne lastepunkter
+(loadPoints: [{name, lon, lat}]) i stedet for innretningene, produktet LNG
+(product, kapasitet og last i m³ LNG i stedet for fat) og en minste lengde
+(minLenM), så bare LNG-skipene tas med og ikke mindre tankskip som henter
+LPG og kondensat eller bunkrer i Hammerfest.
+
 Sporene lagres også forenklet i data/tanker_tracks.json (veipunkter [min,
 lon, lat] og hull i dekningen), til seilingskartet i tankskipsarket.
 
@@ -99,6 +106,11 @@ CARGO_SHARE = 0.95
 OIL_DENSITY = 0.87     # tonn per m³, typisk råolje på sokkelen
 BBL_PER_M3 = 6.2898
 WP_K = 0.88
+# LNG (Snøhvit, lastet på Melkøya). Kapasiteten i m³ er oppgitt i
+# tanker_specs.json (m3) der den er kjent, ellers anslått som LNG_K × lengde ×
+# bredde × største dypgang, kalibrert mot de åtte med oppgitt kapasitet
+# (0,84–1,03, snitt 0,97; de eldre 2006-skipene lavest), grovt ±10 %.
+LNG_K = 0.97
 SEAWATER = 1.025
 OBS_DAYS = 120         # så lenge dypgangsobservasjonene beholdes
 # Lasten leses av dypgangen like etter avgang: fra Alvheim er skipet ved
@@ -310,13 +322,16 @@ def is_visit(seg):
     return seg[1] - seg[0] >= MIN_VISIT_MIN and (seg[3] or seg[1] - seg[0] >= LONG_VISIT_MIN)
 
 
-def feed(flog, m, rows, centres, radius):
-    """Legger skipets posisjoner [min, lon, lat, sog] inn i oppholdene."""
+def feed(flog, m, rows, centres, radius, seen=None):
+    """Legger skipets posisjoner [min, lon, lat, sog] inn i oppholdene. seen:
+    {mmsi: siste min} for skip som har vært innenfor radiusen (trackAll)."""
     opened, closed = flog['open'], flog['visits']
     for q in sorted(rows, key=lambda r: r[0]):
         d = min(km(q[1], q[2], c[0], c[1]) for c in centres)
         if d > radius:
             continue
+        if seen is not None:
+            seen[m] = max(seen.get(m, 0), q[0])
         slow = q[3] is not None and q[3] < STOP_KNOTS
         seg = opened.get(m)
         if seg and q[0] <= seg[1]:
@@ -535,11 +550,53 @@ def category(ship):
     return 'offshore'
 
 
+def min_len_by_key(cfg, by_name):
+    """Feltnøkkel (Sodir-id) → minste skipslengde (minLenM) fra shipping_fields.json."""
+    out = {}
+    for fc in cfg.get('fields') or []:
+        fid = by_name.get(str(fc['name']).upper())
+        if fid is not None and fc.get('minLenM'):
+            out[str(fid)] = float(fc['minLenM'])
+    return out
+
+
+def followed_tankers(log, cfg, by_name=None):
+    """Tankskipene som følges (spor, dypgang): kategori tanker, ikke unntatt,
+    og ikke for korte for alle feltene de er sett på (minLenM; på Melkøya bare
+    LNG-skipene, ikke LPG- og kondensatskip eller bunkerskip i Hammerfest)."""
+    if by_name is None:
+        fields, _ = load_fields_and_facilities()
+        by_name = {v.upper(): k for k, v in fields.items()}
+    excluded = {str(k) for k in (cfg.get('excludeShips') or {})}
+    ml = min_len_by_key(cfg, by_name)
+    seen = {}
+    for key, flog in (log.get('fields') or {}).items():
+        ms = {v[0] for v in flog.get('visits') or []} | set(flog.get('open') or {}) | set(flog.get('seen') or {}) \
+            | {c[0] for c in (log.get('trackCalls') or {}).get(key, [])}
+        for m in ms:
+            seen.setdefault(m, set()).add(key)
+    ships = log.get('ships') or {}
+
+    def ok(m):
+        keys = seen.get(m)
+        return not keys or any((ships[m].get('len') or 0) >= ml.get(k, 0) for k in keys)
+    return sorted(m for m, sh in ships.items() if category(sh) == 'tanker' and m not in excluded and ok(m))
+
+
 # ── KAPASITET OG LAST ────────────────────────────────────────────────────────
-def tanker_spec(ship, specs):
+def tanker_spec(ship, specs, product='oil'):
     """{dwt, dwtSrc, cap} for et tankskip: oppgitt dødvekt fra tanker_specs.json,
-    ellers anslått fra målene. cap = lastekapasitet i fat."""
+    ellers anslått fra målene. cap = lastekapasitet i fat. LNG-skip:
+    {capM3, capSrc} i m³ LNG (og dwt når den er oppgitt)."""
     given = specs.get(str(ship.get('imo') or '')) or {}
+    if product == 'LNG':
+        m3, src = given.get('m3'), 'stated'
+        if not m3 and ship.get('len') and ship.get('beam') and ship.get('draught'):
+            m3, src = round(LNG_K * ship['len'] * ship['beam'] * ship['draught'], -3), 'estimated'
+        if not m3:
+            return {}
+        return {'capM3': m3, 'capSrc': src, **({'dwt': given['dwt'], 'dwtSrc': 'stated'} if given.get('dwt') else {}),
+                **({'source': given['source']} if given.get('source') else {})}
     dwt, src = given.get('dwt'), 'stated'
     if not dwt and ship.get('len') and ship.get('beam') and ship.get('draught'):
         dwt, src = round(DWT_K * ship['len'] * ship['beam'] * ship['draught'], -2), 'estimated'
@@ -561,8 +618,7 @@ def cargo_bbl(ship, spec, draught):
 def realtime(log, cfg):
     """Dypgang og destinasjon for de kjente tankskipene fra sanntidsdataene,
     lagret i tanker_obs.json når de endres. Kjøres hver tredje time."""
-    excluded = {str(k) for k in (cfg.get('excludeShips') or {})}
-    want = {m for m, sh in (log.get('ships') or {}).items() if category(sh) == 'tanker' and m not in excluded}
+    want = set(followed_tankers(log, cfg))
     feats = call('GET', '/ais/realtime/geojson')['features']
     obs = load_json(OBS, {'ships': {}})
     cut = (datetime.now(timezone.utc) - timedelta(days=OBS_DAYS)).strftime('%Y-%m-%dT%H:%M')
@@ -589,7 +645,7 @@ def realtime(log, cfg):
 
 # Lastesteder utenfor Sodirs feltliste som tankskipene melder som destinasjon,
 # og ord som betyr felt eller lagerskip.
-FOREIGN_FIELDS = {'MARINER', 'PENGUINS', 'CLAIR', 'SCHIEHALLION', 'FOINAVEN', 'CAPTAIN', 'GRYPHON', 'ALBA', 'KRAKEN'}
+FOREIGN_FIELDS = {'MELKOYA', 'MARINER', 'PENGUINS', 'CLAIR', 'SCHIEHALLION', 'FOINAVEN', 'CAPTAIN', 'GRYPHON', 'ALBA', 'KRAKEN'}
 FIELD_WORDS = {'FPSO', 'FSO', 'FPU', 'FSU', 'FIELD', 'OF'}
 
 
@@ -730,8 +786,7 @@ def tracks_only(log, cfg):
     """--tracks: leser bare sporene til tanker_tracks.json, fram til der
     loggen har lest dem (steg 1b), med hele tidsbudsjettet."""
     dead = time.time() + MAX_SECONDS
-    excluded = {str(k) for k in (cfg.get('excludeShips') or {})}
-    tankers = sorted(m for m, sh in log.get('ships', {}).items() if category(sh) == 'tanker' and m not in excluded)
+    tankers = followed_tankers(log, cfg)
     done = {m: ((log.get('tracks') or {}).get(m) or {}).get('until') for m in tankers}
     tracks = load_tracks()
     for m in tankers:
@@ -779,10 +834,14 @@ def main():
         if fid is None:
             print(f"  ! ukjent felt i shipping_fields.json: {fc['name']}", file=sys.stderr)
             continue
+        # Egne lastepunkter (Snøhvit: LNG-kaia på Melkøya, som ikke er en
+        # innretning på feltet i Sodirs data) erstatter innretningene.
+        points = [{'name': p['name'], 'lon': float(p['lon']), 'lat': float(p['lat']), 'fieldId': fid, 'field': fields[fid]}
+                  for p in fc.get('loadPoints') or [] if p.get('lon') is not None and p.get('lat') is not None]
         # Ilandføringer og anlegg på land (Goliat: Hyggevannet) er ikke på feltet.
-        own = [f for f in facs if f['fieldId'] == fid and f['phase'] == 'IN SERVICE'
+        own = points or [f for f in facs if f['fieldId'] == fid and f['phase'] == 'IN SERVICE'
                and not any(w in (f['kind'] or '') for w in ('LAND', 'ONSHORE'))]
-        surf = [f for f in own if f['surface']] or own
+        surf = [f for f in own if f.get('surface', 1)] or own
         if not surf:
             print(f"  ! {fc['name']}: ingen innretninger med posisjon", file=sys.stderr)
             continue
@@ -790,7 +849,7 @@ def main():
         # eller lastesystem/-bøye); uten slike, ved overflateinnretningene.
         # Havbunnsrammene er ikke med: tankskip som venter i området, ligger
         # ofte nær dem.
-        load = [f for f in own if 'OFFLOADING' in f['functions'] or 'LOADING' in (f['kind'] or '')] or surf
+        load = points or [f for f in own if 'OFFLOADING' in f['functions'] or 'LOADING' in (f['kind'] or '')] or surf
         centres = [(f['lon'], f['lat']) for f in load]
         centre = (sum(c[0] for c in centres) / len(centres), sum(c[1] for c in centres) / len(centres))
         radius = float(fc.get('radiusKm') or RADIUS_KM)
@@ -811,7 +870,7 @@ def main():
         if 'pts' in flog:
             for m, pts in flog.pop('pts').items():
                 feed(flog, m, pts, centres, radius)
-        setups.append({'fc': fc, 'fid': fid, 'key': key, 'own': own, 'surf': surf, 'load': load, 'centre': centre,
+        setups.append({'fc': fc, 'fid': fid, 'trackAll': bool(fc.get('trackAll')), 'product': fc.get('product') or 'oil', 'minLen': float(fc.get('minLenM') or 0), 'key': key, 'own': own, 'surf': surf, 'load': load, 'centre': centre,
                        'centres': centres, 'radius': radius, 'box': box, 'flog': flog})
 
     # 1. Nye posisjoner, flere felt samtidig.
@@ -826,20 +885,32 @@ def main():
                 print(f'  ! {fc["name"]} {t:%Y-%m-%d}: {exc}', file=sys.stderr)
                 return
             for m, rows in got.items():
-                feed(flog, m, rows, st['centres'], st['radius'])
+                feed(flog, m, rows, st['centres'], st['radius'], flog.setdefault('seen', {}) if st['trackAll'] else None)
             flog['until'] = t1.strftime('%Y-%m-%dT%H:%M:%SZ')
             print(f'  {fc["name"]}: {t:%Y-%m-%d}–{t1:%Y-%m-%d}, {sum(len(v) for v in got.values())} posisjoner, {len(got)} skip', flush=True)
             t = t1
     if not rebuild:
         with ThreadPoolExecutor(max_workers=WORKERS) as pool:
             list(pool.map(fetch_field, setups))
+        # trackAll (Melkøya): LNG-skipene sender nesten ingen posisjoner mens de
+        # ligger ved kaia, og går fort inn og ut, så boksen gir få anløp. Alle
+        # skip som har vært innenfor radiusen, slås opp i skipsregisteret med en
+        # gang, og tankskipene som er lange nok, følges (steg 1b): anløpene
+        # finnes da fra hullene i sporene deres.
+        new = {m for st in setups if st['trackAll'] for m in st['flog'].get('seen') or {}} - set(log['ships'])
+        if new:
+            fetch_ships(sorted(new), log['ships'])
+        for st in setups:   # andre skip enn tankskip trengs ikke i lista
+            if st['trackAll']:
+                st['flog']['seen'] = {m: t for m, t in (st['flog'].get('seen') or {}).items()
+                                      if m not in log['ships'] or category(log['ships'][m]) == 'tanker'}
         write_json(LOG, log, indent=0)
 
     # 1b. Sporene til de kjente tankskipene, for anløp boksen ikke så (gap_calls).
     # Leses videre fra der forrige kjøring slapp, med høyst halve tiden som er igjen.
     if not rebuild and setups:
         tdead = time.time() + (deadline - time.time()) / 2
-        tankers = sorted(m for m, sh in log['ships'].items() if category(sh) == 'tanker' and m not in excluded)
+        tankers = followed_tankers(log, cfg, by_name)
 
         tracks = load_tracks()
 
@@ -902,8 +973,10 @@ def main():
         flog['visits'] = [v for v in flog['visits'] if v[0] not in ships or category(ships[v[0]]) == 'tanker']
         # Lagerskip som ligger fast på feltet (Åsgard C, Njord Bravo, Heidrun FSU)
         # og andre unntak står i shipping_fields.json → excludeShips.
+        # minLenM: bare skip så lange (Melkøya: LNG-skipene, ikke LPG- og
+        # kondensatskip eller bunkerskip som kommer innenfor radiusen).
         st['visits'] = [v for v in visits if v['m'] in ships and category(ships[v['m']]) == 'tanker'
-                        and v['m'] not in excluded]
+                        and v['m'] not in excluded and (ships[v['m']].get('len') or 0) >= st['minLen']]
         # Samme skip på samme felt med under SAME_SHIP_HOURS timer imellom er ett
         # anløp: tankskipet går til side og venter, og kommer tilbake for å laste.
         merged = []
@@ -1114,12 +1187,15 @@ def main():
             left = v['dep'] if v.get('dep') not in (None, '?') else iso(v['e'])
             dr, dest = (None, None) if v['open'] else \
                 laden_after(obs.get(v['m'], []), arrived[:16], left[:16], until, field_words)
+            # LNG: lasten anslås ikke fra dypgangen (LNG er lett, og skipene
+            # lastes normalt fulle); frontend bruker kapasiteten i m³.
+            cargo = cargo_bbl(sh, tanker_spec(sh, specs), dr) if st['product'] != 'LNG' else None
             rows_out.append([v['m'], iso(v['s']), iso(v['e']), v['d'], 1 if v['open'] else 0, v['from'], v['to'],
-                             dr, cargo_bbl(sh, tanker_spec(sh, specs), dr), dest, v.get('fac'),
+                             dr, cargo, dest, v.get('fac'),
                              None if v.get('arr') == '?' else v.get('arr'), None if v.get('dep') == '?' else v.get('dep')])
         ship_ids = {r[0] for r in rows_out}
         out_fields[st['key']] = {
-            'name': fields[st['fid']], 'centre': [round(st['centre'][0], 5), round(st['centre'][1], 5)], 'radiusKm': st['radius'],
+            'name': fields[st['fid']], 'product': st['product'], **({'minLenM': st['minLen']} if st['minLen'] else {}), 'centre': [round(st['centre'][0], 5), round(st['centre'][1], 5)], 'radiusKm': st['radius'],
             'facilities': [f['name'] for f in st['load']], 'nFacilities': len(st['load']),
             'from': DATA_START.strftime('%Y-%m-%d'), 'until': st['flog']['until'], 'routeDays': ROUTE_DAYS, 'toVersion': TO_VERSION, 'timesVersion': TIMES_VERSION,
             'storage': st['fc'].get('storage') or [],
@@ -1127,7 +1203,7 @@ def main():
             'visits': rows_out,
             'joins': sorted(list(j) for j in st['joins'] if j[0] in ship_ids),
             'apart': sorted(list(j) for j in st['apart'] if j[0] in ship_ids),
-            'ships': {m: {**st['ships'][m], **tanker_spec(st['ships'][m], specs)} for m in sorted(ship_ids)},
+            'ships': {m: {**st['ships'][m], **tanker_spec(st['ships'][m], specs, st['product'])} for m in sorted(ship_ids)},
         }
         print(f'  {st["fc"]["name"]}: {len(rows_out)} besøk, {len(ship_ids)} skip, data til {st["flog"]["until"]}')
 

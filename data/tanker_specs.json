@@ -1,5 +1,5 @@
 {
- "note": "Oppgitt dødvekt (tonn) og eventuelt lastetankenes volum (m3) eller kapasitet i fat (bbl) per tankskip, nøkkel IMO-nummer, med kilde. Redigeres for hånd. Skip som ikke står her, får dødvekten anslått fra målene i AIS-registeret (fetch_shipping.py, DWT_K).",
+ "note": "Oppgitt dødvekt (tonn) og eventuelt lastetankenes volum (m3) eller kapasitet i fat (bbl) per tankskip, nøkkel IMO-nummer, med kilde. Redigeres for hånd. Skip som ikke står her, får dødvekten anslått fra målene i AIS-registeret (fetch_shipping.py, DWT_K). LNG-skip (kind LNG): m3 er lastekapasiteten i m³ LNG; uten den anslås den fra målene (LNG_K).",
  "ships": {
   "9833113": {
    "name": "EAGLE BALDER",
@@ -118,6 +118,54 @@
    "dwt": 130000,
    "built": 2020,
    "source": "Altera, «Shuttle Contract Backlog» (investorpresentasjon, skjermbilde fra brukeren; tidligere navn, avrundet dødvekt)"
+  },
+  "9968932": {
+   "name": "BW NIVALIS",
+   "kind": "LNG",
+   "m3": 174000,
+   "source": "https://shippingtelegraph.com/shipyard-news/newbuild-lng-carrier-bw-nivalis-delivers-into-long-term-equinor-charter/"
+  },
+  "9968944": {
+   "name": "BW BOREALIS",
+   "kind": "LNG",
+   "m3": 174000,
+   "source": "https://www.lngindustry.com/lng-shipping/06032026/bw-borealis-commences-long-term-charter-with-equinor/"
+  },
+  "9946374": {
+   "name": "GORDONWATERS KNUTSEN",
+   "kind": "LNG",
+   "m3": 174000,
+   "source": "https://www.lngindustry.com/lng-shipping/06072023/knutsen-group-welcomes-new-vessel/"
+  },
+  "9854375": {
+   "name": "MINERVA LIMNOS",
+   "kind": "LNG",
+   "m3": 173400,
+   "source": "https://lngprime.com/vessels/dsme-delivers-second-minerva-lng-newbuild/23877"
+  },
+  "9762261": {
+   "name": "FLEX ENDEAVOUR",
+   "kind": "LNG",
+   "m3": 173628,
+   "source": "https://oltoffshore.it/wp-content/uploads/2023/05/3pre-approved-vessel-05052023.pdf"
+  },
+  "9645970": {
+   "name": "ARCTIC AURORA",
+   "kind": "LNG",
+   "m3": 155000,
+   "source": "https://oltoffshore.it/wp-content/uploads/2023/08/3pre-approved-vessel-11082023.pdf"
+  },
+  "9275335": {
+   "name": "ARCTIC VOYAGER",
+   "kind": "LNG",
+   "m3": 140618,
+   "source": "https://global.kawasaki.com/en/mobility/marine/ships/lng.html"
+  },
+  "9284192": {
+   "name": "ARCTIC LADY",
+   "kind": "LNG",
+   "m3": 145000,
+   "source": "https://flic.kr/photos/30593522@N05/19606176760"
   }
  }
 }
