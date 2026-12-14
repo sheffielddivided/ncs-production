@@ -108,8 +108,9 @@ BBL_PER_M3 = 6.2898
 WP_K = 0.88
 # LNG (Snøhvit, lastet på Melkøya). Kapasiteten i m³ er oppgitt i
 # tanker_specs.json (m3) der den er kjent, ellers anslått som LNG_K × lengde ×
-# bredde × største dypgang (kalibrert grovt mot skipene med oppgitt kapasitet).
-LNG_K = 1.1
+# bredde × største dypgang, kalibrert mot de åtte med oppgitt kapasitet
+# (0,84–1,03, snitt 0,97; de eldre 2006-skipene lavest), grovt ±10 %.
+LNG_K = 0.97
 SEAWATER = 1.025
 OBS_DAYS = 120         # så lenge dypgangsobservasjonene beholdes
 # Lasten leses av dypgangen like etter avgang: fra Alvheim er skipet ved
