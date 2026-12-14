@@ -4042,6 +4042,85 @@ true
 0.47
 ]
 ]
+},
+"2053062": {
+"until": "2026-10-31T00:00:00Z",
+"sig": "1.5|23.6012,70.6843",
+"open": {},
+"visits": [
+[
+"229767000",
+29546881,
+29546938,
+0.04
+],
+[
+"257266000",
+29604066,
+29604328,
+0.33
+],
+[
+"257266000",
+29657427,
+29657540,
+0.36
+],
+[
+"258090000",
+29689354,
+29689449,
+0.33
+],
+[
+"219061000",
+29824901,
+29824931,
+0.23
+],
+[
+"257351110",
+29884848,
+29885096,
+1.0
+]
+],
+"seen": {
+"229767000": 29812856,
+"241747000": 29847594,
+"228470900": 29465802,
+"220636000": 29469888,
+"244859000": 29693642,
+"309998000": 29666581,
+"372419000": 29481458,
+"257742000": 29593280,
+"538010102": 29512411,
+"219061000": 29889164,
+"636021568": 29692367,
+"249879000": 29566593,
+"563315500": 29870677,
+"258152000": 29579834,
+"563123100": 29614271,
+"257266000": 29804677,
+"563315600": 29833294,
+"538007841": 29644670,
+"232036363": 29677353,
+"258090000": 29735507,
+"219029880": 29697539,
+"538007843": 29713287,
+"538005374": 29719149,
+"228432600": 29881036,
+"563264200": 29755075,
+"215889000": 29765316,
+"538008262": 29767218,
+"563259900": 29797046,
+"563202900": 29805775,
+"205743000": 29828242,
+"538012282": 29845993,
+"244013009": 29866069,
+"636018723": 29874876,
+"257351110": 29885096
+}
 }
 },
 "ships": {
@@ -5600,6 +5679,2014 @@ true
 "beam": 2,
 "draught": 2,
 "imo": null
+},
+"205743000": {
+"name": "KOKSIJDE",
+"type": 89,
+"len": 180,
+"beam": 30,
+"draught": 10.416,
+"imo": 9719305
+},
+"211211840": {
+"name": "NATO WARSHIP 1443",
+"type": 35,
+"len": 130,
+"beam": 19,
+"draught": 8.198,
+"imo": 7362067
+},
+"215889000": {
+"name": "MINERVA LIMNOS",
+"type": 80,
+"len": 295,
+"beam": 46,
+"draught": 12.52,
+"imo": 9854375
+},
+"218692000": {
+"name": "SEEFALKE",
+"type": 55,
+"len": 72,
+"beam": 12,
+"draught": 5.14,
+"imo": 9421233
+},
+"219029880": {
+"name": "TERN FORS",
+"type": 89,
+"len": 147,
+"beam": 22,
+"draught": 9.1,
+"imo": 9909651
+},
+"219061000": {
+"name": "SEAPEAK MERIDIAN",
+"type": 81,
+"len": 286,
+"beam": 43,
+"draught": 12.123,
+"imo": 9369904
+},
+"220636000": {
+"name": "SEAPEAK MAGELLAN",
+"type": 80,
+"len": 286,
+"beam": 43,
+"draught": 12.113,
+"imo": 9342487
+},
+"224298000": {
+"name": "MONTE MEIXUEIRO",
+"type": 30,
+"len": 62,
+"beam": 12,
+"draught": 3.8,
+"imo": 9329227
+},
+"228432600": {
+"name": "GORDONWATERS KNUTSEN",
+"type": 84,
+"len": 299,
+"beam": 46,
+"draught": 12.519,
+"imo": 9946374
+},
+"228470900": {
+"name": "CHAMPAGNY",
+"type": 80,
+"len": 190,
+"beam": 31,
+"draught": 10.6,
+"imo": 9983499
+},
+"229767000": {
+"name": "ARCTIC AURORA",
+"type": 84,
+"len": 288,
+"beam": 44,
+"draught": 12.5,
+"imo": 9645970
+},
+"231872000": {
+"name": "EMERALD",
+"type": 30,
+"len": 85,
+"beam": 18,
+"draught": 8.7,
+"imo": 9913614
+},
+"232036363": {
+"name": "ENERGY AFRODITE",
+"type": 80,
+"len": 183,
+"beam": 32,
+"draught": 13.3,
+"imo": 9942304
+},
+"241747000": {
+"name": "ISABELLA",
+"type": 80,
+"len": 295,
+"beam": 46,
+"draught": 12.52,
+"imo": 9874820
+},
+"244013009": {
+"name": "THUN EOS",
+"type": 89,
+"len": 115,
+"beam": 16,
+"draught": 6.955,
+"imo": 9817157
+},
+"244830430": {
+"name": "BIGLIFT BARENTSZ",
+"type": 79,
+"len": 173,
+"beam": 42,
+"draught": 8.12,
+"imo": 9710464
+},
+"244859000": {
+"name": "THUN EQUALITY",
+"type": 89,
+"len": 115,
+"beam": 16,
+"draught": 6.95,
+"imo": 9817171
+},
+"244969000": {
+"name": "SAMSKIP KVITNOS",
+"type": 70,
+"len": 120,
+"beam": 22,
+"draught": 6,
+"imo": 9642576
+},
+"249879000": {
+"name": "LARGO ALPHA",
+"type": 80,
+"len": 183,
+"beam": 32,
+"draught": 13.3,
+"imo": 1031109
+},
+"250500272": {
+"name": "NORDFUGLOY BUOY",
+"type": 0,
+"len": 35,
+"beam": null,
+"draught": null,
+"imo": null
+},
+"255806150": {
+"name": "WORLD VOYAGER",
+"type": 69,
+"len": 126,
+"beam": 25,
+"draught": 4,
+"imo": 9871529
+},
+"255915954": {
+"name": "WILSON DUNDALK",
+"type": 70,
+"len": 88,
+"beam": 13,
+"draught": 5.59,
+"imo": 9496587
+},
+"257002170": {
+"name": "HAVNEVAKT 01",
+"type": 53,
+"len": 9,
+"beam": 3,
+"draught": 2,
+"imo": null
+},
+"257002590": {
+"name": "AUDAX",
+"type": 52,
+"len": 40,
+"beam": 16,
+"draught": 4.85,
+"imo": 9770828
+},
+"257002640": {
+"name": "PAX",
+"type": 52,
+"len": 40,
+"beam": 16,
+"draught": 4.85,
+"imo": 9770816
+},
+"257002660": {
+"name": "DUX",
+"type": 52,
+"len": 40,
+"beam": 16,
+"draught": 4.85,
+"imo": 9770804
+},
+"257005140": {
+"name": "VOLLEROSA",
+"type": 30,
+"len": 20,
+"beam": 8,
+"draught": 3.4,
+"imo": 9137765
+},
+"257006840": {
+"name": "ANDOYFISK",
+"type": 30,
+"len": 21,
+"beam": 6,
+"draught": 2.7,
+"imo": 8960531
+},
+"257007140": {
+"name": "TRIX",
+"type": 52,
+"len": 12,
+"beam": 5,
+"draught": 1.7,
+"imo": null
+},
+"257007150": {
+"name": "LYNX",
+"type": 52,
+"len": 12,
+"beam": 5,
+"draught": 2,
+"imo": null
+},
+"257007800": {
+"name": "ROLFOYVARING",
+"type": 38,
+"len": 12,
+"beam": 4,
+"draught": 2.35,
+"imo": null
+},
+"257007900": {
+"name": "TOR ARNE",
+"type": 52,
+"len": 24,
+"beam": 8,
+"draught": 1.7,
+"imo": 9800881
+},
+"257016650": {
+"name": "SARA KARIN",
+"type": 30,
+"len": 20,
+"beam": 9,
+"draught": 4.8,
+"imo": 9833034
+},
+"257017910": {
+"name": "JOHN B",
+"type": 70,
+"len": 14,
+"beam": 8,
+"draught": 3,
+"imo": null
+},
+"257019140": {
+"name": "OEYKRAFT",
+"type": 34,
+"len": 15,
+"beam": 5,
+"draught": 3,
+"imo": null
+},
+"257031860": {
+"name": "RIND",
+"type": 55,
+"len": 21,
+"beam": 6,
+"draught": 2,
+"imo": null
+},
+"257035540": {
+"name": "KOV-N",
+"type": 79,
+"len": 15,
+"beam": 5,
+"draught": 2.5,
+"imo": 2101248
+},
+"257037710": {
+"name": "GUNNAR K",
+"type": 30,
+"len": 38,
+"beam": 9,
+"draught": 5.05,
+"imo": 9818266
+},
+"257038590": {
+"name": "WITH FROHAVET",
+"type": 70,
+"len": 82,
+"beam": 16,
+"draught": 6,
+"imo": 9359650
+},
+"257039700": {
+"name": "NAUTILUS ALDRA",
+"type": 90,
+"len": 44,
+"beam": 10,
+"draught": 2.87,
+"imo": 7409877
+},
+"257045710": {
+"name": "FOSNA VIKING",
+"type": 70,
+"len": 15,
+"beam": 11,
+"draught": 2.5,
+"imo": null
+},
+"257057040": {
+"name": "HAVORNA",
+"type": 0,
+"len": 15,
+"beam": 5,
+"draught": 2.6,
+"imo": null
+},
+"257057050": {
+"name": "KOMAGFJORD",
+"type": 34,
+"len": 15,
+"beam": 4,
+"draught": 1.6,
+"imo": null
+},
+"257058150": {
+"name": "HAMRAN",
+"type": 53,
+"len": null,
+"beam": null,
+"draught": 2.5,
+"imo": null
+},
+"257059140": {
+"name": "FROY FINNMARK",
+"type": 70,
+"len": 25,
+"beam": 10,
+"draught": 4.5,
+"imo": 9857327
+},
+"257060500": {
+"name": "SVENOR",
+"type": 30,
+"len": 32,
+"beam": 9,
+"draught": 4.49,
+"imo": 9876816
+},
+"257061570": {
+"name": "SVARTFJELL",
+"type": 90,
+"len": 14,
+"beam": 7,
+"draught": 3,
+"imo": null
+},
+"257067570": {
+"name": "GEO CAT",
+"type": 33,
+"len": 15,
+"beam": 6,
+"draught": 1.1,
+"imo": null
+},
+"257068020": {
+"name": "ARCTIC AURORA",
+"type": 60,
+"len": 14,
+"beam": 4,
+"draught": 1.1,
+"imo": null
+},
+"257068090": {
+"name": "HAMMERFEST",
+"type": 60,
+"len": 10,
+"beam": 4,
+"draught": 2,
+"imo": null
+},
+"257068490": {
+"name": "TRONDSKJAER",
+"type": 30,
+"len": 40,
+"beam": 9,
+"draught": 5.1,
+"imo": 9830147
+},
+"257069200": {
+"name": "KV FARM",
+"type": 55,
+"len": 47,
+"beam": 14,
+"draught": 3.25,
+"imo": 9353333
+},
+"257070900": {
+"name": "VARP",
+"type": 31,
+"len": 10,
+"beam": 3,
+"draught": 2,
+"imo": null
+},
+"257071500": {
+"name": "LOS 110",
+"type": 50,
+"len": 17,
+"beam": 5,
+"draught": 2,
+"imo": null
+},
+"257073100": {
+"name": "KNUT OLAV",
+"type": 30,
+"len": 43,
+"beam": 9,
+"draught": 7,
+"imo": 9814686
+},
+"257077510": {
+"name": "FDA HANS",
+"type": 33,
+"len": 18,
+"beam": 12,
+"draught": 3.1,
+"imo": 9951434
+},
+"257080050": {
+"name": "BARENTS OCEAN",
+"type": 70,
+"len": 76,
+"beam": 13,
+"draught": 3.86,
+"imo": 8318063
+},
+"257088000": {
+"name": "HAVILA POLLUX",
+"type": 60,
+"len": 124,
+"beam": 22,
+"draught": 5.2,
+"imo": 9946922
+},
+"257088310": {
+"name": "LOFOTVAERING II",
+"type": 30,
+"len": 21,
+"beam": 7,
+"draught": 3.5,
+"imo": 9874052
+},
+"257089790": {
+"name": "KONGSFJORD",
+"type": 30,
+"len": 80,
+"beam": 16,
+"draught": 6.85,
+"imo": 9856000
+},
+"257090250": {
+"name": "JOMPA",
+"type": 51,
+"len": 7,
+"beam": 3,
+"draught": 2,
+"imo": null
+},
+"257091810": {
+"name": "ROAR K",
+"type": 30,
+"len": 18,
+"beam": 8,
+"draught": 3.35,
+"imo": 9892767
+},
+"257092660": {
+"name": "KV MOB 2194",
+"type": 55,
+"len": 8,
+"beam": 3,
+"draught": 2,
+"imo": null
+},
+"257093370": {
+"name": "SENJA",
+"type": 30,
+"len": 80,
+"beam": 16,
+"draught": 6.85,
+"imo": 9858436
+},
+"257104330": {
+"name": "FOSNAHAV",
+"type": 70,
+"len": 22,
+"beam": 13,
+"draught": 2.9,
+"imo": 9895862
+},
+"257106590": {
+"name": "FOSNA HYDRA",
+"type": 70,
+"len": 15,
+"beam": 12,
+"draught": 2.6,
+"imo": null
+},
+"257111020": {
+"name": "OV_HEKKINGEN",
+"type": 54,
+"len": 47,
+"beam": 12,
+"draught": 3.64,
+"imo": 9887607
+},
+"257124880": {
+"name": "HAVBAARA",
+"type": 30,
+"len": 19,
+"beam": 8,
+"draught": 3,
+"imo": 9887023
+},
+"257125770": {
+"name": "THEA JENSEN",
+"type": 58,
+"len": 22,
+"beam": 8,
+"draught": 2.8,
+"imo": 9895563
+},
+"257127870": {
+"name": "ARNOYTIND",
+"type": 30,
+"len": 50,
+"beam": 12,
+"draught": 5,
+"imo": 9919852
+},
+"257129340": {
+"name": "NORD-FUGLOEY",
+"type": 30,
+"len": 51,
+"beam": 12,
+"draught": 5.915,
+"imo": 9932311
+},
+"257129510": {
+"name": "FDA MIMMI",
+"type": 70,
+"len": 34,
+"beam": 13,
+"draught": 4.3,
+"imo": 9974668
+},
+"257129980": {
+"name": "KORSFJORD",
+"type": 34,
+"len": 13,
+"beam": 4,
+"draught": 3,
+"imo": null
+},
+"257130600": {
+"name": "BARENTS KRAFT",
+"type": 33,
+"len": 14,
+"beam": 7,
+"draught": 2.74,
+"imo": null
+},
+"257130760": {
+"name": "LUDVIG",
+"type": 70,
+"len": null,
+"beam": null,
+"draught": null,
+"imo": null
+},
+"257139000": {
+"name": "JOHAN HJORT",
+"type": 99,
+"len": 64,
+"beam": 13,
+"draught": 5.371,
+"imo": 8915768
+},
+"257149120": {
+"name": "NERA",
+"type": 30,
+"len": 18,
+"beam": 5,
+"draught": 2.65,
+"imo": null
+},
+"257163500": {
+"name": "FOSNA POWER",
+"type": 53,
+"len": 15,
+"beam": 10,
+"draught": 3,
+"imo": null
+},
+"257166400": {
+"name": "WIKEROY SENIOR",
+"type": 30,
+"len": 31,
+"beam": 8,
+"draught": 3.7,
+"imo": 7704887
+},
+"257170000": {
+"name": "FROY HARVEST",
+"type": 52,
+"len": 25,
+"beam": 13,
+"draught": 3.5,
+"imo": 9812951
+},
+"257181400": {
+"name": "FLEKKEROY",
+"type": 70,
+"len": 41,
+"beam": 10,
+"draught": 3,
+"imo": 5299101
+},
+"257193700": {
+"name": "LERRESFJORD",
+"type": 70,
+"len": 14,
+"beam": 6,
+"draught": 1.62,
+"imo": null
+},
+"257200000": {
+"name": "KONG HARALD",
+"type": 60,
+"len": 122,
+"beam": 20,
+"draught": 4.7,
+"imo": 9039119
+},
+"257244500": {
+"name": "BORG FIX",
+"type": 52,
+"len": 30,
+"beam": 10,
+"draught": 3.001,
+"imo": 8012621
+},
+"257247000": {
+"name": "DOGGI",
+"type": 30,
+"len": 38,
+"beam": 8,
+"draught": 4,
+"imo": 9233117
+},
+"257261500": {
+"name": "ONA",
+"type": 90,
+"len": 37,
+"beam": 8,
+"draught": 3.901,
+"imo": 8417663
+},
+"257266000": {
+"name": "KYSTBUNKER II",
+"type": 80,
+"len": 46,
+"beam": 10,
+"draught": 3.5,
+"imo": 9821366
+},
+"257307000": {
+"name": "POLFOSS",
+"type": 70,
+"len": 82,
+"beam": 16,
+"draught": 6.13,
+"imo": 9393917
+},
+"257315000": {
+"name": "SVARTFOSS",
+"type": 70,
+"len": 80,
+"beam": 16,
+"draught": 5.5,
+"imo": 9323089
+},
+"257318500": {
+"name": "STRONSTAD",
+"type": 60,
+"len": 29,
+"beam": 7,
+"draught": 2.439,
+"imo": 5342518
+},
+"257332620": {
+"name": "HARALD BERGE",
+"type": 0,
+"len": 10,
+"beam": 4,
+"draught": 3.17,
+"imo": null
+},
+"257345400": {
+"name": "SYLVKALLEN",
+"type": 49,
+"len": 17,
+"beam": 5,
+"draught": 1.2,
+"imo": null
+},
+"257368900": {
+"name": "RYPOY",
+"type": 49,
+"len": 20,
+"beam": 8,
+"draught": 1.9,
+"imo": 9168661
+},
+"257388000": {
+"name": "BARENTS SEA",
+"type": 30,
+"len": 40,
+"beam": 11,
+"draught": 4.07,
+"imo": 8906949
+},
+"257418000": {
+"name": "GERD JULIE",
+"type": 30,
+"len": 40,
+"beam": 9,
+"draught": 5.1,
+"imo": 9829863
+},
+"257445000": {
+"name": "TOPAS",
+"type": 30,
+"len": 34,
+"beam": 9,
+"draught": 3.4,
+"imo": 9577666
+},
+"257445500": {
+"name": "STANGNESTIND",
+"type": 0,
+"len": 24,
+"beam": 6,
+"draught": 3.6,
+"imo": 8850425
+},
+"257446500": {
+"name": "INGVARDSON",
+"type": 30,
+"len": 21,
+"beam": 8,
+"draught": 4,
+"imo": 8845200
+},
+"257472260": {
+"name": "SJOBJORN 38 HPB5",
+"type": 35,
+"len": 12,
+"beam": 4,
+"draught": 2,
+"imo": null
+},
+"257484500": {
+"name": "MAROY",
+"type": 67,
+"len": 34,
+"beam": 7,
+"draught": 2.515,
+"imo": 5226221
+},
+"257485600": {
+"name": "CHELSIE",
+"type": 30,
+"len": 18,
+"beam": 5,
+"draught": 3,
+"imo": null
+},
+"257518900": {
+"name": "FOSNA VIND",
+"type": 70,
+"len": 15,
+"beam": 8,
+"draught": 2.2,
+"imo": null
+},
+"257527900": {
+"name": "CAPELLA",
+"type": 60,
+"len": 16,
+"beam": 4,
+"draught": 1.637,
+"imo": null
+},
+"257536700": {
+"name": "ASBJORN_SELSBANE",
+"type": 30,
+"len": 55,
+"beam": 12,
+"draught": 6.5,
+"imo": 9657193
+},
+"257543000": {
+"name": "POLARBRIS",
+"type": 30,
+"len": 43,
+"beam": 11,
+"draught": 3.8,
+"imo": 9954034
+},
+"257549800": {
+"name": "STIAN-ANDRE",
+"type": 30,
+"len": 19,
+"beam": 8,
+"draught": 2.85,
+"imo": 9677038
+},
+"257557700": {
+"name": "MARINA OCEAN",
+"type": 90,
+"len": 15,
+"beam": 8,
+"draught": 2.5,
+"imo": null
+},
+"257566600": {
+"name": "JENS KRISTIAN",
+"type": 30,
+"len": 27,
+"beam": 8,
+"draught": 5.2,
+"imo": 9244764
+},
+"257566700": {
+"name": "HAVELLE",
+"type": 47,
+"len": 11,
+"beam": 4,
+"draught": 1.637,
+"imo": null
+},
+"257571490": {
+"name": "RACOON",
+"type": 31,
+"len": 12,
+"beam": 4,
+"draught": 3,
+"imo": null
+},
+"257594600": {
+"name": "SJOHAV",
+"type": 30,
+"len": 37,
+"beam": 8,
+"draught": 5,
+"imo": 9025895
+},
+"257610000": {
+"name": "KVALNES",
+"type": 30,
+"len": 28,
+"beam": 10,
+"draught": 5,
+"imo": 9853450
+},
+"257617500": {
+"name": "SOLSTRAND",
+"type": 30,
+"len": 19,
+"beam": 6,
+"draught": 4.1,
+"imo": null
+},
+"257619800": {
+"name": "VARGO",
+"type": 70,
+"len": 9,
+"beam": 3,
+"draught": 2,
+"imo": null
+},
+"257639000": {
+"name": "MULTI ENERGY",
+"type": 90,
+"len": 26,
+"beam": 12,
+"draught": 3.5,
+"imo": 9894753
+},
+"257667800": {
+"name": "JENS",
+"type": 70,
+"len": 15,
+"beam": 7,
+"draught": 2.4,
+"imo": null
+},
+"257676070": {
+"name": "GOXSHEIM",
+"type": 60,
+"len": 22,
+"beam": 5,
+"draught": 2.8,
+"imo": null
+},
+"257689600": {
+"name": "STORM",
+"type": 70,
+"len": 15,
+"beam": 10,
+"draught": 3,
+"imo": null
+},
+"257700000": {
+"name": "VIKANOY",
+"type": 30,
+"len": 44,
+"beam": 12,
+"draught": 5.5,
+"imo": 9882011
+},
+"257701000": {
+"name": "FOLLA",
+"type": 79,
+"len": 82,
+"beam": 16,
+"draught": 6.004,
+"imo": 9359648
+},
+"257737000": {
+"name": "ICE",
+"type": 70,
+"len": 86,
+"beam": 16,
+"draught": 6.45,
+"imo": 8412699
+},
+"257742000": {
+"name": "ARCTIC LADY",
+"type": 84,
+"len": 288,
+"beam": 49,
+"draught": 12.329,
+"imo": 9284192
+},
+"257744000": {
+"name": "STRAUMFRAKT",
+"type": 79,
+"len": 66,
+"beam": 10,
+"draught": 4.319,
+"imo": 7716490
+},
+"257752000": {
+"name": "HAVILA CASTOR",
+"type": 60,
+"len": 134,
+"beam": 22,
+"draught": 5.2,
+"imo": 9865582
+},
+"257753000": {
+"name": "HAVILA CAPELLA",
+"type": 60,
+"len": 124,
+"beam": 22,
+"draught": 5.2,
+"imo": 9865570
+},
+"257755900": {
+"name": "VAKSDAL",
+"type": 52,
+"len": 13,
+"beam": 4,
+"draught": 3,
+"imo": null
+},
+"257770000": {
+"name": "MELOYFJORD",
+"type": 30,
+"len": 45,
+"beam": 10,
+"draught": 3.6,
+"imo": 9884863
+},
+"257771700": {
+"name": "AQS MARINE",
+"type": 70,
+"len": 15,
+"beam": 12,
+"draught": 3,
+"imo": null
+},
+"257797000": {
+"name": "DOENNLAND",
+"type": 90,
+"len": 62,
+"beam": 12,
+"draught": 5.324,
+"imo": 9632569
+},
+"257811600": {
+"name": "NAVIGO",
+"type": 90,
+"len": 14,
+"beam": 4,
+"draught": 1.1,
+"imo": null
+},
+"257816000": {
+"name": "FJORD CONNECTOR",
+"type": 90,
+"len": 52,
+"beam": 13,
+"draught": 4.8,
+"imo": 9668532
+},
+"257824500": {
+"name": "LYSBOEN II",
+"type": 30,
+"len": 21,
+"beam": 6,
+"draught": 3.19,
+"imo": null
+},
+"257829600": {
+"name": "ANNE GRO",
+"type": 90,
+"len": 13,
+"beam": 7,
+"draught": 2,
+"imo": null
+},
+"257865490": {
+"name": "BARENTS WORKER",
+"type": 33,
+"len": 14,
+"beam": 8,
+"draught": 3,
+"imo": null
+},
+"257882000": {
+"name": "DANTIC",
+"type": 75,
+"len": 63,
+"beam": 11,
+"draught": 3.271,
+"imo": 8124498
+},
+"257892500": {
+"name": "FOSNA GARD",
+"type": 33,
+"len": 15,
+"beam": 8,
+"draught": 2.81,
+"imo": null
+},
+"257898500": {
+"name": "KAROLIMA",
+"type": 30,
+"len": 19,
+"beam": 6,
+"draught": 3.9,
+"imo": 8785759
+},
+"257927500": {
+"name": "STORMFUGLEN",
+"type": 30,
+"len": 15,
+"beam": 7,
+"draught": 3.17,
+"imo": null
+},
+"257985000": {
+"name": "KV BJORNOYA",
+"type": 55,
+"len": 136,
+"beam": 22,
+"draught": 6.2,
+"imo": 9911692
+},
+"257990000": {
+"name": "IBERICA KNUTSEN",
+"type": 0,
+"len": null,
+"beam": null,
+"draught": 12.1,
+"imo": 9326603
+},
+"257994900": {
+"name": "OV LYNGOY",
+"type": 90,
+"len": 14,
+"beam": 4,
+"draught": 2,
+"imo": null
+},
+"258002250": {
+"name": "KV MOB 2218",
+"type": 35,
+"len": 8,
+"beam": 3,
+"draught": 2,
+"imo": null
+},
+"258002430": {
+"name": "FROY HILD",
+"type": 56,
+"len": 20,
+"beam": 12,
+"draught": 3.5,
+"imo": 9906099
+},
+"258002640": {
+"name": "ORION OLYMPUS",
+"type": 70,
+"len": 90,
+"beam": 14,
+"draught": 5.35,
+"imo": 9612545
+},
+"258005500": {
+"name": "RS GJERT WILHELMSEN",
+"type": 51,
+"len": 22,
+"beam": 6,
+"draught": 2.5,
+"imo": null
+},
+"258007280": {
+"name": "SCAN FJELL",
+"type": 70,
+"len": 85,
+"beam": 16,
+"draught": 5.86,
+"imo": 8405878
+},
+"258013510": {
+"name": "AQS TOR",
+"type": 70,
+"len": 23,
+"beam": 12,
+"draught": 4.3,
+"imo": 9896957
+},
+"258015000": {
+"name": "BREIDTIND",
+"type": 30,
+"len": 80,
+"beam": 16,
+"draught": 6.85,
+"imo": 9906532
+},
+"258017960": {
+"name": "FOSNA NORD",
+"type": 79,
+"len": 15,
+"beam": 12,
+"draught": 3,
+"imo": null
+},
+"258018760": {
+"name": "TUVA",
+"type": 60,
+"len": 12,
+"beam": 4,
+"draught": 3,
+"imo": null
+},
+"258020660": {
+"name": "BREISUND",
+"type": 40,
+"len": 13,
+"beam": 4,
+"draught": 1.637,
+"imo": null
+},
+"258022780": {
+"name": "BLAAFJELL",
+"type": 90,
+"len": 15,
+"beam": 9,
+"draught": 3,
+"imo": null
+},
+"258027330": {
+"name": "LEIRVIK",
+"type": 90,
+"len": 15,
+"beam": 4,
+"draught": 3,
+"imo": null
+},
+"258028210": {
+"name": "FOSNA MIDGARD",
+"type": 70,
+"len": 15,
+"beam": 10,
+"draught": 3,
+"imo": null
+},
+"258028640": {
+"name": "VEIDNES",
+"type": 70,
+"len": 112,
+"beam": 17,
+"draught": 8.2,
+"imo": 9941439
+},
+"258030270": {
+"name": "AQS TRYM",
+"type": 36,
+"len": 18,
+"beam": 12,
+"draught": 3.85,
+"imo": 9987938
+},
+"258037000": {
+"name": "TRIO",
+"type": 30,
+"len": 23,
+"beam": 6,
+"draught": 3.95,
+"imo": 9029059
+},
+"258040000": {
+"name": "ASTRID",
+"type": 30,
+"len": 34,
+"beam": 8,
+"draught": 4.3,
+"imo": 9232943
+},
+"258066500": {
+"name": "MIDTBAS",
+"type": 38,
+"len": 8,
+"beam": 3,
+"draught": 2,
+"imo": null
+},
+"258074000": {
+"name": "GULLHOLMEN",
+"type": 30,
+"len": 19,
+"beam": 6,
+"draught": 5.58,
+"imo": 9746592
+},
+"258088500": {
+"name": "YANKEE V",
+"type": 33,
+"len": 26,
+"beam": 12,
+"draught": 2.6,
+"imo": null
+},
+"258090000": {
+"name": "KYSTBUNKER",
+"type": 80,
+"len": 42,
+"beam": 8,
+"draught": 4,
+"imo": 9153018
+},
+"258094000": {
+"name": "HAVILA POLARIS",
+"type": 60,
+"len": 124,
+"beam": 22,
+"draught": 5.2,
+"imo": 9946910
+},
+"258098000": {
+"name": "NORDSILD",
+"type": 30,
+"len": 37,
+"beam": 9,
+"draught": 5.2,
+"imo": 9396995
+},
+"258111000": {
+"name": "RONJA SILVER",
+"type": 70,
+"len": 92,
+"beam": 20,
+"draught": 7.3,
+"imo": 9932024
+},
+"258124000": {
+"name": "VIGDIS H",
+"type": 70,
+"len": 80,
+"beam": 16,
+"draught": 5.724,
+"imo": 9936654
+},
+"258134000": {
+"name": "FALKUNGEN",
+"type": 52,
+"len": 24,
+"beam": 6,
+"draught": 3.5,
+"imo": 7334113
+},
+"258143000": {
+"name": "ROTTFISK",
+"type": 30,
+"len": 22,
+"beam": 6,
+"draught": 3.4,
+"imo": 8785735
+},
+"258147000": {
+"name": "SAGA POLARIS",
+"type": 30,
+"len": 35,
+"beam": 8,
+"draught": 4.65,
+"imo": 9029047
+},
+"258152000": {
+"name": "NORDSTRAUM",
+"type": 80,
+"len": 119,
+"beam": 19,
+"draught": 8.16,
+"imo": 9523548
+},
+"258183000": {
+"name": "KRANSVIK JR",
+"type": 30,
+"len": 27,
+"beam": 9,
+"draught": 4.35,
+"imo": 9240263
+},
+"258194000": {
+"name": "RO SUNRISE",
+"type": 70,
+"len": 79,
+"beam": 15,
+"draught": 6.801,
+"imo": 9930492
+},
+"258201500": {
+"name": "MJOE 2",
+"type": 32,
+"len": 46,
+"beam": 12,
+"draught": 2,
+"imo": null
+},
+"258228000": {
+"name": "SLETTHOLMEN",
+"type": 30,
+"len": 34,
+"beam": 9,
+"draught": 4.87,
+"imo": 9485875
+},
+"258280500": {
+"name": "ODIN",
+"type": 51,
+"len": 24,
+"beam": 6,
+"draught": 1.45,
+"imo": null
+},
+"258346000": {
+"name": "MELKOEY",
+"type": 45,
+"len": 27,
+"beam": 8,
+"draught": 1.2,
+"imo": 9751729
+},
+"258356000": {
+"name": "FRAMFJORD",
+"type": 75,
+"len": 66,
+"beam": 13,
+"draught": 5.3,
+"imo": 9340738
+},
+"258375000": {
+"name": "RO CHIEF",
+"type": 90,
+"len": 53,
+"beam": 12,
+"draught": 5.3,
+"imo": 9267596
+},
+"258407000": {
+"name": "ARCTIC REEFER",
+"type": 70,
+"len": 63,
+"beam": 11,
+"draught": 4.56,
+"imo": 7638519
+},
+"258433000": {
+"name": "INGOEY",
+"type": 40,
+"len": 27,
+"beam": 9,
+"draught": 3.35,
+"imo": 9768978
+},
+"258434000": {
+"name": "VARGOEY",
+"type": 70,
+"len": 55,
+"beam": 11,
+"draught": 3.772,
+"imo": 7325564
+},
+"258470000": {
+"name": "SEGLA",
+"type": 30,
+"len": 36,
+"beam": 10,
+"draught": 6.65,
+"imo": 9288978
+},
+"258478000": {
+"name": "VESTERALEN",
+"type": 69,
+"len": 109,
+"beam": 17,
+"draught": 4.601,
+"imo": 8019368
+},
+"258500000": {
+"name": "RICHARD WITH",
+"type": 60,
+"len": 122,
+"beam": 23,
+"draught": 4.7,
+"imo": 9040429
+},
+"258503000": {
+"name": "FRUHOLMEN",
+"type": 30,
+"len": 25,
+"beam": 6,
+"draught": 3.5,
+"imo": 9029231
+},
+"258595000": {
+"name": "MIDNATSOL",
+"type": 69,
+"len": 136,
+"beam": 22,
+"draught": 5.1,
+"imo": 9247728
+},
+"258772000": {
+"name": "HORNOEY",
+"type": 45,
+"len": 31,
+"beam": 9,
+"draught": 1.605,
+"imo": 9768980
+},
+"258778000": {
+"name": "GADUS POSEIDON",
+"type": 30,
+"len": 69,
+"beam": 15,
+"draught": 6.85,
+"imo": 9640968
+},
+"258791000": {
+"name": "RO ARCTIC",
+"type": 70,
+"len": 75,
+"beam": 16,
+"draught": 6.268,
+"imo": 9708021
+},
+"259004130": {
+"name": "HOLLENDAREN",
+"type": 40,
+"len": 38,
+"beam": 10,
+"draught": 1.487,
+"imo": 9919307
+},
+"259007800": {
+"name": "FJORGYN",
+"type": 40,
+"len": 41,
+"beam": 11,
+"draught": 1.939,
+"imo": 9933365
+},
+"259015390": {
+"name": "FOSNA BLIKK",
+"type": 90,
+"len": 15,
+"beam": 12,
+"draught": 3,
+"imo": null
+},
+"259015400": {
+"name": "FOSNA SIRIUS",
+"type": 70,
+"len": 15,
+"beam": 12,
+"draught": 3,
+"imo": null
+},
+"259015900": {
+"name": "STODIG",
+"type": 30,
+"len": 39,
+"beam": 12,
+"draught": 5.5,
+"imo": 9919228
+},
+"259016200": {
+"name": "PRS.INGRID ALEXANDRA",
+"type": 90,
+"len": 35,
+"beam": 10,
+"draught": 3.5,
+"imo": 9941477
+},
+"259026980": {
+"name": "FROYLIN",
+"type": 33,
+"len": 15,
+"beam": 5,
+"draught": 3,
+"imo": null
+},
+"259029100": {
+"name": "AQS SIV",
+"type": 49,
+"len": 22,
+"beam": 8,
+"draught": 1.2,
+"imo": 9977127
+},
+"259029450": {
+"name": "HAUK",
+"type": 40,
+"len": 10,
+"beam": 3,
+"draught": 2,
+"imo": null
+},
+"259030300": {
+"name": "PELAGIA FJORD",
+"type": 0,
+"len": null,
+"beam": null,
+"draught": 6.5,
+"imo": 9206334
+},
+"259040100": {
+"name": "TRONDERHAV",
+"type": 30,
+"len": 40,
+"beam": 10,
+"draught": 5.77,
+"imo": 9962720
+},
+"259045200": {
+"name": "MULTI FRONTIER",
+"type": 99,
+"len": 20,
+"beam": 10,
+"draught": 3.1,
+"imo": 1050272
+},
+"259045300": {
+"name": "MULTI INSTALLER",
+"type": 70,
+"len": 27,
+"beam": 12,
+"draught": 3.5,
+"imo": 1062873
+},
+"259048560": {
+"name": "SENJASTORM",
+"type": 30,
+"len": 24,
+"beam": 12,
+"draught": 3.8,
+"imo": 9951484
+},
+"259112000": {
+"name": "SAMSKIP KVITBJORN",
+"type": 70,
+"len": 120,
+"beam": 21,
+"draught": 6.014,
+"imo": 9642564
+},
+"259113000": {
+"name": "SAMSKIP KVITNOS",
+"type": 0,
+"len": null,
+"beam": null,
+"draught": 6,
+"imo": 9642576
+},
+"259119000": {
+"name": "SVEALAND",
+"type": 70,
+"len": 69,
+"beam": 14,
+"draught": 5,
+"imo": 9390276
+},
+"259120000": {
+"name": "WITH JUNIOR",
+"type": 70,
+"len": 67,
+"beam": 14,
+"draught": 5.25,
+"imo": 9418781
+},
+"259139000": {
+"name": "NORDLYS",
+"type": 60,
+"len": 122,
+"beam": 20,
+"draught": 5.18,
+"imo": 9048914
+},
+"259174000": {
+"name": "JEKTOEY",
+"type": 45,
+"len": 26,
+"beam": 7,
+"draught": 1.2,
+"imo": 9802621
+},
+"259180000": {
+"name": "LUROEYBAS",
+"type": 30,
+"len": 26,
+"beam": 7,
+"draught": 5.85,
+"imo": 8505496
+},
+"259220000": {
+"name": "RAID",
+"type": 70,
+"len": 90,
+"beam": 14,
+"draught": 4.35,
+"imo": 9488827
+},
+"259225000": {
+"name": "SKULBAREN",
+"type": 30,
+"len": 37,
+"beam": 8,
+"draught": 4.66,
+"imo": 9379090
+},
+"259295000": {
+"name": "EIDVAAGFISK",
+"type": 30,
+"len": 21,
+"beam": 6,
+"draught": 4.5,
+"imo": 8706272
+},
+"259322000": {
+"name": "POLARLYS",
+"type": 60,
+"len": 123,
+"beam": 18,
+"draught": 4.7,
+"imo": 9107796
+},
+"259330000": {
+"name": "NORDKAPP",
+"type": 60,
+"len": 124,
+"beam": 20,
+"draught": 4.7,
+"imo": 9107772
+},
+"259371000": {
+"name": "NORDNORGE",
+"type": 60,
+"len": 123,
+"beam": 18,
+"draught": 4.7,
+"imo": 9107784
+},
+"259382000": {
+"name": "VISTEN",
+"type": 33,
+"len": 20,
+"beam": 6,
+"draught": 2.235,
+"imo": null
+},
+"259421000": {
+"name": "BAUTAR_",
+"type": 30,
+"len": 34,
+"beam": 10,
+"draught": 4.7,
+"imo": 9175030
+},
+"259457000": {
+"name": "FJELLMOEY",
+"type": 30,
+"len": 44,
+"beam": 10,
+"draught": 4.14,
+"imo": 9169263
+},
+"259525000": {
+"name": "MOLNES",
+"type": 30,
+"len": 66,
+"beam": 14,
+"draught": 5.85,
+"imo": 9139608
+},
+"259536000": {
+"name": "STORVIG",
+"type": 30,
+"len": 23,
+"beam": 7,
+"draught": 3.7,
+"imo": 9206841
+},
+"259558000": {
+"name": "HARHAUG 1",
+"type": 30,
+"len": 40,
+"beam": 9,
+"draught": 5.12,
+"imo": 9185035
+},
+"259610000": {
+"name": "HORDAFOR II",
+"type": 75,
+"len": 56,
+"beam": 11,
+"draught": 3.314,
+"imo": 7720843
+},
+"259631000": {
+"name": "ROBRIS",
+"type": 59,
+"len": 46,
+"beam": 10,
+"draught": 4.935,
+"imo": 9204544
+},
+"259637000": {
+"name": "ARNOYTIND SENIOR",
+"type": 30,
+"len": 37,
+"beam": 8,
+"draught": 4,
+"imo": 9212187
+},
+"259657000": {
+"name": "PELAGIA HAV",
+"type": 73,
+"len": 68,
+"beam": 14,
+"draught": 7.5,
+"imo": 9197820
+},
+"259937000": {
+"name": "VOLDNES",
+"type": 30,
+"len": 34,
+"beam": 8,
+"draught": 4.92,
+"imo": 9570553
+},
+"260500144": {
+"name": "ALF SIGMUND B4",
+"type": 0,
+"len": 76,
+"beam": null,
+"draught": null,
+"imo": null
+},
+"309998000": {
+"name": "ARCTIC VOYAGER",
+"type": 80,
+"len": 290,
+"beam": 48,
+"draught": 11.556,
+"imo": 9275335
+},
+"352005711": {
+"name": "GRAND EXPLORER",
+"type": 70,
+"len": 46,
+"beam": 11,
+"draught": 2.9,
+"imo": 9080950
+},
+"372419000": {
+"name": "GRAND ACE6",
+"type": 89,
+"len": 183,
+"beam": 32,
+"draught": 12.2,
+"imo": 9375329
+},
+"538005374": {
+"name": "KOOL KELVIN",
+"type": 84,
+"len": 289,
+"beam": 46,
+"draught": 12.525,
+"imo": 9654701
+},
+"538007841": {
+"name": "ECO FREEZE",
+"type": 80,
+"len": 160,
+"beam": 26,
+"draught": 11.914,
+"imo": 9755658
+},
+"538007843": {
+"name": "CHIOS STAR",
+"type": 80,
+"len": 183,
+"beam": 32,
+"draught": 13.316,
+"imo": 9827566
+},
+"538008262": {
+"name": "HOURAI MARU",
+"type": 80,
+"len": 183,
+"beam": 30,
+"draught": 10.424,
+"imo": 9796585
+},
+"538010102": {
+"name": "FLEX ENDEAVOUR",
+"type": 80,
+"len": 294,
+"beam": 46,
+"draught": 12.522,
+"imo": 9762261
+},
+"538011991": {
+"name": "AQUA LARES",
+"type": 60,
+"len": 77,
+"beam": 14,
+"draught": 6.25,
+"imo": 7367835
+},
+"538012282": {
+"name": "STALLION",
+"type": 89,
+"len": 183,
+"beam": 32,
+"draught": 13.3,
+"imo": 9692129
+},
+"563123100": {
+"name": "POINT LISAS",
+"type": 80,
+"len": 183,
+"beam": 32,
+"draught": 13.255,
+"imo": 9905162
+},
+"563202900": {
+"name": "CAPE ANN",
+"type": 83,
+"len": 283,
+"beam": 44,
+"draught": 12.4,
+"imo": 9390680
+},
+"563259900": {
+"name": "NAVIG8 GRACE",
+"type": 80,
+"len": 183,
+"beam": 32,
+"draught": 13.316,
+"imo": 9833656
+},
+"563264200": {
+"name": "GREAT EPSILON",
+"type": 80,
+"len": 183,
+"beam": 32,
+"draught": 13.316,
+"imo": 9873644
+},
+"563315500": {
+"name": "BW NIVALIS",
+"type": 80,
+"len": 295,
+"beam": 46,
+"draught": 12.522,
+"imo": 9968932
+},
+"563315600": {
+"name": "BW BOREALIS",
+"type": 89,
+"len": 295,
+"beam": 46,
+"draught": 12.5,
+"imo": 9968944
+},
+"585900161": {
+"name": "SJOHAV BUOY    [86%]",
+"type": 0,
+"len": 8,
+"beam": 2,
+"draught": null,
+"imo": null
+},
+"586706472": {
+"name": "STODIG BUOY 3",
+"type": 0,
+"len": null,
+"beam": null,
+"draught": null,
+"imo": null
+},
+"586706620": {
+"name": "",
+"type": 0,
+"len": null,
+"beam": null,
+"draught": null,
+"imo": null
+},
+"586706635": {
+"name": "FJUKSTADBUEN BUOY 3",
+"type": 0,
+"len": null,
+"beam": null,
+"draught": null,
+"imo": null
+},
+"586706676": {
+"name": "HARHAUG 1 BUOY 2",
+"type": 0,
+"len": null,
+"beam": null,
+"draught": null,
+"imo": null
+},
+"636018723": {
+"name": "FPMC 31",
+"type": 80,
+"len": 183,
+"beam": 32,
+"draught": 13.316,
+"imo": 9831696
+},
+"636021568": {
+"name": "KAUPANG",
+"type": 80,
+"len": 180,
+"beam": 29,
+"draught": 10.517,
+"imo": 9914620
 }
 },
 "tracks": {
@@ -5772,6 +7859,123 @@ true
 2.16106,
 59.38731,
 1.1
+]
+},
+"215889000": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29768124,
+-0.24626,
+63.78332,
+15.4
+]
+},
+"219061000": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29890079,
+18.88077,
+71.05258,
+8.0
+]
+},
+"220636000": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29473833,
+4.45055,
+56.76061,
+19.0
+]
+},
+"228432600": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29885294,
+4.40099,
+56.41681,
+15.3
+]
+},
+"229767000": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29816843,
+8.93996,
+57.72776,
+19.1
+]
+},
+"241747000": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29853284,
+4.50322,
+56.45674,
+11.9
+]
+},
+"257742000": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29595962,
+6.57166,
+66.60247,
+8.6
+]
+},
+"309998000": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29669389,
+0.06096,
+64.20636,
+15.7
+]
+},
+"538005374": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29721588,
+2.76966,
+64.78121,
+14.6
+]
+},
+"538010102": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29516880,
+3.70117,
+56.21917,
+16.4
+]
+},
+"563202900": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29807290,
+5.77343,
+67.07177,
+20.1
+]
+},
+"563315500": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29890069,
+5.4946,
+64.17255,
+12.6
+]
+},
+"563315600": {
+"until": "2026-10-31T00:00:00Z",
+"last": [
+29839637,
+3.65689,
+56.20587,
+11.5
 ]
 }
 },
@@ -8865,6 +11069,477 @@ true
 29950983,
 0.45,
 "ALVHEIM FPSO"
+]
+],
+"2053062": [
+[
+"220636000",
+29467926,
+29469867,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29527786,
+29529704,
+0.03,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29569887,
+29571734,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29602595,
+29604016,
+4.92,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29604505,
+29605896,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29658453,
+29659947,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"215889000",
+29761140,
+29765301,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29696451,
+29697750,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29736105,
+29738096,
+0.04,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29477351,
+29479171,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29776891,
+29778711,
+0.0,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29479368,
+29480097,
+5.03,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29824931,
+29826413,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29519031,
+29520830,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29855503,
+29857235,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29546938,
+29549073,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"219061000",
+29886202,
+29889141,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"241747000",
+29456101,
+29456722,
+4.97,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29576449,
+29589795,
+0.05,
+"HAMMERFEST LNG"
+],
+[
+"241747000",
+29457305,
+29459133,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29597185,
+29598259,
+5.08,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29598384,
+29614095,
+0.05,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29625012,
+29626405,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"241747000",
+29491150,
+29492897,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"228432600",
+29742968,
+29744663,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"228432600",
+29769903,
+29771547,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"241747000",
+29512722,
+29514558,
+0.03,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29651953,
+29667331,
+0.06,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29678536,
+29679920,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"241747000",
+29532874,
+29536581,
+0.05,
+"HAMMERFEST LNG"
+],
+[
+"228432600",
+29797169,
+29798781,
+0.04,
+"HAMMERFEST LNG"
+],
+[
+"228432600",
+29817467,
+29819385,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29721433,
+29724118,
+0.0,
+"HAMMERFEST LNG"
+],
+[
+"228432600",
+29838475,
+29839885,
+0.0,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29746798,
+29749583,
+5.0,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29749684,
+29751517,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"228432600",
+29861166,
+29862978,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29783668,
+29785402,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"241747000",
+29671458,
+29673826,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"228432600",
+29877875,
+29881019,
+0.03,
+"HAMMERFEST LNG"
+],
+[
+"229767000",
+29811077,
+29812841,
+0.03,
+"HAMMERFEST LNG"
+],
+[
+"241747000",
+29702648,
+29713566,
+0.06,
+"HAMMERFEST LNG"
+],
+[
+"257742000",
+29484934,
+29487206,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"309998000",
+29473023,
+29474682,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"241747000",
+29846121,
+29847577,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"309998000",
+29498028,
+29500093,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"257742000",
+29588508,
+29588991,
+5.37,
+"HAMMERFEST LNG"
+],
+[
+"257742000",
+29589122,
+29589650,
+5.18,
+"HAMMERFEST LNG"
+],
+[
+"257742000",
+29589777,
+29593266,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"309998000",
+29539552,
+29541295,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"309998000",
+29557104,
+29559980,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"309998000",
+29582998,
+29585591,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"309998000",
+29618835,
+29620223,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"309998000",
+29665254,
+29666564,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"538005374",
+29716463,
+29719138,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"538010102",
+29510571,
+29512397,
+0.03,
+"HAMMERFEST LNG"
+],
+[
+"563315500",
+29559467,
+29560001,
+4.88,
+"HAMMERFEST LNG"
+],
+[
+"563315500",
+29560339,
+29564928,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"563315500",
+29632352,
+29633907,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"563202900",
+29803190,
+29805759,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"563315500",
+29729151,
+29730807,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"563315500",
+29755408,
+29756305,
+5.21,
+"HAMMERFEST LNG"
+],
+[
+"563315500",
+29756408,
+29758347,
+0.11,
+"HAMMERFEST LNG"
+],
+[
+"563315500",
+29791417,
+29793093,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"563315600",
+29608501,
+29613263,
+0.02,
+"HAMMERFEST LNG"
+],
+[
+"563315500",
+29868234,
+29870664,
+0.01,
+"HAMMERFEST LNG"
+],
+[
+"563315600",
+29831805,
+29833279,
+0.02,
+"HAMMERFEST LNG"
 ]
 ]
 }
