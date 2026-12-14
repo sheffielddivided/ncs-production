@@ -3,6 +3,47 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "1 well changed",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": [
+    "7122/8-2 S: formationAtTd, hcFormation updated"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "3 new events, 5 revised events",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": [
+    "Revised planned event at Visund (Active): 2026-11-16 06:00 – 2027-01-26 06:00, 13.2 of 13.2 mcm/d unavailable",
+    "New planned event at Visund (Active): 2027-01-26 06:00 – 2027-01-28 06:00, 9.4 of 12.4 mcm/d unavailable",
+    "New planned event at Åsgard (Active): 2027-09-21 06:00 – 2027-09-22 06:00, 10.9 of 26.2 mcm/d unavailable",
+    "Revised planned event at Visund (Dismissed): 2027-01-13 06:00 – 2027-01-15 06:00, 9.0 of 9.0 mcm/d unavailable",
+    "Revised planned event at Åsgard (Active): 2027-09-22 06:00 – 2027-09-23 06:00, 26.2 of 26.2 mcm/d unavailable",
+    "Revised planned event at Åsgard (Active): 2027-09-01 06:00 – 2027-09-02 06:00, 23.7 of 26.2 mcm/d unavailable",
+    "Revised planned event at Åsgard (Active): 2028-09-20 06:00 – 2028-09-21 06:00, 20.6 of 20.6 mcm/d unavailable",
+    "New planned event at Åsgard (Active): 2028-02-01 06:00 – 2028-02-03 06:00, 6.9 of 20.6 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Shuttle tanker calls",
    "key": "shipping",
@@ -10,7 +51,8 @@
    "times_utc": [
     "11:46",
     "11:47",
-    "12:15"
+    "12:15",
+    "21:05"
    ],
    "facts": [
     "SNØHVIT: 64 new tanker calls; heading to Barents Sea, North Sea, Norwegian Sea, Skagerrak"
@@ -24,6 +66,101 @@
    "times_utc": [
     "01:07",
     "19:41"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-14",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-14: USD 10.0144, EUR 10.7695, GBP 12.8917, SEK 0.9538, DKK 1.4407, CHF 11.5726, CAD 6.9449"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-13",
+   "times_utc": [
+    "21:05"
+   ],
+   "facts": [
+    "2026-12-13: 74.17 EUR/MWh",
+    "Change from 2026-12-12 (74.28) to 2026-12-13: -0.11 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "21:05"
    ],
    "facts": []
   },
@@ -65,7 +202,8 @@
    "times_utc": [
     "11:46",
     "11:47",
-    "12:15"
+    "12:15",
+    "21:05"
    ],
    "facts": []
   }
