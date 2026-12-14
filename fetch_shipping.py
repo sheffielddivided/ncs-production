@@ -188,6 +188,24 @@ class NoData(Busy):
     månedlig), så det er et hull mellom historiske og nye data."""
 
 
+# Hull i API-ets data. De nyeste posisjonene er et rullerende vindu på om lag
+# 30 dager, og eldre ligger i et arkiv som fylles på omtrent månedlig og kan
+# ligge bak vinduet (desember 2026: arkivet til 31. oktober, vinduet fra 14.
+# november). Et felt eller spor som leses fra arkivet (nytt felt, Snøhvit),
+# ville da bli stående ved hullet og hele tiden ligge en måned bak. Det hopper
+# derfor over hullet til starten av vinduet, og hullet lagres (holes i
+# feltets logg, trackHoles per skip) og leses inn når arkivet har fått det
+# (fill_box_hole, fill_track_hole).
+def no_data_until(exc):
+    """Slutten av hullet i NoData-meldingen («… between 2026-10-31 23:59 and
+    2026-11-14 11:36 UTC …»), rundet opp til hel time, eller None."""
+    m = re.search(r'between (\d{4}-\d{2}-\d{2} \d{2}:\d{2}) and (\d{4}-\d{2}-\d{2} \d{2}:\d{2})', str(exc))
+    if not m:
+        return None
+    end = datetime.strptime(m.group(2), '%Y-%m-%d %H:%M')
+    return end.replace(minute=0) + timedelta(hours=1)
+
+
 def call(method, path, body=None, params=None, retries=4):
     last = None
     for attempt in range(retries):
@@ -803,6 +821,79 @@ def tracks_only(log, cfg):
           + (f', {len(left)} ikke lest helt fram ennå' if left else ''))
 
 
+# ── HULL I API-ETS DATA ──────────────────────────────────────────────────────
+def fill_box_hole(st, deadline):
+    """Leser hull i boksen (feltloggens holes, se no_data_until) når arkivet har
+    fått dem. Oppholdene i hullet bygges for seg og legges til besøkene; et
+    opphold som går over kanten av hullet, blir to, og slås sammen som andre
+    anløp av samme skip (SAME_SHIP_HOURS). Leses hullet bare delvis (tiden er
+    ute, eller arkivet slutter midt i), lagres resten som hull."""
+    flog, keep = st['flog'], []
+    for h in flog.get('holes') or []:
+        a, b = parse_iso(h[0]), parse_iso(h[1])
+        tmp = {'open': {}, 'visits': []}
+        seen = flog.setdefault('seen', {}) if st['trackAll'] else None
+        t, n = a, 0
+        while t < b and time.time() < deadline:
+            t1 = min(t + timedelta(days=CHUNK_DAYS), b)
+            try:
+                got = fetch_box(st['box'], t, t1)
+            except Busy:
+                break    # fortsatt ikke i arkivet (NoData), eller API-et er opptatt
+            for m, rows in got.items():
+                feed(tmp, m, rows, st['centres'], st['radius'], seen)
+            n += sum(len(v) for v in got.values())
+            t = t1
+        if t > a:
+            close_stale(tmp, minutes(t) + GAP_HOURS * 60 + 1)
+            flog['visits'].extend(tmp['visits'])
+            print(f'  {st["fc"]["name"]}: hullet {h[0][:16]} – {h[1][:16]} lest til {t:%Y-%m-%d %H:%M}, '
+                  f'{n} posisjoner, {len(tmp["visits"])} opphold', flush=True)
+        if t < b:
+            keep.append([t.strftime('%Y-%m-%dT%H:%M:%SZ'), h[1]])
+    flog['holes'] = keep
+
+
+def fill_track_hole(m, log, tt, setups, dead):
+    """Leser hull i skipets spor (log.trackHoles[m]) når arkivet har fått dem:
+    anløp fra hullene i sporet (gap_calls, med et døgn på hver side, så
+    posisjonene før og etter hullet kommer med; anløp som alt er funnet, er
+    like og legges ikke inn igjen), og seilingsruten fylles inn i
+    tanker_tracks.json. Et hull leses helt eller ikke i det hele tatt."""
+    keep = []
+    for h in log['trackHoles'].get(m) or []:
+        a, b = parse_iso(h[0]), parse_iso(h[1])
+        if time.time() >= dead:
+            keep.append(h)
+            continue
+        try:
+            rows = ship_rows(m, a - timedelta(days=1), b + timedelta(days=1))
+        except Busy:
+            keep.append(h)
+            continue
+        for key, call_ in gap_calls(m, rows, setups):
+            have = log['trackCalls'].setdefault(key, [])
+            if not any(c[0] == call_[0] and c[1] == call_[1] for c in have):
+                have.append(call_)
+        # Seilingsruten: posisjonene mellom veipunktet før og etter hullet.
+        am, bm, wp = minutes(a), minutes(b), tt['wp']
+        i = max((k for k, p in enumerate(wp) if p[0] < am), default=-1)
+        j = min((k for k, p in enumerate(wp) if p[0] >= bm), default=len(wp))
+        lo = wp[i][0] if i >= 0 else -1
+        hi = wp[j][0] if j < len(wp) else 10 ** 12
+        seq = ([[wp[i][0], wp[i][1], wp[i][2], None]] if i >= 0 else []) + [r for r in rows if lo < r[0] < hi] \
+            + ([[wp[j][0], wp[j][1], wp[j][2], None]] if j < len(wp) else [])
+        tmp = {'wp': [], 'gaps': []}
+        extend_track(tmp, seq)
+        tt['wp'] = wp[:i + 1] + [p for p in tmp['wp'] if lo < p[0] < hi] + wp[j:]
+        tt['gaps'] = sorted([g for g in tt['gaps'] if not (g[0] >= lo and g[1] <= hi)] + tmp['gaps'])
+        print(f'  spor {m}: hullet {h[0][:16]} – {h[1][:16]} lest, {len(rows)} posisjoner', flush=True)
+    if keep:
+        log['trackHoles'][m] = keep
+    else:
+        log['trackHoles'].pop(m, None)
+
+
 # ── HOVEDLØP ─────────────────────────────────────────────────────────────────
 def main():
     if '--realtime' in sys.argv:
@@ -876,11 +967,24 @@ def main():
     # 1. Nye posisjoner, flere felt samtidig.
     def fetch_field(st):
         fc, flog = st['fc'], st['flog']
+        if flog.get('holes'):
+            fill_box_hole(st, deadline)
         t = parse_iso(flog['until']) if flog['until'] else DATA_START
         while t < now and time.time() < deadline:
             t1 = min(t + timedelta(days=CHUNK_DAYS), now)
             try:
                 got = fetch_box(st['box'], t, t1)
+            except NoData as exc:
+                end = no_data_until(exc)
+                if not end or end <= t or end >= now:
+                    print(f'  ! {fc["name"]} {t:%Y-%m-%d}: {exc}', file=sys.stderr)
+                    return
+                # Hopper over hullet i API-ets data; det leses inn senere (fill_box_hole).
+                flog.setdefault('holes', []).append([t.strftime('%Y-%m-%dT%H:%M:%SZ'), end.strftime('%Y-%m-%dT%H:%M:%SZ')])
+                flog['until'] = end.strftime('%Y-%m-%dT%H:%M:%SZ')
+                print(f'  {fc["name"]}: hull i Kystverkets data {t:%Y-%m-%d %H:%M} – {end:%Y-%m-%d %H:%M}, hoppet over', flush=True)
+                t = end
+                continue
             except Busy as exc:
                 print(f'  ! {fc["name"]} {t:%Y-%m-%d}: {exc}', file=sys.stderr)
                 return
@@ -922,10 +1026,25 @@ def main():
             tt = track_of(tracks, m)
             if not read_track_file(m, tt, t, tdead):
                 return
+            if (log.get('trackHoles') or {}).get(m):
+                fill_track_hole(m, log, tt, setups, tdead)
             while t < now and time.time() < tdead:
                 t1 = min(t + timedelta(days=CHUNK_DAYS), now)
                 try:
                     rows = ship_rows(m, t, t1)
+                except NoData as exc:
+                    end = no_data_until(exc)
+                    if not end or end <= t or end >= now:
+                        print(f'  ! spor {m}: {exc}', file=sys.stderr)
+                        return
+                    # Hopper over hullet; det leses inn senere (fill_track_hole).
+                    # Siste posisjon før hullet glemmes, så hullet ikke blir et anløp.
+                    log.setdefault('trackHoles', {}).setdefault(m, []).append(
+                        [t.strftime('%Y-%m-%dT%H:%M:%SZ'), end.strftime('%Y-%m-%dT%H:%M:%SZ')])
+                    cur['last'] = None
+                    cur['until'] = tt['until'] = end.strftime('%Y-%m-%dT%H:%M:%SZ')
+                    t = end
+                    continue
                 except Busy as exc:
                     print(f'  ! spor {m}: {exc}', file=sys.stderr)
                     return
