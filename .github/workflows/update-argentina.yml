@@ -41,7 +41,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q poppler-utils
-          pip install requests openpyxl xlrd
+          pip install requests openpyxl xlrd pyarrow
 
       - name: Hent data
         run: python fetch_argentina.py --cache .argentina-cache
@@ -58,18 +58,6 @@ jobs:
           key: argentina-se-${{ github.run_id }}
           restore-keys: argentina-se-
 
-      - name: Hent brønnproduksjon og frakking fra SE (portalen eller Wayback Machine)
-        continue-on-error: true
-        timeout-minutes: 60
-        run: python fetch_argentina_se.py --skip-if-down --cache .argentina-se-cache
-
-      # Reserver per konsesjon (2004–) og SEs kartlag for hele landet, samme
-      # mellomlager og samme reserve (Wayback Machine) som steget over.
-      - name: Hent reserver og kartlag fra SE (portalen eller Wayback Machine)
-        continue-on-error: true
-        timeout-minutes: 20
-        run: python fetch_argentina_reserves.py --cache .argentina-se-cache
-
       # SEs portal stenger ute GitHubs servere siden slutten av oktober 2026.
       # SEs egne filer (serie per basseng/ressurstype, første produksjon,
       # brønnregister, frakking) hentes da fra et offentlig speil som kopierer
@@ -80,6 +68,18 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python fetch_argentina_mirror.py --cache .argentina-se-cache
+
+      - name: Hent brønnproduksjon og frakking fra SE (portalen, Wayback Machine eller PetroDB)
+        continue-on-error: true
+        timeout-minutes: 60
+        run: python fetch_argentina_se.py --skip-if-down --cache .argentina-se-cache
+
+      # Reserver per konsesjon (2004–) og SEs kartlag for hele landet, samme
+      # mellomlager og samme reserve (Wayback Machine) som steget over.
+      - name: Hent reserver og kartlag fra SE (portalen eller Wayback Machine)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python fetch_argentina_reserves.py --cache .argentina-se-cache
 
       # Equity-produksjon per selskap: konsesjonenes produksjon × andelene
       # (bare filene over, ingen nedlasting)
