@@ -345,7 +345,7 @@ const firstOf = a => { const i = a.findIndex(v => v != null); return i >= 0 ? MO
 // Gass vises i fat oljeekvivalenter (boe) med mindre enheten er satt til kubikkmeter.
 // 1 000 m³ gass = 1 m³ o.e. = 6,29 boe, som på NCS-sidene.
 const gasBoe = () => S.u !== 'm3';
-const factor = p => p === 'gas' ? (gasBoe() ? 1000 * BBL_PER_M3 : 1) : S.u === 'm3' ? 1000 : 1000 * BBL_PER_M3;
+const factor = p => p === 'both' ? (S.u === 'm3' ? 1000 : 1000 * BBL_PER_M3) : p === 'gas' ? (gasBoe() ? 1000 * BBL_PER_M3 : 1) : S.u === 'm3' ? 1000 : 1000 * BBL_PER_M3;
 const gR = v => v == null ? null : gasBoe() ? v * 1000 * BBL_PER_M3 : v;      // millioner m³/dag inn
 const gRk = v => v == null ? null : gasBoe() ? v * BBL_PER_M3 : v;            // tusen m³/dag inn
 const gRU = () => gasBoe() ? 'boe/day' : 'million m³/day';
@@ -355,7 +355,21 @@ const gVbU = () => gasBoe() ? 'million boe' : 'billion m³';
 const gVm = v => v == null ? null : gasBoe() ? v * BBL_PER_M3 : v;           // millioner m³ inn → tusen boe
 const gVmU = () => gasBoe() ? 'thousand boe' : 'million m³';
 const gD = d => gasBoe() ? 0 : d;                                             // desimaler for gass
-function unitOf(p) { return p === 'gas' ? gRU() : S.u === 'm3' ? 'm³/day' : 'bbl/day'; }
+function unitOf(p) { return p === 'gas' ? gRU() : p === 'both' ? (S.u === 'm3' ? 'm³ o.e./day' : 'boe/day') : S.u === 'm3' ? 'm³/day' : 'bbl/day'; }
+// Produktvalget: olje, gass eller begge. «Both» regner om til oljeekvivalenter: tusen m³ olje
+// + millioner m³ gass = tusen m³ o.e. (1 000 m³ gass = 1 m³ o.e.), vist som boe eller m³ o.e.
+const PRODUCTS = [['oil', 'Oil'], ['gas', 'Gas'], ['both', 'Oil + gas']];
+const prodPills = (lbl = 'Product') => pills('p', PRODUCTS, lbl);
+const PROD_COLOR = {oil: '#ce0f69', gas: '#f68d2e'};
+const prodName = p => ({oil: 'Oil', gas: 'Gas', both: 'Oil and gas (oil equivalent)'})[p] || 'Oil';
+// Summer to månedsserier: addA godtar at én mangler (gruppe uten gass), addS krever begge
+const addA = (a, b) => a.map((v, i) => v == null && b[i] == null ? null : (v || 0) + (b[i] || 0));
+const addS = (a, b) => a.map((v, i) => v == null || b[i] == null ? null : v + b[i]);
+const pS = (o, p) => p === 'both' ? addA(arr(o.oil), arr(o.gas)) : arr(o[p]);   // kompakte serier {start, v}
+const pM = (o, p) => p === 'both' ? addA(o.oil, o.gas) : o[p];                  // månedsserier
+const minYm = (a, b) => a < b ? a : b;
+// To søyler (olje og gass i ulike farger) for grafer uten annen inndeling
+const splitDs = (oil, gas, ps) => [{label: 'Oil', data: perDay(oil, ps, 'both'), backgroundColor: PROD_COLOR.oil}, {label: 'Gas', data: perDay(gas, ps, 'both'), backgroundColor: PROD_COLOR.gas}];
 function periods(per, from, last) {
   const ms = MONTHS.map((ym, i) => ({ym, i})).filter(x => x.ym.slice(0, 4) >= from && x.ym <= last);
   if (per === 'm') return ms.map(({ym, i}) => ({key: ym, label: `${ym.slice(0, 4)}-${ym.slice(4)}`, idx: [i]}));
@@ -439,8 +453,8 @@ function seBundle(key) {
 }
 const geoKey = g => { const b = seBundle(g.key); return b && b.sa ? b.sa.key : b && b.rc ? b.rc.key : g.key; };
 const resO = v => v == null ? null : v / 1000 * oilF();        // Mm3 → millioner fat / millioner m³
-const resV = (v, p) => v == null ? null : p === 'gas' ? gVb(v / 1000) : resO(v);   // gass: MMm3 → millioner boe (eller milliarder m³)
-const resUnit = p => p === 'gas' ? gVbU() : S.u === 'm3' ? 'million m³' : 'million bbl';
+const resV = (v, p) => v == null ? null : p === 'gas' ? gVb(v / 1000) : resO(v);   // «both»: olje + gass i o.e. går via resO   // gass: MMm3 → millioner boe (eller milliarder m³)
+const resUnit = p => p === 'gas' ? gVbU() : p === 'both' ? (S.u === 'm3' ? 'million m³ o.e.' : 'million boe') : S.u === 'm3' ? 'million m³' : 'million bbl';
 const resYears = () => { const a = []; for (let y = +RS.years[0]; y <= +RS.years[RS.years.length - 1]; y++) a.push(String(y)); return a; };
 const seKeyOf = w => normKey(w.province) + '|' + normKey(w.area);
 const seLabel = (kind, k) => kind === 'resource' ? (RESV[k === 'NA' || k === 'NS' ? '' : k] || {label: k}).label : k;
@@ -457,7 +471,7 @@ async function loadSeWells() {
 }
 function seProdData(kind, p, ps, src) {
   const grp = src || SE[kind], idxAll = ps.flatMap(x => x.idx);
-  const items = Object.entries(grp).map(([k, v]) => ({k, a: arr(v[p])})).map(x => ({...x, tot: idxAll.reduce((s, i) => s + (x.a[i] || 0), 0)}))
+  const items = Object.entries(grp).map(([k, v]) => ({k, a: pS(v, p)})).map(x => ({...x, tot: idxAll.reduce((s, i) => s + (x.a[i] || 0), 0)}))
     .filter(x => x.tot > 0).sort((a, b) => b.tot - a.tot);
   const top = items.slice(0, 8), rest = items.slice(8);
   const ds = top.map((x, j) => ({label: seLabel(kind, x.k), data: perDay(x.a, ps, p), backgroundColor: seColor(kind, x.k, j)}));
@@ -508,15 +522,15 @@ function drawSeVm() {
 }
 function seAreasHtml() {
   if (!SE) return '';
-  return chartCard('seAreaChart', 'Largest producing concessions, all provinces', `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)}, average of the last 12 months to ${ymTxt(SE.last)} · colour = basin · SE Capítulo IV · click a bar`, {h: 560}) +
+  return chartCard('seAreaChart', 'Largest producing concessions, all provinces', `${prodName(S.p)} · ${unitOf(S.p)}, average of the last 12 months to ${ymTxt(SE.last)} · colour = basin · SE Capítulo IV · click a bar`, {h: 560}) +
     `<div class="tbl-sec">Production by concession, all provinces<small>${fmt(SEA.length)} concessions with production since ${SE.first.slice(0, 4)} · sum of the wells' declarations to SE · click for the production history</small></div>
     <div class="table-wrap scroll" style="max-height:560px" id="seAreaTable"></div>`;
 }
-const l12Day = (a, p) => p === 'oil' ? (a.l12Oil || 0) * 1000 / 365 * oilF() : gR((a.l12Gas || 0) / 365);
+const l12Day = (a, p) => p === 'both' ? ((a.l12Oil || 0) + (a.l12Gas || 0)) * 1000 / 365 * oilF() : p === 'oil' ? (a.l12Oil || 0) * 1000 / 365 * oilF() : gR((a.l12Gas || 0) / 365);
 function drawSeAreas() {
   if (!SE) return;
   const p = S.p, top = SEA.slice().sort((a, b) => l12Day(b, p) - l12Day(a, p)).slice(0, 25);
-  barChart('seAreaChart', top.map(a => `${a.name} (${a.province})`), [{label: p === 'oil' ? 'Oil' : 'Gas', data: top.map(a => l12Day(a, p)), backgroundColor: top.map((a, j) => seColor('basin', a.basin, j)), borderWidth: 0}],
+  barChart('seAreaChart', top.map(a => `${a.name} (${a.province})`), [{label: prodName(p), data: top.map(a => l12Day(a, p)), backgroundColor: top.map((a, j) => seColor('basin', a.basin, j)), borderWidth: 0}],
     unitOf(p), {horizontal: true, noFooter: true, dec: p === 'gas' ? gD(2) : 0, legend: [...new Set(top.map(a => a.basin))].map((b, j) => ({label: b, color: seColor('basin', b, j)})), onClick: i => openSeArea(top[i].key)});
   drawSeAreaTable();
 }
@@ -670,22 +684,24 @@ function viewProduction() {
   if (!fromOpts(firstYear).some(o => o[0] === S.from)) S.from = firstYear;
   setControls(
     pills('g', [['total', 'Total'], ['nqn', 'Neuquén vs rest'], ['company', 'By company']].concat(SE || MR ? [['basin', 'By basin']].concat(SE ? [['province', 'By province']] : [], [['resource', 'Shale / tight / conventional']]) : histBasin ? [['basin', 'By basin (2009–2018)']] : []).concat([['history', 'Since 1984 (EIA)']]), 'Show') +
-    pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') +
+    prodPills() +
     pills('per', [['m', 'Monthly'], ['a', 'Annual']], 'Period') + select('from', fromOpts(firstYear), 'From') + unitPills());
   const p = S.p, unit = unitOf(p);
-  const nat = p === 'oil' ? NAT.oil : NAT.gas, last = p === 'oil' ? NAT.oilLast : NAT.gasLast;
+  const nat = p === 'both' ? addS(NAT.oil, NAT.gas) : p === 'oil' ? NAT.oil : NAT.gas, last = p === 'both' ? minYm(NAT.oilLast, NAT.gasLast) : p === 'oil' ? NAT.oilLast : NAT.gasLast;
+  // EIA-gassen er bare årlig: historikk med gass vises alltid som årssnitt
+  const per = hist && p !== 'oil' ? 'a' : S.per;
   let from = S.from, datasets = [], note = '';
   if (S.g === 'nqn' && from < '2012') from = '2012';
   if (S.g === 'company' && from < '1999') from = '1999';
   if (mrMode && from < MR.first.slice(0, 4)) from = MR.first.slice(0, 4);
   else if (seMode && SE && from < SE.first.slice(0, 4)) from = SE.first.slice(0, 4);
   if (seMode && !SE && !MR && from < '2009') from = '2009';
-  const ps = periods(S.per, hist ? from : (from < '1996' ? '1996' : from), seMode ? (mrMode ? MR.last : SE ? SE.last : basinLast) : hist && p === 'oil' ? lastOf(NAT.eiaCrude) : last);
+  const ps = periods(per, hist ? from : (from < '1996' ? '1996' : from), seMode ? (mrMode ? MR.last : SE ? SE.last : basinLast) : hist && p !== 'gas' ? lastOf(NAT.eiaCrude) : last);
   if (S.g === 'total') {
-    datasets = [{label: p === 'oil' ? 'Oil' : 'Gas', data: perDay(nat, ps, p), backgroundColor: p === 'oil' ? '#ce0f69' : '#f68d2e'}];
-    if (p === 'oil' && (D.national.oilIndFrom || D.national.oilJodiFrom)) note = ' From ' + [D.national.oilIndFrom && `${ymTxt(D.national.oilIndFrom)} the oil figures come from SE's crude series in the production indicators (41.3_PC_0_A_14), which is updated faster; it agrees with the main SE series to within 0.6 % in every month since 2015`, D.national.oilJodiFrom && `${ymTxt(D.national.oilJodiFrom)} they are SE's own numbers as reported to JODI`].filter(Boolean).join(', and from ') + ` (the main SE series on datos.gob.ar ends in ${ymTxt(D.national.oilSspmEnd)}).`;
+    datasets = p === 'both' ? splitDs(NAT.oil, NAT.gas, ps) : [{label: prodName(p), data: perDay(nat, ps, p), backgroundColor: PROD_COLOR[p]}];
+    if (p !== 'gas' && (D.national.oilIndFrom || D.national.oilJodiFrom)) note = ' From ' + [D.national.oilIndFrom && `${ymTxt(D.national.oilIndFrom)} the oil figures come from SE's crude series in the production indicators (41.3_PC_0_A_14), which is updated faster; it agrees with the main SE series to within 0.6 % in every month since 2015`, D.national.oilJodiFrom && `${ymTxt(D.national.oilJodiFrom)} they are SE's own numbers as reported to JODI`].filter(Boolean).join(', and from ') + ` (the main SE series on datos.gob.ar ends in ${ymTxt(D.national.oilSspmEnd)}).`;
   } else if (S.g === 'nqn') {
-    const nq = p === 'oil' ? NAT.nqOil : NAT.nqGas;
+    const nq = p === 'both' ? addS(NAT.nqOil, NAT.nqGas) : p === 'oil' ? NAT.nqOil : NAT.nqGas;
     const rest = nat.map((v, i) => v != null && nq[i] != null ? Math.max(0, v - nq[i]) : null);
     const nqLast = lastOf(nq);
     const ps2 = ps.filter(x => x.idx.some(i => MONTHS[i] <= nqLast));
@@ -703,20 +719,22 @@ function viewProduction() {
     note = ` ${{basin: 'Basins', province: 'Provinces', resource: 'Resource types'}[S.g]} are summed from the wells' monthly declarations to SE (Capítulo IV, ${ymTxt(SE.first)}–${ymTxt(SE.last)}, fetched ${SE.fetched}). «Shale» and «tight» are SE's own classification of unconventional wells.`;
   } else if (S.g === 'company') {
     const idxAll = ps.flatMap(x => x.idx);
-    const cos = NAT.co.map(c => ({...c, tot: idxAll.reduce((s, i) => s + (c[p][i] || 0), 0)})).filter(c => c.tot > 0).sort((a, b) => b.tot - a.tot);
-    datasets = cos.map(c => ({label: c.name, data: perDay(c[p], ps, p), backgroundColor: colorFor('co', c.name)}));
-    const other = nat.map((v, i) => v == null ? null : Math.max(0, v - NAT.co.reduce((s, c) => s + (c[p][i] || 0), 0)));
+    const cos = NAT.co.map(c => ({...c, a: pM(c, p)})).map(c => ({...c, tot: idxAll.reduce((s, i) => s + (c.a[i] || 0), 0)})).filter(c => c.tot > 0).sort((a, b) => b.tot - a.tot);
+    datasets = cos.map(c => ({label: c.name, data: perDay(c.a, ps, p), backgroundColor: colorFor('co', c.name)}));
+    const other = nat.map((v, i) => v == null ? null : Math.max(0, v - cos.reduce((s, c) => s + (c.a[i] || 0), 0)));
     datasets.push({label: 'Other companies', data: perDay(other, ps, p), backgroundColor: OTHER_COLOR});
     note = ' SE publishes a company table for the largest producers only; everyone else is in «Other companies». Petrobras Argentina became part of Pampa Energía in 2016; Sinopec Argentina was sold to CGC in 2021. Vista, Shell, Pampa (gas) and others with large Vaca Muerta positions are not in the table.';
   } else {
-    if (p === 'oil') {
+    datasets = [];
+    if (p !== 'gas') {
       const f = S.u === 'm3' ? 1000 / BBL_PER_M3 : 1000;
       const crude = ps.map(x => { const v = x.idx.map(i => NAT.eiaCrude[i]).filter(v => v != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length * f : null; });
       const ngpl = ps.map(x => { const v = x.idx.map(i => NAT.eiaNgpl[i]).filter(v => v != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length * f : null; });
-      datasets = [{label: 'Crude oil incl. lease condensate', data: crude, backgroundColor: '#ce0f69'}, {label: 'NGL from gas plants', data: ngpl, backgroundColor: '#e8c942'}];
-    } else {
-      const g = D.eia.gasProdA, ys = ps.filter(x => +x.key.slice(0, 4) >= g.start);
-      datasets = [{label: 'Dry natural gas (EIA)', data: ps.map(x => { const v = g.v[+x.key.slice(0, 4) - g.start]; return v != null ? gR(v * 1000 / (+x.key.slice(0, 4) % 4 ? 365 : 366)) : null; }), backgroundColor: '#f68d2e'}];
+      datasets.push({label: 'Crude oil incl. lease condensate', data: crude, backgroundColor: '#ce0f69'}, {label: 'NGL from gas plants', data: ngpl, backgroundColor: '#e8c942'});
+    }
+    if (p !== 'oil') {
+      const g = D.eia.gasProdA, gf = p === 'both' ? factor('both') : null;   // milliarder m³/år → per dag
+      datasets.push({label: 'Dry natural gas (EIA)', data: ps.map(x => { const v = g.v[+x.key.slice(0, 4) - g.start]; if (v == null) return null; const d = v * 1000 / (+x.key.slice(0, 4) % 4 ? 365 : 366); return gf ? d * gf : gR(d); }), backgroundColor: '#f68d2e'});
     }
     note = ' Long series from the U.S. Energy Information Administration (EIA International). Since 1996 EIA\'s crude oil matches SE\'s figures (see Data & checks). Gas is EIA\'s dry gas, annual only, so it is lower than SE\'s gross production.';
   }
@@ -737,13 +755,13 @@ function viewProduction() {
     ${kpi('Wells in Neuquén register', fmt(D.nqnWells), `${fmt(D.nqnRaw.vmRecords)} Vaca Muerta completions`)}
   </div>`;
   const ttl = {total: 'Production', nqn: 'Production: Neuquén and the rest of the country', company: 'Production by company', history: 'Production since 1984', basin: histBasin ? 'Production by basin, 2009–2018' : 'Production by basin', province: 'Production by province', resource: 'Production by resource type'}[S.g];
-  setView(kpis + chartCard('prodChart', `Argentina · ${ttl}`, `${p === 'oil' ? 'Oil (incl. condensate)' : 'Natural gas'} · ${hist && p === 'gas' ? gRU() : unit}, ${S.per === 'm' && !(hist && p === 'gas') ? 'monthly' : 'annual average'}`, {cls: 'tall'}) +
-    `<div class="info-box"><strong>Source:</strong> Secretaría de Energía (SE), national oil and gas production by month from 1996 via the open-data portal datos.gob.ar. Oil includes condensate; gas is gross production as reported (before reinjection, flaring and own use). Oil is converted at ${BBL_PER_M3} bbl/m³.${note}${S.per === 'a' && ps.some(x => x.ytd) ? ` <strong>*</strong> = year to date.` : ''}</div>` +
+  setView(kpis + chartCard('prodChart', `Argentina · ${ttl}`, `${p === 'oil' ? 'Oil (incl. condensate)' : p === 'gas' ? 'Natural gas' : 'Oil (incl. condensate) and gas, gas as oil equivalent'} · ${unit}, ${per === 'm' ? 'monthly' : 'annual average'}`, {cls: 'tall'}) +
+    `<div class="info-box"><strong>Source:</strong> Secretaría de Energía (SE), national oil and gas production by month from 1996 via the open-data portal datos.gob.ar. Oil includes condensate; gas is gross production as reported (before reinjection, flaring and own use). Oil is converted at ${BBL_PER_M3} bbl/m³.${note}${per === 'a' && ps.some(x => x.ytd) ? ` <strong>*</strong> = year to date.` : ''}</div>` +
     `<div class="grid2">${chartCard('expChart', 'Crude exports and refinery runs', 'Annual average · exports from JODI (SE\'s reporting; gap Aug 2020–Dec 2024) · crude processed in refineries from SE')}
       ${chartCard('gasBalChart', 'Gas balance', `${gasBoe() ? 'Million boe' : 'Billion m³'} per year · EIA (dry gas)`)}</div>` +
     yearTable());
-  barChart('prodChart', t.labels, t.datasets, hist && p === 'gas' ? gRU() : unit, {ticks: S.per === 'm' ? 12 : 30, dec: p === 'gas' ? gD(1) : 0, noAnim: S.per === 'm' && t.labels.length > 300,
-    titleFn: S.per === 'm' && !(hist && p === 'gas') ? i => ymTxt(t.labels[i].replace('-', '')) : undefined});
+  barChart('prodChart', t.labels, t.datasets, unit, {ticks: per === 'm' ? 12 : 30, dec: p === 'gas' ? gD(1) : 0, noAnim: per === 'm' && t.labels.length > 300,
+    titleFn: per === 'm' ? i => ymTxt(t.labels[i].replace('-', '')) : undefined});
   const pa = periods('a', '2002', NAT.oilLast);
   barChart('expChart', pa.map(x => x.label), [
     {label: 'Crude processed', data: perDay(NAT.proc, pa, 'oil'), backgroundColor: '#4993b4', borderWidth: 0},
@@ -911,7 +929,7 @@ const AREA_RANK = {vm: ['Vaca Muerta wells', a => a.vm, 'wells'], wells: ['All w
                    km2: ['Area', a => a.legal || a.gis, 'km²'], active: ['Active wells', a => a.active, 'wells']};
 function viewConcessions() {
   setControls(pills('ct', [['', 'All'], ['unc', 'Unconventional'], ['conv', 'Conventional'], ['expl', 'Exploration'], ['open', 'Open / reverted']], 'Type') +
-    pills('rk', Object.entries(AREA_RANK).map(([k, v]) => [k, v[0].replace('Wells spudded in the last 12 months', 'Last 12 months')]), 'Rank by') + (SE ? pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'All provinces') + unitPills() : '') + search('Concession or company', 'drawAreaTables'));
+    pills('rk', Object.entries(AREA_RANK).map(([k, v]) => [k, v[0].replace('Wells spudded in the last 12 months', 'Last 12 months')]), 'Rank by') + (SE ? prodPills('All provinces') + unitPills() : '') + search('Concession or company', 'drawAreaTables'));
   const [ttl, val, unit] = AREA_RANK[S.rk] || AREA_RANK.vm;
   const pool = areaPool(), top = pool.filter(a => val(a) > 0).sort((a, b) => val(b) - val(a)).slice(0, 25);
   const cls = Object.keys(AREA_CLASS).map(k => ({k, n: A.filter(a => areaClass(a) === k).length, km: A.filter(a => areaClass(a) === k).reduce((s, a) => s + (a.legal || a.gis || 0), 0)}));
@@ -957,23 +975,29 @@ function drawAreaTable() {
 // Kolonner: P1, P2, P3 og betingede ressurser, olje (Mm3) og gass (MMm3).
 function viewReserves() {
   if (!RS) { setControls(''); setView(`<div class="info-box">SE's reserve tables appear here once <code>fetch_argentina_reserves.py</code> has run.</div>`); return; }
-  setControls(pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') + unitPills() + search('Concession, province or operator', 'drawResTable'));
+  setControls(prodPills() + unitPills() + search('Concession, province or operator', 'drawResTable'));
   const p = S.p, j = p === 'oil' ? 0 : 1, L = RS.last, n = RS.nat, u = resUnit(p), ys = resYears();
   const have = RS.years, prevY = have[have.indexOf(L) - 1], first = have[0];
-  const v = (y, k) => n[y] ? resV(n[y][k * 2 + j], p) : null;
+  // Tabellene har olje og gass side om side (indeks i og i + 1); «both» summerer dem i o.e.
+  const raw = (r, i = 0) => r == null ? null : p === 'both' ? (r[i] || 0) + (r[i + 1] || 0) : r[i + j];
+  const pick = (r, i = 0) => r == null ? null : p === 'both' ? resO(raw(r, i)) : resV(r[i + j], p);
+  // R/P for olje + gass: samlet P1 delt på samlet produksjon (produksjon = P1 / R/P per produkt)
+  const rpOf = y => { const r = RS.rp[y] || [], q = n[y]; if (p !== 'both') return r[j] ?? null;
+    return q && r[0] && r[1] ? (q[0] + q[1]) / (q[0] / r[0] + q[1] / r[1]) : null; };
+  const v = (y, k) => n[y] ? pick(n[y], k * 2) : null;
   const chg = prevY ? v(L, 0) / v(prevY, 0) - 1 : null;
-  const uShare = RS.unc[L] ? RS.unc[L][j] / n[L][j] : null;
-  const rp = (RS.rp[L] || [])[j];
+  const uShare = RS.unc[L] ? raw(RS.unc[L]) / raw(n[L]) : null;
+  const rp = rpOf(L);
   const missing = ys.filter(y => !n[y]);
   setView(`<div class="kpis">
-      ${kpi(`Proved ${p === 'oil' ? 'oil' : 'gas'} reserves (P1)`, `${fmt(v(L, 0), p === 'gas' ? 0 : 0)} ${u}`, `31 Dec ${L} · ${sgn(chg)} since ${prevY}`)}
-      ${kpi('Of which unconventional', pct(uShare), `${fmt(RS.unc[L] ? resV(RS.unc[L][j], p) : null)} ${u} · shale and tight`)}
+      ${kpi(`Proved ${p === 'oil' ? 'oil' : p === 'gas' ? 'gas' : 'oil and gas'} reserves (P1)`, `${fmt(v(L, 0), 0)} ${u}`, `31 Dec ${L} · ${sgn(chg)} since ${prevY}`)}
+      ${kpi('Of which unconventional', pct(uShare), `${fmt(RS.unc[L] ? pick(RS.unc[L]) : null)} ${u} · shale and tight`)}
       ${kpi('Probable (P2)', `${fmt(v(L, 1))} ${u}`, `possible (P3) ${fmt(v(L, 2))}`)}
       ${kpi('Reserves / production', rp ? fmt(rp, 1) + ' years' : '–', `P1 divided by ${L} production`)}
       ${kpi('Contingent resources', `${fmt(v(L, 3))} ${u}`, 'discovered, not yet commercial')}
       ${kpi(`P1 in ${first}`, `${fmt(v(first, 0))} ${u}`, `${sgn(v(L, 0) / v(first, 0) - 1)} to ${L}`)}
     </div>` +
-    chartCard('rsHist', `${p === 'oil' ? 'Oil' : 'Gas'} reserves at year end`, `${u} · proved (P1), probable (P2) and possible (P3), to the end of the fields' economic life · SE, ${first}–${L}${missing.length ? ` · no file for ${missing.join(', ')}` : ''}`) +
+    chartCard('rsHist', `${p === 'both' ? 'Oil and gas' : p === 'oil' ? 'Oil' : 'Gas'} reserves at year end`, `${u} · proved (P1), probable (P2) and possible (P3), to the end of the fields' economic life · SE, ${first}–${L}${missing.length ? ` · no file for ${missing.join(', ')}` : ''}`) +
     `<div class="grid2">${chartCard('rsSplit', 'Proved reserves: conventional and unconventional', `${u} (bars) and reserves-to-production ratio (years, line, right axis) · split published from 2017`)}
       ${chartCard('rsBasin', 'Proved reserves by basin', `${u} · ${first}–${L}`)}</div>` +
     `<div class="grid2">${chartCard('rsCo', `Proved reserves by operator, ${L}`, `${u} · the 12 largest company groups, conventional and unconventional · the operator reports the whole field`, {h: 440})}
@@ -985,18 +1009,19 @@ function viewReserves() {
   barChart('rsHist', ys, [['P1 proved', 0, '#7d2248'], ['P2 probable', 1, '#ce0f69'], ['P3 possible', 2, '#f3a6c8']].map(([l, k, c]) => ({label: l, data: ys.map(y => v(y, k)), backgroundColor: c, borderWidth: 1, borderColor: '#fff'})),
     u, {ticks: 30, dec: 0});
   const ys17 = ys.filter(y => y >= '2017');
-  barChart('rsSplit', ys17, [{label: 'Conventional', data: ys17.map(y => RS.conv[y] ? resV(RS.conv[y][j], p) : null), backgroundColor: '#4993b4', borderWidth: 1, borderColor: '#fff', yAxisID: 'y'},
-    {label: 'Unconventional', data: ys17.map(y => RS.unc[y] ? resV(RS.unc[y][j], p) : null), backgroundColor: '#ce0f69', borderWidth: 1, borderColor: '#fff', yAxisID: 'y'},
-    lineDs('Reserves / production', ys17.map(y => (RS.rp[y] || [])[j] ?? null), '#1a2332', {yAxisID: 'y2', unit: 'years', dec: 1, stack: 'rp', pointRadius: 3})], u, {y2: 'years'});
+  barChart('rsSplit', ys17, [{label: 'Conventional', data: ys17.map(y => RS.conv[y] ? pick(RS.conv[y]) : null), backgroundColor: '#4993b4', borderWidth: 1, borderColor: '#fff', yAxisID: 'y'},
+    {label: 'Unconventional', data: ys17.map(y => RS.unc[y] ? pick(RS.unc[y]) : null), backgroundColor: '#ce0f69', borderWidth: 1, borderColor: '#fff', yAxisID: 'y'},
+    lineDs('Reserves / production', ys17.map(rpOf), '#1a2332', {yAxisID: 'y2', unit: 'years', dec: 1, stack: 'rp', pointRadius: 3})], u, {y2: 'years'});
   const bs = Object.keys(BASIN_COLOR).concat([...new Set(Object.values(RS.basin).flatMap(Object.keys))].filter(b => !BASIN_COLOR[b]))
-    .filter(b => ys.some(y => ((RS.basin[y] || {})[b] || [])[j] > 0));
-  barChart('rsBasin', ys, bs.map((b, k) => ({label: b, data: ys.map(y => RS.basin[y] && RS.basin[y][b] ? resV(RS.basin[y][b][j], p) : RS.basin[y] ? 0 : null),
+    .filter(b => ys.some(y => raw((RS.basin[y] || {})[b] || []) > 0));
+  barChart('rsBasin', ys, bs.map((b, k) => ({label: b, data: ys.map(y => RS.basin[y] && RS.basin[y][b] ? pick(RS.basin[y][b]) : RS.basin[y] ? 0 : null),
     backgroundColor: seColor('basin', b, k), borderWidth: 1, borderColor: '#fff'})), u, {ticks: 30});
-  const co = Object.entries(RS.company[L] || {}).map(([k, r]) => ({k, t: r[j], un: r[2 + j]})).filter(c => c.t > 0).sort((a, b) => b.t - a.t).slice(0, 12);
-  barChart('rsCo', co.map(c => c.k), [{label: 'Conventional', data: co.map(c => resV(c.t - c.un, p)), backgroundColor: '#4993b4', borderWidth: 0},
-    {label: 'Unconventional', data: co.map(c => resV(c.un, p)), backgroundColor: '#ce0f69', borderWidth: 0}], u, {horizontal: true});
-  const top = RSC.filter(c => c[p === 'oil' ? 'p1o' : 'p1g'] > 0).sort((a, b) => b[p === 'oil' ? 'p1o' : 'p1g'] - a[p === 'oil' ? 'p1o' : 'p1g']).slice(0, 25);
-  barChart('rsTop', top.map(c => `${c.name} (${c.province})`), [{label: 'P1', data: top.map(c => resV(c[p === 'oil' ? 'p1o' : 'p1g'], p)), backgroundColor: top.map((c, k) => seColor('basin', c.basin, k)), borderWidth: 0}],
+  const co = Object.entries(RS.company[L] || {}).map(([k, r]) => ({k, r, t: raw(r), un: raw(r, 2)})).filter(c => c.t > 0).sort((a, b) => b.t - a.t).slice(0, 12);
+  barChart('rsCo', co.map(c => c.k), [{label: 'Conventional', data: co.map(c => pick(c.r) - pick(c.r, 2)), backgroundColor: '#4993b4', borderWidth: 0},
+    {label: 'Unconventional', data: co.map(c => pick(c.r, 2)), backgroundColor: '#ce0f69', borderWidth: 0}], u, {horizontal: true});
+  const p1 = c => p === 'both' ? (c.p1o || 0) + (c.p1g || 0) : c[p === 'oil' ? 'p1o' : 'p1g'];
+  const top = RSC.filter(c => p1(c) > 0).sort((a, b) => p1(b) - p1(a)).slice(0, 25);
+  barChart('rsTop', top.map(c => `${c.name} (${c.province})`), [{label: 'P1', data: top.map(c => p === 'both' ? resO(p1(c)) : resV(p1(c), p)), backgroundColor: top.map((c, k) => seColor('basin', c.basin, k)), borderWidth: 0}],
     u, {horizontal: true, noFooter: true, legend: [...new Set(top.map(c => c.basin))].map((b, k) => ({label: b, color: seColor('basin', b, k)})), onClick: i => openSeArea(top[i].key)});
   drawResTable();
 }
@@ -1041,9 +1066,9 @@ const eqBoe = r => ((r[0] || 0) + (r[1] || 0)) * 1000 * BBL_PER_M3 / 365;     //
 const EQ_SRC = {nqn: 'Neuquén register', se: 'SE concession map', op: 'operator only (no shares found)', stale: 'operator only (sold in between)'};
 function eqChartData(basis, p, ps) {
   const k = basis === 'op' ? 'op' : 'eq', names = EQ.order.filter(n => EQ.companies[n] && EQ.companies[n][k]).slice(0, 8);
-  const ds = names.map(n => ({label: n, data: perDay(arr(EQ.companies[n][k][p]), ps, p), backgroundColor: colorFor('eq', n)}));
+  const ds = names.map(n => ({label: n, data: perDay(pS(EQ.companies[n][k], p), ps, p), backgroundColor: colorFor('eq', n)}));
   // «Other» = alle konsesjonene minus de åtte største (summen er lik for equity og operert)
-  const shown = MONTHS.map((_, i) => names.reduce((s, n) => s + (arr(EQ.companies[n][k][p])[i] || 0), 0)), tot = arr(EQ.total[p]);
+  const ser = names.map(n => pS(EQ.companies[n][k], p)), shown = MONTHS.map((_, i) => ser.reduce((s, a) => s + (a[i] || 0), 0)), tot = pS(EQ.total, p);
   ds.push({label: 'Other companies', data: perDay(tot.map((v, i) => v == null ? null : Math.max(0, v - shown[i])), ps, p), backgroundColor: OTHER_COLOR});
   return ds;
 }
@@ -1062,14 +1087,14 @@ function viewCompany() {
   const st = groupStats().filter(g => g.opAreas || g.netKm > 1 || g.wells).sort((a, b) => b.vm - a.vm || b.netKm - a.netKm);
   const names = [...new Set(st.map(g => g.name).concat(EQ ? EQ.order.filter(n => eqBoe(EQ.l12[n]) >= 50) : []))].sort((a, b) => a.localeCompare(b));
   if (!EQ && S.cb !== 'tbl') S.cb = 'tbl';
-  setControls(select('c', [['', 'All companies']].concat(names.map(n => [n, n])), 'Company') + (EQ && !S.c ? pills('cb', [['eq', 'Equity (net)'], ['op', 'Operated'], ['tbl', 'SE company table']], 'Basis') : '') + pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') +
+  setControls(select('c', [['', 'All companies']].concat(names.map(n => [n, n])), 'Company') + (EQ && !S.c ? pills('cb', [['eq', 'Equity (net)'], ['op', 'Operated'], ['tbl', 'SE company table']], 'Basis') : '') + prodPills() +
     pills('per', [['m', 'Monthly'], ['a', 'Annual']], 'Period') + select('from', fromOpts('1999'), 'From') + unitPills());
   if (!S.c) {
     const eqv = EQ && S.cb !== 'tbl', tot12 = EQ ? EQ.order.reduce((s, n) => s + eqBoe(EQ.l12[n]), 0) : 0;
     const eqRows = EQ ? EQ.order.map(n => [n, EQ.l12[n], eqBoe(EQ.l12[n]) / tot12]).filter(r => eqBoe(r[1]) >= 50) : [];
     const eqKpis = EQ ? `<div class="kpis">${eqRows.slice(0, 5).map(([n, r, sh]) => kpi(n, fmt(eqBoe(r)), `boe/day equity · ${pct(sh, 1)} of Argentina · 12 m to ${ymTxt(EQ.last)}`)).join('')}</div>` : '';
     setView(eqKpis + chartCard('coProd', eqv ? `${S.cb === 'op' ? 'Operated' : 'Equity'} production by company · Argentina` : 'Production by company · Argentina',
-      `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)} · ${eqv ? (S.cb === 'op' ? 'all production from concessions the company operates' : 'the company\'s share of each concession') + `, SE well data to ${ymTxt(EQ.last)} · eight largest` : 'SE\'s company table (largest producers only)'}`, {cls: 'tall'}) +
+      `${prodName(S.p)} · ${unitOf(S.p)} · ${eqv ? (S.cb === 'op' ? 'all production from concessions the company operates' : 'the company\'s share of each concession') + `, SE well data to ${ymTxt(EQ.last)} · eight largest` : 'SE\'s company table (largest producers only)'}`, {cls: 'tall'}) +
       (EQ ? eqTable(eqRows) + eqNote() : '') +
       `<div class="grid2">${chartCard('coVm', 'Vaca Muerta wells by operator', 'All years · operator today · Neuquén register')}${chartCard('coNet', 'Net acreage in Neuquén', 'km², by share in each area · click a bar for the company')}</div>` +
       `<div class="tbl-sec">Companies in Neuquén<small>Operated areas and acreage from the provincial area register; wells from the well register (operator today). Net acreage = area × share. Click a company</small></div>
@@ -1082,10 +1107,11 @@ function viewCompany() {
       const t = trimLead(ps.map(x => x.label), dsStyle(eqChartData(S.cb, S.p, ps)));
       barChart('coProd', t.labels, t.datasets, unitOf(S.p), {ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? gD(1) : 0, titleFn: S.per === 'm' ? i => ymTxt(t.labels[i].replace('-', '')) : undefined});
     }
-    const ps = periods(S.per, S.from < '1999' ? '1999' : S.from, S.p === 'oil' ? NAT.oilLast : NAT.gasLast);
-    const ds = NAT.co.map(c => ({label: c.name, data: perDay(c[S.p], ps, S.p), backgroundColor: colorFor('co', c.name)}));
-    const nat = S.p === 'oil' ? NAT.oil : NAT.gas;
-    if (!eqv) ds.push({label: 'Other companies', data: perDay(nat.map((v, i) => v == null ? null : Math.max(0, v - NAT.co.reduce((s, c) => s + (c[S.p][i] || 0), 0))), ps, S.p), backgroundColor: OTHER_COLOR});
+    const ps = periods(S.per, S.from < '1999' ? '1999' : S.from, S.p === 'both' ? minYm(NAT.oilLast, NAT.gasLast) : S.p === 'oil' ? NAT.oilLast : NAT.gasLast);
+    const coA = NAT.co.map(c => pM(c, S.p));
+    const ds = NAT.co.map((c, k) => ({label: c.name, data: perDay(coA[k], ps, S.p), backgroundColor: colorFor('co', c.name)}));
+    const nat = S.p === 'both' ? addS(NAT.oil, NAT.gas) : S.p === 'oil' ? NAT.oil : NAT.gas;
+    if (!eqv) ds.push({label: 'Other companies', data: perDay(nat.map((v, i) => v == null ? null : Math.max(0, v - coA.reduce((s, a) => s + (a[i] || 0), 0))), ps, S.p), backgroundColor: OTHER_COLOR});
     if (!eqv) { const t = trimLead(ps.map(x => x.label), dsStyle(ds));
       barChart('coProd', t.labels, t.datasets, unitOf(S.p), {ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? gD(1) : 0}); }
     const vmTop = st.filter(g => g.vm).sort((a, b) => b.vm - a.vm).slice(0, 15);
@@ -1115,13 +1141,13 @@ function viewCompany() {
       ${kpi('Wells operated', fmt(g.wells), `${fmt(g.active)} active · ${fmt(g.vm)} Vaca Muerta`)}
       ${kpi('Spudded last 12 months', fmt(g.l12), 'Neuquén register')}
     </div>` +
-    (eqs ? chartCard('coEq', `${esc(S.c)} · equity and operated production`, `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)} · bars = equity (share of each concession), line = operated · SE well data ${ymTxt(EQ.first)}–${ymTxt(EQ.last)}`) : '') +
+    (eqs ? chartCard('coEq', `${esc(S.c)} · equity and operated production`, `${prodName(S.p)} · ${unitOf(S.p)} · bars = equity (share of each concession), line = operated · SE well data ${ymTxt(EQ.first)}–${ymTxt(EQ.last)}`) : '') +
     (eqh.length ? `<div class="tbl-sec">Equity by concession<small>Share × the concession's production, average of the last 12 months to ${ymTxt(EQ.last)} · click a concession</small></div>
       <div class="table-wrap scroll" style="max-height:480px"><table class="res-table"><thead><tr><th>Concession</th><th class="l">Province</th><th class="l">Basin</th><th class="l">Operator</th><th>Share</th><th>Equity, oil (${S.u === 'm3' ? 'm³' : 'bbl'}/day)</th><th>Equity, gas (${gRU()})</th><th class="l">Shares from</th></tr></thead><tbody>
       ${eqh.filter(h => h[6] || h[7]).map(h => `<tr class="click" onclick="openSeArea(${jsq(h[0])})"><td><button class="row-link">${esc(h[1])}</button>${h[4] === S.c ? ' <span class="pf-op-tag">Operator</span>' : ''}</td><td class="l">${esc(h[2])}</td><td class="l">${esc(h[3])}</td><td class="l">${esc(h[4])}</td>
         <td>${fmt(h[5], h[5] % 1 ? 1 : 0)} %</td><td>${fmt(eqDay(h[6], 'oil'))}</td><td>${fmt(eqDay(h[7], 'gas'), gD(3))}</td><td class="l">${esc(EQ_SRC[h[8]] || h[8])}</td></tr>`).join('')}
       </tbody></table></div>` : '') +
-    (sspm ? chartCard('coProd', `${esc(S.c)} · production in Argentina`, `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)} · all provinces, ${seCo ? 'SE well production (Capítulo IV)' : `SE company table («${esc(sspm.name)}»)`}`) : '') +
+    (sspm ? chartCard('coProd', `${esc(S.c)} · production in Argentina`, `${prodName(S.p)} · ${unitOf(S.p)} · all provinces, ${seCo ? 'SE well production (Capítulo IV)' : `SE company table («${esc(sspm.name)}»)`}`) : '') +
     chartCard('coWells', `${esc(S.c)} · wells spudded in Neuquén`, 'Operator today · by reservoir type') +
     `<div class="tbl-sec">Areas in Neuquén<small>Operated or with a share · click for the factsheet</small></div>
     <div class="table-wrap scroll" style="max-height:480px"><table class="res-table"><thead><tr><th>Area</th><th class="l">Type</th><th class="l">Operator</th><th>Share</th><th>Area (km²)</th><th>Net km²</th><th>Wells</th><th>Vaca Muerta</th><th>Expires</th></tr></thead><tbody>
@@ -1130,14 +1156,18 @@ function viewCompany() {
     </tbody></table></div><div class="info-box"><button class="row-link" onclick="set({c:''})">← All companies</button></div>`);
   if (eqs) {
     const ps = periods(S.per, S.from < EQ.first.slice(0, 4) ? EQ.first.slice(0, 4) : S.from, EQ.last), col = colorFor('eq', S.c) === OTHER_COLOR ? '#ce0f69' : colorFor('eq', S.c);
-    barChart('coEq', ps.map(x => x.label), [{label: 'Equity', data: perDay(arr(eqs.eq[S.p]), ps, S.p), backgroundColor: col, borderWidth: 0},
-      eqs.op ? lineDs('Operated', perDay(arr(eqs.op[S.p]), ps, S.p), '#1a2332') : null].filter(Boolean), unitOf(S.p),
-      {stacked: false, ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? gD(2) : 0, titleFn: S.per === 'm' ? i => ymTxt(ps[i].key) : undefined});
+    const both = S.p === 'both';
+    const bars = both ? [{label: 'Equity, oil', data: perDay(arr(eqs.eq.oil), ps, 'both'), backgroundColor: PROD_COLOR.oil, borderWidth: 0, stack: 's'},
+                         {label: 'Equity, gas', data: perDay(arr(eqs.eq.gas), ps, 'both'), backgroundColor: PROD_COLOR.gas, borderWidth: 0, stack: 's'}]
+                      : [{label: 'Equity', data: perDay(arr(eqs.eq[S.p]), ps, S.p), backgroundColor: col, borderWidth: 0}];
+    barChart('coEq', ps.map(x => x.label), bars.concat(eqs.op ? [lineDs('Operated', perDay(pS(eqs.op, S.p), ps, S.p), '#1a2332', both ? {stack: 'op'} : {})] : []), unitOf(S.p),
+      {stacked: both, ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? gD(2) : 0, titleFn: S.per === 'm' ? i => ymTxt(ps[i].key) : undefined});
   }
   if (sspm) {
-    const ps = periods(S.per, S.from < '1999' ? '1999' : S.from, lastOf(sspm[S.p]));
-    const t = trimLead(ps.map(x => x.label), dsStyle([{label: S.c, data: perDay(sspm[S.p], ps, S.p), backgroundColor: colorFor('grp', S.c) === OTHER_COLOR ? '#ce0f69' : colorFor('grp', S.c)}]));
-    barChart('coProd', t.labels, t.datasets, unitOf(S.p), {ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? gD(1) : 0, legend: false});
+    const both = S.p === 'both';
+    const ps = periods(S.per, S.from < '1999' ? '1999' : S.from, both ? minYm(lastOf(sspm.oil), lastOf(sspm.gas)) : lastOf(sspm[S.p]));
+    const t = trimLead(ps.map(x => x.label), dsStyle(both ? splitDs(sspm.oil, sspm.gas, ps) : [{label: S.c, data: perDay(sspm[S.p], ps, S.p), backgroundColor: colorFor('grp', S.c) === OTHER_COLOR ? '#ce0f69' : colorFor('grp', S.c)}]));
+    barChart('coProd', t.labels, t.datasets, unitOf(S.p), {ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? gD(1) : 0, ...(both ? {} : {legend: false})});
   }
   barChart('coWells', ys, ['SH', 'TI', 'NC', 'CO', ''].map(r => ({label: RESV[r].label, data: ys.map(y => wl.filter(w => wellYear(w) === y && w.res === r && isProducerType(w)).length), backgroundColor: RESV[r].color, borderWidth: 1, borderColor: '#fff'})).filter(d => d.data.some(v => v)), 'wells', {ticks: 27});
 }
