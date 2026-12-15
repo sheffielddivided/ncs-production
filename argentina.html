@@ -222,7 +222,7 @@ const FORMS = {VMUT: 'Vaca Muerta', LMOL: 'Los Molles', QTUC: 'Quintuco', LAJA: 
                SBLA: 'Sierras Blancas', CENT: 'Centenario', RAYO: 'Rayoso', PREC: 'Precuyo', CHLL: 'Challacó', LOTE: 'Lotena', HUIT: 'Huitrín', BASA: 'Basement'};
 const WIN_COLOR = {'Black oil': '#1f7a4d', 'Volatile oil': '#00b373', 'Gas condensate': '#e8c942', 'Wet gas': '#f68d2e', 'Dry gas': '#d14f4e'};
 const FLUID_COLOR = {oil: '#00b373', gas: '#d14f4e', water: '#4993b4'};
-const TABS = [['production', 'Production'], ['vacamuerta', 'Vaca Muerta'], ['drilling', 'Drilling'], ['concessions', 'Concessions'], ['company', 'Company'],
+const TABS = [['production', 'Production'], ['vacamuerta', 'Vaca Muerta'], ['drilling', 'Drilling'], ['concessions', 'Concessions'], ['reserves', 'Reserves'], ['company', 'Company'],
               ['infra', 'Infrastructure'], ['map', 'Map'], ['checks', 'Data & checks']];
 const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const TOP = 8;
@@ -233,9 +233,9 @@ const SSPM_OF = {'YPF': 'YPF', 'Pan American Energy': 'Pan American Energy', 'Pl
 // ── TILSTAND ─────────────────────────────────────────────────────────────────
 // cs = konsesjon i faktaarket, wl = brønn i faktaarket
 const DEFAULTS = {v: 'production', g: 'total', p: 'oil', per: 'a', u: 'bbl', from: '2000', dk: 'wells', ct: '', rk: 'vm', q: '', c: '',
-                  ml: 'type', mw: 'vm', mo: 'pw', ext: 'nqn', cs: '', wl: '', sa: '', sp: 'res'};
+                  ml: 'type', mw: 'vm', mo: 'pw', ext: 'nqn', ms: 'cx', cs: '', wl: '', sa: '', sp: 'res'};
 let S = {...DEFAULTS};
-let D = null, W = null, G = null, COAST = null, SE = null, SEW = null;
+let D = null, W = null, G = null, COAST = null, SE = null, SEW = null, RS = null, SG = null;
 let A = [];                 // konsesjoner som objekter
 const charts = {};
 
@@ -393,13 +393,43 @@ const normName = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').t
 const normKey = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
 const normSigla = s => String(s || '').toUpperCase().replace(/\s+/g, '').replace(/\((H|D|V)\)$/, '');
 const SE_MODES = ['basin', 'province', 'resource'];
-const BASIN_COLOR = {'Neuquina': '#ce0f69', 'Golfo San Jorge': '#4993b4', 'Austral': '#00b373', 'Noroeste': '#f68d2e', 'Cuyana': '#e8c942'};
+const BASIN_COLOR = {'Neuquina': '#ce0f69', 'Golfo San Jorge': '#4993b4', 'Austral': '#00b373', 'Noroeste': '#f68d2e', 'Cuyana': '#e8c942', 'Noreste': '#6b7a8f'};
 let SEA = [], SEA_BY = {}, SEA_NQ = {};
 function prepSe() {
   SEA = SE.areas.map(r => Object.fromEntries(SE.areaCols.map((k, i) => [k, r[i]])));
   SEA.forEach(a => { SEA_BY[a.key] = a; if (normName(a.province) === 'NEUQUEN') SEA_NQ[normName(a.name)] = a; });
 }
 const seAreaFor = a => SE ? SEA_NQ[normName(a.name)] : null;
+
+// ── SE: RESERVER OG KARTLAG FOR HELE LANDET (fetch_argentina_reserves.py) ──
+// Reserver per konsesjon (RSC) og konsesjonskart (SG.conc) knyttes til SEs
+// produksjon med nøkkelen PROVINS|NAVN, ellers med navnet alene.
+let RSC = [], RSB = {}, RSN = {}, SGB = {}, SGN = {};
+const baseName = s => normName(String(s || '').replace(/_.*$/, '').replace(/\s+-\s+formaci[oó]n vaca muerta$/i, ''));
+function prepRes() {
+  RSC = RS.conc.map(r => Object.fromEntries(RS.concCols.map((k, i) => [k, r[i]])));
+  RSC.forEach(c => { RSB[c.key] = c; (RSN[baseName(c.name)] = RSN[baseName(c.name)] || []).push(c); });
+}
+async function loadSeGeo() {
+  if (SG) return;
+  SG = await loadJson('data/argentina_se_geo.json').catch(() => ({conc: [], fields: [], permits: [], checks: []}));
+  (SG.conc || []).forEach(g => { SGB[g.key] = g; (SGN[baseName(g.name)] = SGN[baseName(g.name)] || []).push(g); });
+}
+const byName = (idx, name, prov) => { const l = idx[baseName(name)] || []; return l.length === 1 ? l[0] : l.find(x => normName(x.province || x.prov) === normName(prov)) || null; };
+function seBundle(key) {
+  let sa = SE ? SEA_BY[key] : null, rc = RSB[key] || null, pg = SGB[key] || null;
+  const o = sa || rc || pg; if (!o) return null;
+  const name = o.name, prov = o.province || o.prov;
+  if (!rc && RS) rc = byName(RSN, name, prov);
+  if (!pg && SG) pg = byName(SGN, name, prov);
+  if (!sa && SE) sa = SEA.find(a => baseName(a.name) === baseName(name) && normName(a.province) === normName(prov)) || null;
+  return {key, sa, rc, pg, name, prov: (sa || rc || {}).province || prov, basin: (sa || rc || {}).basin || '', op: (sa || rc || pg).op || (pg || {}).op || ''};
+}
+const geoKey = g => { const b = seBundle(g.key); return b && b.sa ? b.sa.key : b && b.rc ? b.rc.key : g.key; };
+const resO = v => v == null ? null : v / 1000 * oilF();        // Mm3 → millioner fat / millioner m³
+const resV = (v, p) => v == null ? null : p === 'gas' ? v / 1000 : resO(v);   // gass: MMm3 → milliarder m³
+const resUnit = p => p === 'gas' ? 'billion m³' : S.u === 'm3' ? 'million m³' : 'million bbl';
+const resYears = () => { const a = []; for (let y = +RS.years[0]; y <= +RS.years[RS.years.length - 1]; y++) a.push(String(y)); return a; };
 const seKeyOf = w => normKey(w.province) + '|' + normKey(w.area);
 const seLabel = (kind, k) => kind === 'resource' ? (RESV[k === 'NA' ? '' : k] || {label: k}).label : k;
 const seColor = (kind, k, j) => kind === 'basin' ? (BASIN_COLOR[k] || PALETTE[(j + 5) % 8]) : kind === 'resource' ? (RESV[k === 'NA' ? '' : k] || {color: OTHER_COLOR}).color : PALETTE[j % 8];
@@ -511,20 +541,56 @@ function drawSeProd(sa) {
     {stacked: false, noFooter: true, ticks: 10, y2: 'million m³/day', titleFn: i => ymTxt(pm[i].key)});
 }
 async function openSeArea(key, quiet) {
-  const sa = SEA_BY[key]; if (!sa) return;
+  if (!SG) loadSeGeo().then(() => { if (S.sa === key) openSeArea(key, true); });
+  const B = seBundle(key); if (!B) return;
+  const sa = B.sa, rc = B.rc, pg = B.pg;
   if (!quiet && S.sa !== key) { S.sa = key; S.cs = ''; S.wl = ''; writeUrl(true); }
   document.getElementById('sheet').classList.add('open'); document.body.classList.add('sheet-open');
   const panel = document.getElementById('sheetPanel');
-  const nq = normName(sa.province) === 'NEUQUEN' ? A.find(a => normName(a.name) === normName(sa.name)) : null;
-  const tops = SE.topOil.concat(SE.topGas).map(wellObj).filter(w => seKeyOf(w) === key);
+  const nq = normName(B.prov) === 'NEUQUEN' ? A.find(a => baseName(a.name) === baseName(B.name)) : null;
+  const tops = sa && SE ? SE.topOil.concat(SE.topGas).map(wellObj).filter(w => seKeyOf(w) === sa.key) : [];
   const seen = new Set(), tw = tops.filter(w => !seen.has(w.id) && seen.add(w.id)).sort((a, b) => b.l12Oil - a.l12Oil);
-  panel.innerHTML = `<div class="wd-head"><div><h2>${esc(sa.name)}</h2><div class="wd-sub">${esc(sa.province)} · ${esc(sa.basin)} basin · ${esc(sa.op || '')}</div></div>
+  const srcs = [sa ? 'production per well (Capítulo IV)' : '', rc ? `reserves (${RS.last})` : '', pg ? 'concession map' : ''].filter(Boolean);
+  panel.innerHTML = `<div class="wd-head"><div><h2>${esc(B.name)}</h2><div class="wd-sub">${esc(B.prov || '')}${B.basin ? ` · ${esc(B.basin)} basin` : ''}${B.op ? ` · ${esc(B.op)}` : ''}</div></div>
       <button class="wd-close" onclick="closeSheet()" aria-label="Close">✕</button></div>
     ${seProdCard(sa)}
+    ${resCard(rc)}
+    ${geoCard(pg)}
     ${nq ? `<div class="pf-card"><button class="row-link" onclick="openArea(${jsq(nq.key)})">Open the Neuquén concession factsheet (holders, wells, map) →</button></div>` : ''}
     ${tw.length ? `<div class="pf-card"><h3>Among the country's top wells <small>· last 12 months</small></h3><div class="table-wrap scroll">${topWellTable(tw.map(w => SE.wellCols.map(k => w[k])), 'oil')}</div></div>` : ''}
-    <div class="source-note">Source: Secretaría de Energía, production per well (Capítulo IV), datos.energia.gob.ar, CC BY 4.0. Fetched ${esc(SE.fetched)}.</div>`;
-  drawSeProd(sa);
+    <div class="source-note">Source: Secretaría de Energía (${esc(srcs.join(', ') || 'no data')}), datos.energia.gob.ar, CC BY 4.0${SE && sa ? `; production fetched ${esc(SE.fetched)}` : ''}.</div>`;
+  if (sa) drawSeProd(sa);
+  drawResSheet(rc);
+  const el = document.getElementById('sheetSeMap');
+  if (el && pg) Promise.all([loadGeo(), loadCoast()]).then(() => { if (document.getElementById('sheetSeMap')) drawMap(el, {fit: bbox(pg.rings.flat(), 0.15), se: 'c', seOnly: pg.key, noClick: true}); });
+}
+function resCard(rc) {
+  if (!rc) return RS ? '' : '';
+  const u = resUnit('oil'), L = RS.last;
+  const facts = [['Proved oil (P1)', `${fmt(resO(rc.p1o), 2)} ${u}`], ['Proved gas (P1)', `${fmt(rc.p1g / 1000, 2)} billion m³`],
+    ['Probable oil / gas (P2)', `${fmt(resO(rc.p2o), 2)} · ${fmt(rc.p2g / 1000, 2)}`], ['Possible oil / gas (P3)', `${fmt(resO(rc.p3o), 2)} · ${fmt(rc.p3g / 1000, 2)}`],
+    ['Contingent resources, oil / gas', `${fmt(resO(rc.ro), 2)} · ${fmt(rc.rg / 1000, 2)}`], ['Unconventional share of P1 oil', rc.p1o > 0 ? pct(rc.up1o / rc.p1o) : '–'],
+    ['Fields in SE\'s table', fmt(rc.fields)], ['Largest reporting operator', rc.op || '–']];
+  return `<div class="pf-card"><h3>Reserves <small>· 31 Dec ${L}, to the end of the fields' life · SE</small></h3>
+    <div class="pf-facts">${facts.map(([k, v]) => `<div class="pf-fact"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>
+    <div class="chart-container short" style="margin-top:8px"><canvas id="sheetRes"></canvas></div><div id="sheetResLeg"></div></div>`;
+}
+function drawResSheet(rc) {
+  if (!rc || !document.getElementById('sheetRes')) return;
+  const ys = Object.keys(rc.hist || {}).sort();
+  barChart('sheetRes', ys, [{label: 'Proved oil', data: ys.map(y => resO(rc.hist[y][0])), backgroundColor: '#7d2248', borderWidth: 0, yAxisID: 'y', dec: 2},
+    lineDs('Proved gas', ys.map(y => rc.hist[y][1] / 1000), '#f68d2e', {yAxisID: 'y2', unit: 'billion m³', dec: 2, pointRadius: 2})], resUnit('oil'),
+    {stacked: false, noFooter: true, y2: 'billion m³', dec: 2});
+}
+function geoCard(pg) {
+  if (!pg) return '';
+  const tot = pg.part.reduce((t, x) => t + x[1], 0);
+  return `<div class="pf-card"><h3>Concession <small>· SE's map of production concessions</small></h3>
+    <div class="pf-facts">${[['Operator (SE)', pg.op || '–'], ['SE code', pg.code || '–'], ['Mapped area', fmt(pg.km2, 0) + ' km²']].map(([k, v]) => `<div class="pf-fact"><span>${esc(k)}</span><strong>${esc(v)}</strong></div>`).join('')}</div>
+    ${pg.part.length ? `<div class="table-wrap" style="margin-top:6px"><table class="res-table"><thead><tr><th class="l">Holder</th><th>Share</th></tr></thead><tbody>
+      ${pg.part.slice().sort((a, b) => b[1] - a[1]).map(x => `<tr><td class="l">${esc(x[0])}</td><td>${fmt(x[1], x[1] % 1 ? 2 : 0)} %</td></tr>`).join('')}</tbody></table>
+      ${Math.abs(tot - 100) > 1 ? `<div class="pf-note">Shares add up to ${fmt(tot, 1)} % in SE's record.</div>` : ''}</div>` : ''}
+    <div class="map-box map-small" id="sheetSeMap" style="margin-top:8px">${loading()}</div></div>`;
 }
 async function fillSeWell(w) {
   const el = document.getElementById('seWell'); if (!el || !SE) return;
@@ -553,11 +619,11 @@ function render() {
     `<a class="mode-btn mode-sep" href="index.html" title="Back to the Norwegian Continental Shelf">NCS ↗</a>`;
   if (!D) return;
   Object.entries(charts).forEach(([k, c]) => { if (!k.startsWith('sheet')) { c.destroy(); delete charts[k]; } });
-  ({production: viewProduction, vacamuerta: viewVacaMuerta, drilling: viewDrilling, concessions: viewConcessions, company: viewCompany,
+  ({production: viewProduction, vacamuerta: viewVacaMuerta, drilling: viewDrilling, concessions: viewConcessions, reserves: viewReserves, company: viewCompany,
     infra: viewInfra, map: viewMap, checks: viewChecks})[S.v]();
   if (S.cs && areaBy(S.cs)) openArea(S.cs, true);
   else if (S.wl) openWell(S.wl, true);
-  else if (S.sa && SE && SEA_BY[S.sa]) openSeArea(S.sa, true);
+  else if (S.sa && ((SE && SEA_BY[S.sa]) || RSB[S.sa] || SGB[S.sa] || S.sa.includes('|'))) openSeArea(S.sa, true);
   else hideSheet();
 }
 const setControls = html => { document.getElementById('controls').innerHTML = html; };
@@ -863,6 +929,68 @@ function drawAreaTable() {
     </tbody></table>`;
 }
 
+// ── RESERVES ──
+// SE: reserver til slutten av feltenes levetid (FVU), 31. desember hvert år.
+// Kolonner: P1, P2, P3 og betingede ressurser, olje (Mm3) og gass (MMm3).
+function viewReserves() {
+  if (!RS) { setControls(''); setView(`<div class="info-box">SE's reserve tables appear here once <code>fetch_argentina_reserves.py</code> has run.</div>`); return; }
+  setControls(pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') + (S.p === 'oil' ? unitPills() : '') + search('Concession, province or operator', 'drawResTable'));
+  const p = S.p, j = p === 'oil' ? 0 : 1, L = RS.last, n = RS.nat, u = resUnit(p), ys = resYears();
+  const have = RS.years, prevY = have[have.indexOf(L) - 1], first = have[0];
+  const v = (y, k) => n[y] ? resV(n[y][k * 2 + j], p) : null;
+  const chg = prevY ? v(L, 0) / v(prevY, 0) - 1 : null;
+  const uShare = RS.unc[L] ? RS.unc[L][j] / n[L][j] : null;
+  const rp = (RS.rp[L] || [])[j];
+  const missing = ys.filter(y => !n[y]);
+  setView(`<div class="kpis">
+      ${kpi(`Proved ${p === 'oil' ? 'oil' : 'gas'} reserves (P1)`, `${fmt(v(L, 0), p === 'gas' ? 0 : 0)} ${u}`, `31 Dec ${L} · ${sgn(chg)} since ${prevY}`)}
+      ${kpi('Of which unconventional', pct(uShare), `${fmt(RS.unc[L] ? resV(RS.unc[L][j], p) : null)} ${u} · shale and tight`)}
+      ${kpi('Probable (P2)', `${fmt(v(L, 1))} ${u}`, `possible (P3) ${fmt(v(L, 2))}`)}
+      ${kpi('Reserves / production', rp ? fmt(rp, 1) + ' years' : '–', `P1 divided by ${L} production`)}
+      ${kpi('Contingent resources', `${fmt(v(L, 3))} ${u}`, 'discovered, not yet commercial')}
+      ${kpi(`P1 in ${first}`, `${fmt(v(first, 0))} ${u}`, `${sgn(v(L, 0) / v(first, 0) - 1)} to ${L}`)}
+    </div>` +
+    chartCard('rsHist', `${p === 'oil' ? 'Oil' : 'Gas'} reserves at year end`, `${u} · proved (P1), probable (P2) and possible (P3), to the end of the fields' economic life · SE, ${first}–${L}${missing.length ? ` · no file for ${missing.join(', ')}` : ''}`) +
+    `<div class="grid2">${chartCard('rsSplit', 'Proved reserves: conventional and unconventional', `${u} (bars) and reserves-to-production ratio (years, line, right axis) · split published from 2017`)}
+      ${chartCard('rsBasin', 'Proved reserves by basin', `${u} · ${first}–${L}`)}</div>` +
+    `<div class="grid2">${chartCard('rsCo', `Proved reserves by operator, ${L}`, `${u} · the 12 largest company groups, conventional and unconventional · the operator reports the whole field`, {h: 440})}
+      ${chartCard('rsTop', `Largest concessions by proved reserves, ${L}`, `${u} · colour = basin · click a bar`, {h: 440})}</div>` +
+    `<div class="tbl-sec">Reserves by concession, ${L}<small>${fmt(RSC.length)} concessions and permits in SE's table · sum of the fields · click for the factsheet (production, reserves history, holders, map)</small></div>
+    <div class="table-wrap scroll" style="max-height:560px" id="rsTable"></div>
+    <div class="info-box"><strong>How to read this:</strong> operators report their reserves and resources to SE every year (Resolution 324/2006 and later rules), at 31 December, «hasta el final de la vida útil» — to the end of the fields' economic life, which can go beyond the concession term. <b>Proved (P1)</b> are quantities that can be recovered with reasonable certainty under current economics; <b>probable (P2)</b> and <b>possible (P3)</b> are progressively less certain additions; <b>contingent resources</b> are discovered volumes not yet commercial (before 2020 SE called the column «recursos»). The split between conventional and unconventional (shale and tight) is published from 2017; before that, only basin and national totals are used here. Reserves-to-production compares P1 with that year's national production. Source: SE, «Reservas de petróleo y gas», ${esc(Object.values(RS.files || {}).some(f => f.via === 'wayback') ? 'SE\'s own yearly files, taken from the Wayback Machine\'s archived copies while SE\'s portal is down' : 'datos.energia.gob.ar')}, fetched ${esc(RS.fetched)}.</div>`);
+  // P1 / P2 / P3 over tid
+  barChart('rsHist', ys, [['P1 proved', 0, '#7d2248'], ['P2 probable', 1, '#ce0f69'], ['P3 possible', 2, '#f3a6c8']].map(([l, k, c]) => ({label: l, data: ys.map(y => v(y, k)), backgroundColor: c, borderWidth: 1, borderColor: '#fff'})),
+    u, {ticks: 30, dec: 0});
+  const ys17 = ys.filter(y => y >= '2017');
+  barChart('rsSplit', ys17, [{label: 'Conventional', data: ys17.map(y => RS.conv[y] ? resV(RS.conv[y][j], p) : null), backgroundColor: '#4993b4', borderWidth: 1, borderColor: '#fff', yAxisID: 'y'},
+    {label: 'Unconventional', data: ys17.map(y => RS.unc[y] ? resV(RS.unc[y][j], p) : null), backgroundColor: '#ce0f69', borderWidth: 1, borderColor: '#fff', yAxisID: 'y'},
+    lineDs('Reserves / production', ys17.map(y => (RS.rp[y] || [])[j] ?? null), '#1a2332', {yAxisID: 'y2', unit: 'years', dec: 1, stack: 'rp', pointRadius: 3})], u, {y2: 'years'});
+  const bs = Object.keys(BASIN_COLOR).concat([...new Set(Object.values(RS.basin).flatMap(Object.keys))].filter(b => !BASIN_COLOR[b]))
+    .filter(b => ys.some(y => ((RS.basin[y] || {})[b] || [])[j] > 0));
+  barChart('rsBasin', ys, bs.map((b, k) => ({label: b, data: ys.map(y => RS.basin[y] && RS.basin[y][b] ? resV(RS.basin[y][b][j], p) : RS.basin[y] ? 0 : null),
+    backgroundColor: seColor('basin', b, k), borderWidth: 1, borderColor: '#fff'})), u, {ticks: 30});
+  const co = Object.entries(RS.company[L] || {}).map(([k, r]) => ({k, t: r[j], un: r[2 + j]})).filter(c => c.t > 0).sort((a, b) => b.t - a.t).slice(0, 12);
+  barChart('rsCo', co.map(c => c.k), [{label: 'Conventional', data: co.map(c => resV(c.t - c.un, p)), backgroundColor: '#4993b4', borderWidth: 0},
+    {label: 'Unconventional', data: co.map(c => resV(c.un, p)), backgroundColor: '#ce0f69', borderWidth: 0}], u, {horizontal: true});
+  const top = RSC.filter(c => c[p === 'oil' ? 'p1o' : 'p1g'] > 0).sort((a, b) => b[p === 'oil' ? 'p1o' : 'p1g'] - a[p === 'oil' ? 'p1o' : 'p1g']).slice(0, 25);
+  barChart('rsTop', top.map(c => `${c.name} (${c.province})`), [{label: 'P1', data: top.map(c => resV(c[p === 'oil' ? 'p1o' : 'p1g'], p)), backgroundColor: top.map((c, k) => seColor('basin', c.basin, k)), borderWidth: 0}],
+    u, {horizontal: true, noFooter: true, legend: [...new Set(top.map(c => c.basin))].map((b, k) => ({label: b, color: seColor('basin', b, k)})), onClick: i => openSeArea(top[i].key)});
+  drawResTable();
+}
+function drawResTable() {
+  const el = document.getElementById('rsTable'); if (!el || !RS) return;
+  const q = S.q.trim().toLowerCase(), u = resUnit('oil'), y0 = RS.years.filter(y => y >= '2017')[0];
+  const rows = RSC.filter(c => !q || [c.name, c.province, c.basin, c.op].some(x => String(x || '').toLowerCase().includes(q)))
+    .sort((a, b) => (b.p1o + b.p1g) - (a.p1o + a.p1g));
+  el.innerHTML = `<table class="res-table"><thead><tr><th>Concession</th><th class="l">Province</th><th class="l">Basin</th><th class="l">Operator</th><th>P1 oil (${u})</th><th>P1 gas (billion m³)</th>
+    <th>P2 oil</th><th>P3 oil</th><th>P2 gas</th><th>Contingent oil</th><th>Unconventional share of P1 (oil eq.)</th><th>P1 oil since ${y0}</th><th>Fields</th></tr></thead><tbody>
+    ${rows.slice(0, 600).map(c => { const h0 = (c.hist || {})[y0], ch = h0 && h0[0] > 0 ? c.p1o / h0[0] - 1 : null, tot = c.p1o * 1 + c.p1g * 1, ut = c.up1o * 1 + c.up1g * 1;
+      return `<tr class="click" onclick="openSeArea(${jsq(c.key)})"><td><button class="row-link">${esc(c.name)}</button></td><td class="l">${esc(c.province)}</td>
+      <td class="l"><span class="dot" style="background:${seColor('basin', c.basin, 7)}"></span>${esc(c.basin)}</td><td class="l">${esc(c.op)}</td><td>${fmt(resO(c.p1o), 1)}</td><td>${fmt(c.p1g / 1000, 2)}</td>
+      <td>${fmt(resO(c.p2o), 1)}</td><td>${fmt(resO(c.p3o), 1)}</td><td>${fmt(c.p2g / 1000, 2)}</td><td>${fmt(resO(c.ro), 1)}</td><td>${tot > 0 ? pct(ut / tot) : '–'}</td><td>${sgn(ch, 0)}</td><td>${fmt(c.fields)}</td></tr>`; }).join('') || '<tr><td colspan="13">No concessions</td></tr>'}
+    </tbody></table>`;
+}
+
 // ── COMPANY ──
 function groupStats() {
   const g = {};
@@ -1000,7 +1128,8 @@ const SOURCES = [
 function viewChecks() {
   setControls('');
   const st = D.status || {};
-  const chks = (D.checks || []).concat(SE ? SE.checks : []);
+  if (!SG) loadSeGeo().then(() => { if (S.v === 'checks') render(); });
+  const chks = (D.checks || []).concat(SE ? SE.checks : [], RS ? RS.checks : [], SG && SG.checks ? SG.checks : []);
   const cnt = k => chks.filter(c => c.status === k).length;
   setView(`<div class="kpis">${kpi('Checks passed', fmt(cnt('ok')), `of ${fmt(chks.length)}`)}${kpi('Explained differences', fmt(cnt('soft')), 'shown with the numbers')}${kpi('Source errors corrected', fmt(cnt('fixed')), 'see below')}${kpi('Data fetched', esc(D.fetched), 'twice a week')}</div>
     <div class="tbl-sec">Sources</div>
@@ -1008,7 +1137,12 @@ function viewChecks() {
     ${SOURCES.map(([n, c, k, u]) => `<tr><td><a class="row-link" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></td><td class="l wrap">${esc(c)}</td><td class="l">${k ? `<span class="badge ${st[k] === 'ok' ? 'ok' : 'stale'}">${st[k] === 'ok' ? 'updated' : 'previous data kept'}</span>` : ''}</td></tr>`).join('')}
     <tr><td><a class="row-link" href="https://datos.energia.gob.ar/" target="_blank" rel="noopener">Secretaría de Energía, datos.energia.gob.ar</a></td><td class="l wrap">Production per well by month (Capítulo IV) and fracturing data per well (Adjunto IV). The portal has not answered since mid-2026; SE's own files are then taken from the copies archived by the Internet Archive's Wayback Machine${SE && SE.source && SE.source.via === 'wayback' ? ` (archived ${esc([...new Set(Object.values(SE.source.capIV).map(c => c.archived).filter(Boolean))].sort().pop() || '?')} for the latest year)` : ''}</td>
       <td class="l">${SE ? `<span class="badge ok">fetched ${esc(SE.fetched)}</span><br><small>${ymTxt(SE.first)}–${ymTxt(SE.last)}${SE.source && SE.source.via === 'wayback' ? ' · via Wayback Machine' : ''}</small>` : '<span class="badge missing">not fetched</span>'}</td></tr>
+    <tr><td><a class="row-link" href="https://datos.gob.ar/dataset/energia-reservas-petroleo-gas" target="_blank" rel="noopener">SE, reserves of oil and gas</a></td><td class="l wrap">Proved, probable and possible reserves and contingent resources per concession and field, every 31 December from 2004 (conventional/unconventional from 2017), to the end of the fields' economic life</td>
+      <td class="l">${RS ? `<span class="badge ok">fetched ${esc(RS.fetched)}</span><br><small>${esc(RS.years[0])}–${esc(RS.last)}${RS.source && RS.source.via === 'wayback' ? ' · via Wayback Machine' : ''}</small>` : '<span class="badge missing">not fetched</span>'}</td></tr>
+    <tr><td><a class="row-link" href="https://datos.gob.ar/dataset/energia-produccion-hidrocarburos---concesiones-explotacion" target="_blank" rel="noopener">SE, map layers</a></td><td class="l wrap">Production concessions (with holders and shares), fields (yacimientos) and exploration permits for the whole country</td>
+      <td class="l">${SG && SG.fetched ? `<span class="badge ok">fetched ${esc(SG.fetched)}</span><br><small>${fmt((SG.conc || []).length)} concessions · ${fmt((SG.fields || []).length)} fields · ${fmt((SG.permits || []).length)} permits</small>` : SG ? '<span class="badge missing">not fetched</span>' : ''}</td></tr>
     </tbody></table></div>
+    ${RS ? `<div class="grid2">${chartCard('ckRes', 'Reserves: SE\'s totals vs the sum of the fields', 'Proved oil, million m³ · bars = sum of field rows or basin totals, line = the total SE prints in the file')}${chartCard('ckRp', 'Reserves-to-production', 'Years · proved reserves divided by that year\'s national production (SE)')}</div>` : ''}
     <div class="grid2">${chartCard('ckOil', 'Crude oil: three sources', 'Thousand bbl/day, annual average · SE (bars) against EIA and JODI (lines)')}${chartCard('ckShare', 'Neuquén\'s share of Argentina', '% of national production · provincial reports against SE totals')}</div>
     <div class="grid2">${chartCard('ckGas', 'Gas: SE gross production vs EIA dry gas', 'Billion m³ per year · the gap is reinjection, flaring, own use and NGL')}${chartCard('ckWells', 'Wells: Neuquén register vs national count', 'Neuquén by spud year (excl. injectors) and SE wells completed, all provinces')}</div>
     <div class="tbl-sec">Cross-checks<small>Run every time the data are fetched. A failed hard check stops the update and keeps the previous data</small></div>
@@ -1018,7 +1152,8 @@ function viewChecks() {
     </tbody></table></div>
     <div class="card"><div class="chart-title">Not included yet</div><ul class="note-list">
       ${SE ? '' : `<li><b>Production per well, field and concession</b> (SE «Capítulo IV») and <b>fracturing data</b> (Adjunto IV: stages, lateral length, sand and water): published on datos.energia.gob.ar, which has not answered since mid-2026. The update now takes SE's own yearly files from the Wayback Machine's archived copies; until that has run, this part is empty.</li>`}
-      <li><b>SE's concession map</b> and <b>reserves</b>: on the same portal; next step once the catalogue has been fetched.</li>
+      ${RS ? `<li><b>Reserves for ${esc(resYears().filter(y => !RS.nat[y]).join(', ') || '–')}</b>: SE's file for that year is neither on the portal nor in the Wayback Machine; it is added automatically when the portal is back.</li>` : '<li><b>Reserves</b> (SE): appear once <code>fetch_argentina_reserves.py</code> has run.</li>'}
+      <li><b>Reserves per field before 2017</b>: the older tables are hierarchical with subtotals; only basin and national totals are used.</li>
       <li><b>Wells and concessions outside Neuquén</b> (Mendoza, Río Negro, Chubut, Santa Cruz, Tierra del Fuego, Salta): the provinces do not publish machine-readable registers; SE's national well register is on the same blocked portal.</li>
       <li><b>Neuquén production by concession and by conventional/tight/shale</b>: in the provincial reports only as charts.</li>
     </ul></div>
@@ -1037,6 +1172,12 @@ function viewChecks() {
   const gs = c('gas-sspm-eia');
   if (gs && gs.years) barChart('ckGas', gs.years.map(r => r[0]), [{label: 'SE gross', data: gs.years.map(r => r[1]), backgroundColor: '#f68d2e', borderWidth: 0}, lineDs('EIA dry gas', gs.years.map(r => r[2]), '#1a2332'),
     lineDs('Ratio SE / EIA', gs.years.map(r => r[1] / r[2] * 100), '#7d2248', {yAxisID: 'y2', unit: '%', borderDash: [4, 3]})], 'billion m³', {stacked: false, noFooter: true, dec: 1, y2: '%', ticks: 30});
+  if (RS) {
+    const ys = RS.years, tot = y => { const k = chks.find(x => x.id === `res-total-${y}` || x.id === `res-basins-${y}`); return k ? k.vb : null; };
+    barChart('ckRes', ys, [{label: 'Sum of fields / basins', data: ys.map(y => RS.nat[y][0] / 1000), backgroundColor: '#7d2248', borderWidth: 0},
+      lineDs('Total in SE\'s file', ys.map(y => tot(y) == null ? null : tot(y) / 1000), '#1a2332', {pointRadius: 3, borderDash: [4, 3]})], 'million m³', {stacked: false, noFooter: true, dec: 1});
+    barChart('ckRp', ys, [lineDs('Oil', ys.map(y => RS.rp[y][0]), '#ce0f69', {unit: 'years', dec: 1, pointRadius: 2}), lineDs('Gas', ys.map(y => RS.rp[y][1]), '#f68d2e', {unit: 'years', dec: 1, pointRadius: 2})], 'years', {stacked: false, noFooter: true, dec: 1});
+  }
   const wn = c('wells-nqn-nat');
   if (wn && wn.years) barChart('ckWells', wn.years.map(r => r[0]), [{label: 'Neuquén register', data: wn.years.map(r => r[1]), backgroundColor: '#ce0f69', borderWidth: 0}, {label: 'SE, all provinces', data: wn.years.map(r => r[2]), backgroundColor: '#4993b4', borderWidth: 0}], 'wells', {stacked: false, noFooter: true});
 }
@@ -1045,22 +1186,30 @@ function viewChecks() {
 const EXTENT = [-76, -56, -52, -21];
 const FIT = {nqn: [-71.3, -41.2, -67.7, -36.0], ar: [-74, -55.5, -53, -21.5]};
 function viewMap() {
-  setControls(pills('ml', [['type', 'Contract type'], ['op', 'Operator']], 'Areas by') +
-    pills('mw', [['', 'No wells'], ['vm', 'Vaca Muerta'], ['recent', 'Last 3 years'], ['all', 'All active']], 'Wells') +
-    pills('mo', [['pw', 'Pipelines + windows'], ['p', 'Pipelines'], ['w', 'Fluid windows'], ['s', '3D seismic'], ['', 'None']], 'Overlay') +
-    pills('ext', [['nqn', 'Neuquén'], ['ar', 'Argentina']], 'View'));
-  const grpLeg = S.ml === 'op' ? [...new Set(A.filter(a => a.grp).sort((a, b) => (b.legal || 0) - (a.legal || 0)).map(a => a.grp))].slice(0, 8).map(g => `<span class="legend-item"><span class="legend-dot" style="background:${colorFor('grp', g)}"></span>${esc(g)}</span>`).join('')
+  const ar = S.ext === 'ar';
+  setControls(pills('ext', [['nqn', 'Neuquén (province)'], ['ar', 'Argentina (SE)']], 'View') +
+    pills('ml', [['type', ar ? 'Basin' : 'Contract type'], ['op', 'Operator']], 'Areas by') +
+    (ar ? pills('ms', [['cx', 'Concessions + exploration'], ['cfx', '+ fields'], ['c', 'Concessions only']], 'SE layers') : '') +
+    pills('mw', [['', 'No wells'], ['vm', 'Vaca Muerta'], ['recent', 'Last 3 years'], ['all', 'All active']], ar ? 'Neuquén wells' : 'Wells') +
+    pills('mo', [['pw', 'Pipelines + windows'], ['p', 'Pipelines'], ['w', 'Fluid windows'], ['s', '3D seismic'], ['', 'None']], 'Overlay'));
+  const opLeg = src => [...new Set(src)].slice(0, 8).map(g => `<span class="legend-item"><span class="legend-dot" style="background:${colorFor('grp', g)}"></span>${esc(g)}</span>`).join('');
+  const grpLeg = S.ml === 'op' ? opLeg(ar ? [] : A.filter(a => a.grp).sort((a, b) => (b.legal || 0) - (a.legal || 0)).map(a => a.grp))
+    : ar ? Object.entries(BASIN_COLOR).map(([b, c]) => `<span class="legend-item"><span class="legend-dot" style="background:${c}"></span>${esc(b)}</span>`).join('')
     : Object.values(AREA_CLASS).map(c => `<span class="legend-item"><span class="legend-dot" style="background:${c.color}"></span>${esc(c.label)}</span>`).join('');
-  setView(`<div class="card"><div class="chart-title">Neuquén basin: concessions, wells and infrastructure<span class="ct-sub">Scroll or use the buttons to zoom, drag to pan · click an area or a well for its factsheet</span></div>
+  setView(`<div class="card"><div class="chart-title">${ar ? 'Argentina: production concessions, exploration permits and fields' : 'Neuquén basin: concessions, wells and infrastructure'}<span class="ct-sub">Scroll or use the buttons to zoom, drag to pan · click an area or a well for its factsheet</span></div>
     <div class="map-box map-main" id="mainMap">${loading()}</div>
-    <div class="legend-row">${grpLeg}
+    <div class="legend-row" id="mapLeg">${grpLeg}
+      ${ar && S.ms.includes('x') ? `<span class="legend-item"><span class="legend-dot" style="background:#e8c942;opacity:0.6"></span>Exploration permit</span>` : ''}
+      ${ar && S.ms.includes('f') ? `<span class="legend-item"><span class="legend-dot" style="background:#1a2332;opacity:0.35"></span>Field (yacimiento)</span>` : ''}
       ${S.mo.includes('p') ? `<span class="legend-item"><span class="legend-dot" style="background:${FLUID_COLOR.gas}"></span>Gas pipeline</span><span class="legend-item"><span class="legend-dot" style="background:${FLUID_COLOR.oil}"></span>Oil pipeline</span>` : ''}
       ${S.mo.includes('w') ? Object.entries(WIN_COLOR).map(([k, c]) => `<span class="legend-item"><span class="legend-dot" style="background:${c};opacity:0.5"></span>${k}</span>`).join('') : ''}
       ${S.mw ? `<span class="legend-item"><span class="legend-dot" style="background:#1a2332;border-radius:50%"></span>Well (pink = Vaca Muerta)</span>` : ''}</div></div>
-    <div class="info-box">Concession areas, wells, pipelines, fluid windows and 3D seismic from the Province of Neuquén's hydrocarbons GeoServer; province boundaries from IGN (georef); coastline Natural Earth. Only Neuquén publishes these layers openly — the rest of the Neuquén basin (Mendoza, Río Negro, La Pampa) and the other basins (Golfo San Jorge, Austral, Noroeste, Cuyana) are not yet on the map.</div>`);
-  Promise.all([loadGeo(), loadCoast(), S.mw ? loadWells() : null]).then(() => {
+    <div class="info-box">${ar ? `Production concessions, exploration permits and fields for the whole country from SE's map layers${SG && SG.source && SG.source.via === 'wayback' ? ' (archived copies in the Wayback Machine while SE\'s portal is down)' : ''}, outlines simplified to about 200 m; hover for operator, reserves and production, click a concession for its factsheet. Pipelines, fluid windows, 3D seismic and wells are the Province of Neuquén's layers and cover Neuquén only.`
+      : 'Concession areas, wells, pipelines, fluid windows and 3D seismic from the Province of Neuquén\'s hydrocarbons GeoServer; switch the view to <b>Argentina (SE)</b> for SE\'s concessions, permits and fields in all provinces.'} Province boundaries from IGN (georef); coastline Natural Earth.</div>`);
+  Promise.all([loadGeo(), loadCoast(), S.mw ? loadWells() : null, ar ? loadSeGeo() : null]).then(() => {
     if (S.v !== 'map') return;
-    drawMap(document.getElementById('mainMap'), {fit: FIT[S.ext] || FIT.nqn, areas: true, wells: S.mw, pipes: S.mo.includes('p'), windows: S.mo.includes('w'), seismic: S.mo.includes('s'), provLabels: true});
+    if (ar && S.ml === 'op') { const l = document.getElementById('mapLeg'); if (l) l.insertAdjacentHTML('afterbegin', opLeg(SG.conc.map(g => g.grp).filter(Boolean).sort((x, y) => (COLOR_ORDER.grp || []).indexOf(x) - (COLOR_ORDER.grp || []).indexOf(y)).filter(g => colorFor('grp', g) !== OTHER_COLOR))); }
+    drawMap(document.getElementById('mainMap'), {fit: FIT[S.ext] || FIT.nqn, areas: !ar, se: ar ? S.ms : '', wells: S.mw, pipes: S.mo.includes('p'), windows: S.mo.includes('w'), seismic: S.mo.includes('s'), provLabels: true});
   });
 }
 function drawMap(box, o) {
@@ -1076,6 +1225,19 @@ function drawMap(box, o) {
   if (o.windows) (G.windows || []).forEach(w => parts.push(`<path d="${path(w.rings)}" fill="${WIN_COLOR[w.name] || OTHER_COLOR}" fill-opacity="0.28" stroke="${WIN_COLOR[w.name] || OTHER_COLOR}" stroke-opacity="0.6" vector-effect="non-scaling-stroke" data-tip="${esc(`<b>Vaca Muerta · ${esc(w.name)}</b> window`)}"/>`));
   if (o.seismic) Object.entries(G.seismic || {}).forEach(([k, r]) => { const s = D.seismic.find(x => (x.id || x.name) === k) || {};
     parts.push(`<path class="lic" d="${path(r)}" fill="rgba(73,147,180,0.12)" stroke="#4993b4" data-tip="${esc(`<b>${esc(s.name || k)}</b><br>${fmt(s.km2)} km²${s.year ? ' · ' + s.year : ''}`)}"/>`); });
+  if (o.se && SG) {
+    if (o.se.includes('x')) (SG.permits || []).forEach(g => parts.push(`<path class="lic" d="${path(g.rings)}" fill="#e8c942" fill-opacity="0.22" stroke="#c9a722"
+      data-tip="${esc(`<b>${esc(g.name)}</b><br>Exploration permit · ${esc(g.prov)}<br>${esc(g.op || '')} · ${fmt(g.km2)} km²${g.part.length ? '<br>' + g.part.map(x => esc(x[0]) + ' ' + fmt(x[1], 0) + ' %').join('<br>') : ''}`)}"/>`));
+    if (o.se.includes('c')) (SG.conc || []).forEach(g => {
+      const k = geoKey(g), b = seBundle(k) || {}, hi = o.seOnly === g.key, dim = o.seOnly && !hi;
+      const col = hi ? '#ce0f69' : S.ml === 'op' ? (g.grp ? colorFor('grp', g.grp) : '#c9ced6') : (BASIN_COLOR[b.basin] || '#6b7a8f');
+      const rc = b.rc, sa = b.sa;
+      parts.push(`<path class="lic" d="${path(g.rings)}" fill="${col}" fill-opacity="${dim ? 0.08 : hi ? 0.4 : 0.32}" stroke="${col}" stroke-opacity="${dim ? 0.4 : 1}" data-sea="${esc(k)}" style="cursor:pointer"
+        data-tip="${esc(`<b>${esc(g.name)}</b><br>${esc(g.prov)}${b.basin ? ' · ' + esc(b.basin) : ''}<br>${esc(g.op || '')} · ${fmt(g.km2)} km²${rc ? `<br>P1 ${fmt(resO(rc.p1o), 1)} ${resUnit('oil')} oil · ${fmt(rc.p1g / 1000, 1)} bn m³ gas` : ''}${sa ? `<br>Producing ${fmt(l12Day(sa, 'oil'))} ${S.u === 'm3' ? 'm³' : 'bbl'}/day oil (${ymTxt(SE.last)})` : ''}`)}"/>`);
+    });
+    if (o.se.includes('f')) (SG.fields || []).forEach(g => parts.push(`<path d="${path(g.rings)}" fill="#1a2332" fill-opacity="0.12" stroke="#1a2332" stroke-width="0.6" vector-effect="non-scaling-stroke"
+      data-tip="${esc(`<b>${esc(g.name)}</b> field${g.code ? ' (' + esc(g.code) + ')' : ''}<br>${esc(g.op || '')}`)}"/>`));
+  }
   if (o.areas || o.only) A.forEach(a => {
     if (o.only && !o.only.includes(a.key)) return;
     const r = G.areas[a.key]; if (!r || !r.length) return;
@@ -1131,7 +1293,8 @@ function drawMap(box, o) {
   svg.addEventListener('click', e => {
     if (moved || o.noClick) return;
     const w = e.target.closest('[data-well]'); if (w) return openWell(w.dataset.well);
-    const el = e.target.closest('[data-area]'); if (el) openArea(el.dataset.area);
+    const el = e.target.closest('[data-area]'); if (el) return openArea(el.dataset.area);
+    const se = e.target.closest('[data-sea]'); if (se) openSeArea(se.dataset.sea);
   });
   svg.addEventListener('mousemove', e => {
     if (drag && moved) return;
@@ -1258,6 +1421,8 @@ async function init() {
   A = (D.areas || []).map(r => Object.fromEntries(D.areaCols.map((k, i) => [k, r[i]])));
   SE = await loadJson('data/argentina_se.json').catch(() => null);
   if (SE) prepSe();
+  RS = await loadJson('data/argentina_reserves.json').catch(() => null);
+  if (RS) prepRes();
   buildMonths();
   prepNational();
   const grpKm = {}; A.forEach(a => { if (a.grp) grpKm[a.grp] = (grpKm[a.grp] || 0) + (a.vm || 0) * 10 + (a.legal || a.gis || 0) / 100; });
