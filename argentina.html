@@ -233,9 +233,9 @@ const SSPM_OF = {'YPF': 'YPF', 'Pan American Energy': 'Pan American Energy', 'Pl
 // ── TILSTAND ─────────────────────────────────────────────────────────────────
 // cs = konsesjon i faktaarket, wl = brønn i faktaarket
 const DEFAULTS = {v: 'production', g: 'total', p: 'oil', per: 'a', u: 'bbl', from: '2000', dk: 'wells', ct: '', rk: 'vm', q: '', c: '',
-                  ml: 'type', mw: 'vm', mo: 'pw', ext: 'nqn', ms: 'cx', cs: '', wl: '', sa: '', sp: 'res'};
+                  ml: 'type', mw: 'vm', mo: 'pw', ext: 'nqn', ms: 'cx', mg: 'active', cb: 'eq', cs: '', wl: '', sa: '', sp: 'res'};
 let S = {...DEFAULTS};
-let D = null, W = null, G = null, COAST = null, SE = null, SEW = null, RS = null, SG = null;
+let D = null, W = null, G = null, COAST = null, SE = null, SEW = null, RS = null, SG = null, MR = null, EQ = null;
 let A = [];                 // konsesjoner som objekter
 const charts = {};
 
@@ -431,8 +431,8 @@ const resV = (v, p) => v == null ? null : p === 'gas' ? v / 1000 : resO(v);   //
 const resUnit = p => p === 'gas' ? 'billion m³' : S.u === 'm3' ? 'million m³' : 'million bbl';
 const resYears = () => { const a = []; for (let y = +RS.years[0]; y <= +RS.years[RS.years.length - 1]; y++) a.push(String(y)); return a; };
 const seKeyOf = w => normKey(w.province) + '|' + normKey(w.area);
-const seLabel = (kind, k) => kind === 'resource' ? (RESV[k === 'NA' ? '' : k] || {label: k}).label : k;
-const seColor = (kind, k, j) => kind === 'basin' ? (BASIN_COLOR[k] || PALETTE[(j + 5) % 8]) : kind === 'resource' ? (RESV[k === 'NA' ? '' : k] || {color: OTHER_COLOR}).color : PALETTE[j % 8];
+const seLabel = (kind, k) => kind === 'resource' ? (RESV[k === 'NA' || k === 'NS' ? '' : k] || {label: k}).label : k;
+const seColor = (kind, k, j) => kind === 'basin' ? (BASIN_COLOR[k] || PALETTE[(j + 5) % 8]) : kind === 'resource' ? (RESV[k === 'NA' || k === 'NS' ? '' : k] || {color: OTHER_COLOR}).color : PALETTE[j % 8];
 const wellObj = r => Object.fromEntries(SE.wellCols.map((k, i) => [k, r[i]]));
 const oilF = () => S.u === 'm3' ? 1 : BBL_PER_M3;          // m³ → valgt enhet
 async function loadSeWells() {
@@ -468,7 +468,7 @@ function seVmHtml() {
   const u = S.u === 'm3' ? 'm³' : 'bbl';
   return `<div class="grid2">${chartCard('tcChart', 'Type curves: Vaca Muerta horizontal oil wells', `Average oil rate (${u}/day) by month on production, one line per start year · SE well production, ${ymTxt(SE.first)}–${ymTxt(SE.last)}`)}
       ${chartCard('c12Chart', 'First-year oil per well', `Cumulative oil in the first 12 months (thousand ${u}) and per 1,000 m of lateral (line, right axis), by start year`)}</div>` +
-    (SE.frac ? `<div class="grid2">${chartCard('fracLatChart', 'Completion design: Vaca Muerta', 'Median lateral length (m, bars) and stages per well (line, right axis), by year of fracturing · SE Adjunto IV')}
+    (SE.frac ? `<div class="grid2">${chartCard('fracLatChart', 'Completion design: Vaca Muerta', `Median lateral length (m, bars) and stages per well (line, right axis), by year of fracturing · SE Adjunto IV${SE.fracVia === 'mirror' ? ', via mirror, to ' + esc(dateTxt(MR.fracLast)) : ''}`)}
       ${chartCard('fracSandChart', 'Sand and water per well', 'Median sand (tonnes, bars) and water (thousand m³, line, right axis) per horizontal Vaca Muerta well')}</div>` : '') +
     `<div class="tbl-sec">Top oil wells in Argentina<small>Last 12 months to ${ymTxt(SE.last)} · SE Capítulo IV · click a concession for its production</small></div>
     <div class="table-wrap scroll" style="max-height:440px">${topWellTable(SE.topOil.slice(0, 100), 'oil')}</div>`;
@@ -647,16 +647,17 @@ function prepNational() {
 // ── PRODUCTION ──
 function viewProduction() {
   // Basseng: SEs brønndata når de finnes, ellers SESCO-seriene 2009–2018
-  const basinSrc = SE ? SE.basin : D.basins, histBasin = !SE && !!D.basins;
-  if (SE_MODES.includes(S.g) && !(SE || (S.g === 'basin' && histBasin))) S.g = 'total';
-  const hist = S.g === 'history', seMode = SE_MODES.includes(S.g);
+  // Basseng og ressurstype: SEs egen månedsserie (via speilet) når den finnes, så brønndataene, ellers SESCO 2009–2018
+  const histBasin = !SE && !MR && !!D.basins;
+  if (SE_MODES.includes(S.g) && !((S.g === 'province' ? SE : SE || MR) || (S.g === 'basin' && histBasin))) S.g = 'total';
+  const hist = S.g === 'history', seMode = SE_MODES.includes(S.g), mrMode = seMode && !!MR && S.g !== 'province';
   const basinLast = histBasin ? Object.values(D.basins).map(b => b.oil.start && ymAdd(b.oil.start, b.oil.v.length - 1)).sort().pop() : null;
   // «Since 1996» i én visning og «Since 1984» i en annen: et valg som ikke finnes
   // i denne visningen, blir visningens første år (ellers viste velgeren 1984 mens grafen brukte 1996)
   const firstYear = hist ? '1984' : '1996';
   if (!fromOpts(firstYear).some(o => o[0] === S.from)) S.from = firstYear;
   setControls(
-    pills('g', [['total', 'Total'], ['nqn', 'Neuquén vs rest'], ['company', 'By company']].concat(SE ? [['basin', 'By basin'], ['province', 'By province'], ['resource', 'Shale / tight / conventional']] : histBasin ? [['basin', 'By basin (2009–2018)']] : []).concat([['history', 'Since 1984 (EIA)']]), 'Show') +
+    pills('g', [['total', 'Total'], ['nqn', 'Neuquén vs rest'], ['company', 'By company']].concat(SE || MR ? [['basin', 'By basin']].concat(SE ? [['province', 'By province']] : [], [['resource', 'Shale / tight / conventional']]) : histBasin ? [['basin', 'By basin (2009–2018)']] : []).concat([['history', 'Since 1984 (EIA)']]), 'Show') +
     pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') +
     pills('per', [['m', 'Monthly'], ['a', 'Annual']], 'Period') + select('from', fromOpts(firstYear), 'From') + (S.p === 'oil' ? unitPills() : ''));
   const p = S.p, unit = unitOf(p);
@@ -664,9 +665,10 @@ function viewProduction() {
   let from = S.from, datasets = [], note = '';
   if (S.g === 'nqn' && from < '2012') from = '2012';
   if (S.g === 'company' && from < '1999') from = '1999';
-  if (seMode && SE && from < SE.first.slice(0, 4)) from = SE.first.slice(0, 4);
-  if (seMode && !SE && from < '2009') from = '2009';
-  const ps = periods(S.per, hist ? from : (from < '1996' ? '1996' : from), seMode ? (SE ? SE.last : basinLast) : hist && p === 'oil' ? lastOf(NAT.eiaCrude) : last);
+  if (mrMode && from < MR.first.slice(0, 4)) from = MR.first.slice(0, 4);
+  else if (seMode && SE && from < SE.first.slice(0, 4)) from = SE.first.slice(0, 4);
+  if (seMode && !SE && !MR && from < '2009') from = '2009';
+  const ps = periods(S.per, hist ? from : (from < '1996' ? '1996' : from), seMode ? (mrMode ? MR.last : SE ? SE.last : basinLast) : hist && p === 'oil' ? lastOf(NAT.eiaCrude) : last);
   if (S.g === 'total') {
     datasets = [{label: p === 'oil' ? 'Oil' : 'Gas', data: perDay(nat, ps, p), backgroundColor: p === 'oil' ? '#ce0f69' : '#f68d2e'}];
     if (p === 'oil' && (D.national.oilIndFrom || D.national.oilJodiFrom)) note = ' From ' + [D.national.oilIndFrom && `${ymTxt(D.national.oilIndFrom)} the oil figures come from SE's crude series in the production indicators (41.3_PC_0_A_14), which is updated faster; it agrees with the main SE series to within 0.6 % in every month since 2015`, D.national.oilJodiFrom && `${ymTxt(D.national.oilJodiFrom)} they are SE's own numbers as reported to JODI`].filter(Boolean).join(', and from ') + ` (the main SE series on datos.gob.ar ends in ${ymTxt(D.national.oilSspmEnd)}).`;
@@ -678,6 +680,9 @@ function viewProduction() {
     datasets = [{label: 'Rest of Argentina', data: perDay(rest, ps2, p), backgroundColor: '#4993b4'}, {label: 'Neuquén', data: perDay(nq, ps2, p), backgroundColor: '#ce0f69'}];
     ps.length = 0; ps.push(...ps2);
     note = ` Neuquén's figures are from the province's monthly statistical reports (to ${ymTxt(nqLast)}); oil there includes condensate and natural gasoline. The rest is the national total minus Neuquén. The province publishes with a long delay.`;
+  } else if (mrMode) {
+    datasets = seProdData(S.g, p, ps, MR[S.g]);
+    note = ` ${S.g === 'basin' ? 'Basins' : 'Shale and tight'} from SE's own monthly series by basin and resource subtype (Capítulo IV, ${ymTxt(MR.first)}–${ymTxt(MR.last)}, SE updated ${esc((MR.source.files['serie_historica_petroleo.csv'] || {}).modified || '?')}). SE's portal does not answer cloud servers, so the file is taken from a public mirror that copies SE's files unchanged (checksums verified; see Data & checks).${S.g === 'resource' ? ' «Conventional» is the total minus shale and tight.' : ' Neuquina includes the Mendoza, Río Negro and La Pampa parts of the basin.'}`;
   } else if (seMode && !SE) {
     datasets = seProdData('basin', p, ps, D.basins);
     note = ` Production by basin from SE's SESCO series on datos.gob.ar, which were discontinued in July ${basinLast.slice(0, 4)}; their sum matches the national series exactly (see Data & checks). Neuquina includes the Mendoza, Río Negro and La Pampa parts of the basin, not just the province of Neuquén.`;
@@ -844,12 +849,18 @@ function viewDrilling() {
       ${kpi('Neuquén register', fmt(D.nqnWells), 'wells, all years')}
     </div>` +
     chartCard('drillChart', S.dk === 'wells' ? 'Argentina · wells completed' : 'Argentina · metres drilled', `All provinces, by well type · ${S.per === 'm' ? 'monthly' : 'per year'} · SE`, {cls: 'tall'}) +
+    (MR && MR.newWells ? chartCard('newWellsChart', 'Argentina · wells starting production', `All provinces, by SE's resource type · per year to ${ymTxt(MR.newWellsLast)} (* = year to date) · first production in SE's Capítulo IV register (via mirror)`) : '') +
     `<div class="grid2">${chartCard('mpwChart', 'Metres per well', 'Development wells, annual · rising with horizontal shale wells')}
       ${chartCard('nqDrillChart', 'Neuquén · wells by spud year', 'Provincial register, excl. injectors and disposal wells · by reservoir type')}</div>` +
     `<div class="tbl-sec">Latest wells in Neuquén<small>By spud date. Click a well for its factsheet, a concession for the concession</small></div>
     <div class="table-wrap scroll" style="max-height:520px" id="wellTable">${W ? '' : loading()}</div>
     <div class="info-box"><strong>Sources:</strong> SE, wells completed and metres drilled by month from 2004 (all provinces, via datos.gob.ar); Province of Neuquén, well register (GeoServer). The two count differently: SE counts wells when completed, the province by spud date, and the provincial register is filled in by operators with a delay.</div>`);
   barChart('drillChart', ps.map(x => x.label), ds, S.dk === 'wells' ? 'wells' : 'metres', {ticks: S.per === 'm' ? 12 : 25, titleFn: S.per === 'm' ? i => ymTxt(ps[i].key) : undefined});
+  if (MR && MR.newWells) {
+    const ys = Object.keys(MR.newWells).filter(y => y >= (from < '2007' ? '2007' : from.slice(0, 4))), yl = MR.newWellsLast;
+    barChart('newWellsChart', ys.map(y => y === yl.slice(0, 4) && yl.slice(4) !== '12' ? y + '*' : y), ['SH', 'TI', 'CO', 'NC', 'NS'].filter(k => ys.some(y => MR.newWells[y][k])).map(k =>
+      ({label: seLabel('resource', k), data: ys.map(y => MR.newWells[y][k] || 0), backgroundColor: seColor('resource', k), borderWidth: 1, borderColor: '#fff'})), 'wells', {ticks: 25});
+  }
   const pa = periods('a', '2004', last), dw = arr(D.drilling.wells.explotacion), dm = arr(D.drilling.metres.explotacion);
   barChart('mpwChart', pa.map(x => x.label), [{label: 'Metres per development well', data: pa.map(x => { const a = sumP(dw, x); return a ? sumP(dm, x) / a : null; }), backgroundColor: '#7d2248', borderWidth: 0}], 'metres', {legend: false, noFooter: true, ticks: 25});
   const go = () => {
@@ -1011,26 +1022,60 @@ const GROUP_RX = [[/^ypf|compa[nñ][ií]a de (desarrollo|hidrocarburos) no conve
   [/petronas/i, 'Petronas'], [/equinor|statoil/i, 'Equinor'], [/tango energy/i, 'Tango Energy']];
 const groupOf = n => { const s = String(n || '').normalize('NFD').replace(/[̀-ͯ]/g, ''); for (const [rx, g] of GROUP_RX) if (rx.test(s)) return g;
   return s.replace(/\s*\((suc[^)]*)\)\s*/i, ' ').replace(/\b(S\.?\s?A\.?\s?U?\.?|S\.?\s?R\.?\s?L\.?|SRL|SAU|S\.?L\.?|LLC)\s*\.?$/i, '').trim().replace(/[ .,-]+$/, ''); };
+// ── EQUITY (build_argentina_equity.py) ──
+// Konsesjonens produksjon × dagens andeler; l12 i tusen m³ olje / millioner m³ gass per år
+const eqDay = (v, p) => p === 'oil' ? (v || 0) * 1000 / 365 * oilF() : (v || 0) / 365;
+const eqBoe = r => ((r[0] || 0) + (r[1] || 0)) * 1000 * BBL_PER_M3 / 365;     // 1 000 m³ gass = 1 m³ o.e.
+const EQ_SRC = {nqn: 'Neuquén register', se: 'SE concession map', op: 'operator only (no shares found)', stale: 'operator only (sold in between)'};
+function eqChartData(basis, p, ps) {
+  const k = basis === 'op' ? 'op' : 'eq', names = EQ.order.filter(n => EQ.companies[n] && EQ.companies[n][k]).slice(0, 8);
+  const ds = names.map(n => ({label: n, data: perDay(arr(EQ.companies[n][k][p]), ps, p), backgroundColor: colorFor('eq', n)}));
+  // «Other» = alle konsesjonene minus de åtte største (summen er lik for equity og operert)
+  const shown = MONTHS.map((_, i) => names.reduce((s, n) => s + (arr(EQ.companies[n][k][p])[i] || 0), 0)), tot = arr(EQ.total[p]);
+  ds.push({label: 'Other companies', data: perDay(tot.map((v, i) => v == null ? null : Math.max(0, v - shown[i])), ps, p), backgroundColor: OTHER_COLOR});
+  return ds;
+}
+function eqTable(rows) {
+  const u = S.u === 'm3' ? 'm³' : 'bbl';
+  return `<div class="tbl-sec">Equity production by company<small>Average of the last 12 months to ${ymTxt(EQ.last)}. <b>Equity</b> = the company's share of each concession's production; <b>operated</b> = all production from concessions it operates. Click a company</small></div>
+    <div class="table-wrap scroll" style="max-height:520px"><table class="res-table"><thead><tr><th>Company</th><th>Equity, oil (${u}/day)</th><th>Equity, gas (million m³/day)</th><th>Equity (boe/day)</th><th>Share of Argentina</th><th>Operated, oil (${u}/day)</th><th>Operated, gas (million m³/day)</th><th>Concessions with a share</th><th>Operated</th></tr></thead><tbody>
+    ${rows.map(([n, r, sh]) => `<tr class="click" onclick="set({c:${jsq(n)}})"><td><button class="row-link">${esc(n)}</button></td><td>${fmt(eqDay(r[0], 'oil'))}</td><td>${fmt(eqDay(r[1], 'gas'), 2)}</td><td><b>${fmt(eqBoe(r))}</b></td><td>${pct(sh, 1)}</td>
+      <td>${r[2] ? fmt(eqDay(r[2], 'oil')) : '–'}</td><td>${r[3] ? fmt(eqDay(r[3], 'gas'), 2) : '–'}</td><td>${fmt(r[4])}</td><td>${fmt(r[5]) || '–'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+const eqNote = () => `<div class="info-box"><strong>Equity production</strong> is each concession's production in SE's well data (Capítulo IV, ${ymTxt(EQ.first)}–${ymTxt(EQ.last)}) multiplied by the partner shares: the Province of Neuquén's concession register for Neuquén, SE's concession map for the other provinces (copy of ${esc(SG && SG.source && SG.source.files && SG.source.files.conc ? SG.source.files.conc.archived : 'Sep 2022')}). Neither publishes a history of the shares, so the same shares are used for every month. Shares are known for ${pct((EQ.coverage.nqn || 0) + (EQ.coverage.se || 0), 1)} of production; the rest is credited to the operator, also where the operator in the production data is not among the listed owners (a sale lies between the share list and the production data). Company names are grouped by today's owner (e.g. Wintershall Dea under Harbour Energy, Sinopec Argentina under CGC). Provincial companies (GyP, Petrominera, Pampetrol, Fomicruz) are carried with their shares. Gas is converted at 1,000 m³ = 1 m³ oil equivalent. The well data end in ${ymTxt(EQ.last)} because SE's portal is down; SE's company table (operator basis) runs to ${ymTxt(lastOf(NAT.co[0].oil))}.</div>`;
+
 function viewCompany() {
   if (!W) { setControls(''); setView(loading()); loadWells().then(() => S.v === 'company' && render()); return; }
   const st = groupStats().filter(g => g.opAreas || g.netKm > 1 || g.wells).sort((a, b) => b.vm - a.vm || b.netKm - a.netKm);
-  const names = st.map(g => g.name).sort((a, b) => a.localeCompare(b));
-  setControls(select('c', [['', 'All companies']].concat(names.map(n => [n, n])), 'Company') + pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') +
+  const names = [...new Set(st.map(g => g.name).concat(EQ ? EQ.order.filter(n => eqBoe(EQ.l12[n]) >= 50) : []))].sort((a, b) => a.localeCompare(b));
+  if (!EQ && S.cb !== 'tbl') S.cb = 'tbl';
+  setControls(select('c', [['', 'All companies']].concat(names.map(n => [n, n])), 'Company') + (EQ && !S.c ? pills('cb', [['eq', 'Equity (net)'], ['op', 'Operated'], ['tbl', 'SE company table']], 'Basis') : '') + pills('p', [['oil', 'Oil'], ['gas', 'Gas']], 'Product') +
     pills('per', [['m', 'Monthly'], ['a', 'Annual']], 'Period') + select('from', fromOpts('1999'), 'From') + (S.p === 'oil' ? unitPills() : ''));
   if (!S.c) {
-    setView(chartCard('coProd', 'Production by company · Argentina', `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)} · SE's company table (largest producers only)`, {cls: 'tall'}) +
+    const eqv = EQ && S.cb !== 'tbl', tot12 = EQ ? EQ.order.reduce((s, n) => s + eqBoe(EQ.l12[n]), 0) : 0;
+    const eqRows = EQ ? EQ.order.map(n => [n, EQ.l12[n], eqBoe(EQ.l12[n]) / tot12]).filter(r => eqBoe(r[1]) >= 50) : [];
+    const eqKpis = EQ ? `<div class="kpis">${eqRows.slice(0, 5).map(([n, r, sh]) => kpi(n, fmt(eqBoe(r)), `boe/day equity · ${pct(sh, 1)} of Argentina · 12 m to ${ymTxt(EQ.last)}`)).join('')}</div>` : '';
+    setView(eqKpis + chartCard('coProd', eqv ? `${S.cb === 'op' ? 'Operated' : 'Equity'} production by company · Argentina` : 'Production by company · Argentina',
+      `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)} · ${eqv ? (S.cb === 'op' ? 'all production from concessions the company operates' : 'the company\'s share of each concession') + `, SE well data to ${ymTxt(EQ.last)} · eight largest` : 'SE\'s company table (largest producers only)'}`, {cls: 'tall'}) +
+      (EQ ? eqTable(eqRows) + eqNote() : '') +
       `<div class="grid2">${chartCard('coVm', 'Vaca Muerta wells by operator', 'All years · operator today · Neuquén register')}${chartCard('coNet', 'Net acreage in Neuquén', 'km², by share in each area · click a bar for the company')}</div>` +
       `<div class="tbl-sec">Companies in Neuquén<small>Operated areas and acreage from the provincial area register; wells from the well register (operator today). Net acreage = area × share. Click a company</small></div>
       <div class="table-wrap scroll" style="max-height:520px"><table class="res-table"><thead><tr><th>Company</th><th>Operated areas</th><th>Operated km²</th><th>Areas with a share</th><th>Net km²</th><th>Wells operated</th><th>Active</th><th>Vaca Muerta</th><th>Spudded last 12 m</th><th>SE production table</th></tr></thead><tbody>
       ${st.map(g => `<tr class="click" onclick="set({c:${jsq(g.name)}})"><td><button class="row-link">${esc(g.name)}</button></td><td>${fmt(g.opAreas)}</td><td>${fmt(g.opKm)}</td><td>${fmt(g.partAreas)}</td><td>${fmt(g.netKm)}</td><td>${fmt(g.wells)}</td><td>${fmt(g.active)}</td><td>${fmt(g.vm)}</td><td>${fmt(g.l12)}</td><td>${SSPM_OF[g.name] ? '✓' : ''}</td></tr>`).join('')}
       </tbody></table></div>
       <div class="info-box">Company names are grouped (e.g. YPF's joint ventures «Compañía de Desarrollo No Convencional» count as YPF; Pan American Energy's branches as Pan American Energy). GyP is the Neuquén provincial oil company, which carries a share of most newer concessions. Production per company in Neuquén is not published in a form that can be fetched automatically.</div>`);
+    if (eqv) {
+      const ps = periods(S.per, S.from < EQ.first.slice(0, 4) ? EQ.first.slice(0, 4) : S.from, EQ.last);
+      const t = trimLead(ps.map(x => x.label), dsStyle(eqChartData(S.cb, S.p, ps)));
+      barChart('coProd', t.labels, t.datasets, unitOf(S.p), {ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? 1 : 0, titleFn: S.per === 'm' ? i => ymTxt(t.labels[i].replace('-', '')) : undefined});
+    }
     const ps = periods(S.per, S.from < '1999' ? '1999' : S.from, S.p === 'oil' ? NAT.oilLast : NAT.gasLast);
     const ds = NAT.co.map(c => ({label: c.name, data: perDay(c[S.p], ps, S.p), backgroundColor: colorFor('co', c.name)}));
     const nat = S.p === 'oil' ? NAT.oil : NAT.gas;
-    ds.push({label: 'Other companies', data: perDay(nat.map((v, i) => v == null ? null : Math.max(0, v - NAT.co.reduce((s, c) => s + (c[S.p][i] || 0), 0))), ps, S.p), backgroundColor: OTHER_COLOR});
-    const t = trimLead(ps.map(x => x.label), dsStyle(ds));
-    barChart('coProd', t.labels, t.datasets, unitOf(S.p), {ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? 1 : 0});
+    if (!eqv) ds.push({label: 'Other companies', data: perDay(nat.map((v, i) => v == null ? null : Math.max(0, v - NAT.co.reduce((s, c) => s + (c[S.p][i] || 0), 0))), ps, S.p), backgroundColor: OTHER_COLOR});
+    if (!eqv) { const t = trimLead(ps.map(x => x.label), dsStyle(ds));
+      barChart('coProd', t.labels, t.datasets, unitOf(S.p), {ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? 1 : 0}); }
     const vmTop = st.filter(g => g.vm).sort((a, b) => b.vm - a.vm).slice(0, 15);
     barChart('coVm', vmTop.map(g => g.name), [{label: 'Vaca Muerta wells', data: vmTop.map(g => g.vm), backgroundColor: vmTop.map(g => colorFor('grp', g.name)), borderWidth: 0}], 'wells',
       {horizontal: true, legend: false, noFooter: true, onClick: i => set({c: vmTop[i].name})});
@@ -1046,15 +1091,24 @@ function viewCompany() {
     .sort((x, y) => (y.a.vm - x.a.vm) || ((y.a.legal || 0) - (x.a.legal || 0)));
   const wl = W.list.filter(w => w.grp === S.c), ys = [...new Set(wl.map(wellYear).filter(y => y >= '2000'))].sort();
   let kp = '';
+  const eqc = EQ && EQ.l12[S.c], eqs = EQ && EQ.companies[S.c], eqh = EQ && EQ.holdings[S.c] || [];
+  if (eqc) kp += kpi(`Equity · 12 m to ${ymTxt(EQ.last)}`, fmt(eqBoe(eqc)), `boe/day · ${fmt(eqDay(eqc[0], 'oil'))} ${unitOf('oil')} oil, ${fmt(eqDay(eqc[1], 'gas'), 2)} million m³/day gas`)
+    + kpi('Operated · same period', fmt(eqBoe([eqc[2], eqc[3]])), `boe/day · ${fmt(eqc[5])} of ${fmt(eqc[4])} concessions operated`);
   if (sspm) { const l = lastOf(sspm.oil); const o12 = avgDay(sspm.oil, ymAdd(l, -11), l, 'oil'), g12 = avgDay(sspm.gas, ymAdd(lastOf(sspm.gas), -11), lastOf(sspm.gas), 'gas');
     const oT = avgDay(NAT.oil, ymAdd(l, -11), l, 'oil');
-    kp = kpi('Oil · last 12 months', fmt(o12), `${unitOf('oil')} · ${pct(o12 / oT)} of Argentina`) + kpi('Gas · last 12 months', fmt(g12, 1), unitOf('gas')); }
+    kp += kpi(`Operated oil · 12 m to ${ymTxt(l)}`, fmt(o12), `${unitOf('oil')} · ${pct(o12 / oT)} of Argentina`) + kpi('Operated gas · same period', fmt(g12, 1), unitOf('gas')); }
   setView(`<div class="kpis">${kp}
       ${kpi('Operated areas', fmt(g.opAreas), `${fmt(g.opKm)} km² in Neuquén`)}
       ${kpi('Net acreage', fmt(g.netKm), `km², share in ${fmt(g.partAreas)} areas`)}
       ${kpi('Wells operated', fmt(g.wells), `${fmt(g.active)} active · ${fmt(g.vm)} Vaca Muerta`)}
       ${kpi('Spudded last 12 months', fmt(g.l12), 'Neuquén register')}
     </div>` +
+    (eqs ? chartCard('coEq', `${esc(S.c)} · equity and operated production`, `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)} · bars = equity (share of each concession), line = operated · SE well data ${ymTxt(EQ.first)}–${ymTxt(EQ.last)}`) : '') +
+    (eqh.length ? `<div class="tbl-sec">Equity by concession<small>Share × the concession's production, average of the last 12 months to ${ymTxt(EQ.last)} · click a concession</small></div>
+      <div class="table-wrap scroll" style="max-height:480px"><table class="res-table"><thead><tr><th>Concession</th><th class="l">Province</th><th class="l">Basin</th><th class="l">Operator</th><th>Share</th><th>Equity, oil (${S.u === 'm3' ? 'm³' : 'bbl'}/day)</th><th>Equity, gas (million m³/day)</th><th class="l">Shares from</th></tr></thead><tbody>
+      ${eqh.filter(h => h[6] || h[7]).map(h => `<tr class="click" onclick="openSeArea(${jsq(h[0])})"><td><button class="row-link">${esc(h[1])}</button>${h[4] === S.c ? ' <span class="pf-op-tag">Operator</span>' : ''}</td><td class="l">${esc(h[2])}</td><td class="l">${esc(h[3])}</td><td class="l">${esc(h[4])}</td>
+        <td>${fmt(h[5], h[5] % 1 ? 1 : 0)} %</td><td>${fmt(eqDay(h[6], 'oil'))}</td><td>${fmt(eqDay(h[7], 'gas'), 3)}</td><td class="l">${esc(EQ_SRC[h[8]] || h[8])}</td></tr>`).join('')}
+      </tbody></table></div>` : '') +
     (sspm ? chartCard('coProd', `${esc(S.c)} · production in Argentina`, `${S.p === 'oil' ? 'Oil' : 'Gas'} · ${unitOf(S.p)} · all provinces, ${seCo ? 'SE well production (Capítulo IV)' : `SE company table («${esc(sspm.name)}»)`}`) : '') +
     chartCard('coWells', `${esc(S.c)} · wells spudded in Neuquén`, 'Operator today · by reservoir type') +
     `<div class="tbl-sec">Areas in Neuquén<small>Operated or with a share · click for the factsheet</small></div>
@@ -1062,6 +1116,12 @@ function viewCompany() {
     ${areas.map(({a, share, op}) => `<tr class="click" onclick="openArea(${jsq(a.key)})"><td><button class="row-link">${esc(a.name)}</button>${op ? ' <span class="pf-op-tag">Operator</span>' : ''}</td><td class="l">${esc(a.type)}</td><td class="l">${esc(a.op || '–')}</td>
       <td>${share ? fmt(share, share % 1 ? 1 : 0) + ' %' : '–'}</td><td>${fmt(a.legal || a.gis, 1)}</td><td>${fmt((a.legal || a.gis || 0) * share / 100, 1)}</td><td>${fmt(a.wells)}</td><td>${fmt(a.vm)}</td><td>${a.end ? a.end.slice(0, 4) : '–'}</td></tr>`).join('') || '<tr><td colspan="9">No areas in Neuquén</td></tr>'}
     </tbody></table></div><div class="info-box"><button class="row-link" onclick="set({c:''})">← All companies</button></div>`);
+  if (eqs) {
+    const ps = periods(S.per, S.from < EQ.first.slice(0, 4) ? EQ.first.slice(0, 4) : S.from, EQ.last), col = colorFor('eq', S.c) === OTHER_COLOR ? '#ce0f69' : colorFor('eq', S.c);
+    barChart('coEq', ps.map(x => x.label), [{label: 'Equity', data: perDay(arr(eqs.eq[S.p]), ps, S.p), backgroundColor: col, borderWidth: 0},
+      eqs.op ? lineDs('Operated', perDay(arr(eqs.op[S.p]), ps, S.p), '#1a2332') : null].filter(Boolean), unitOf(S.p),
+      {stacked: false, ticks: S.per === 'm' ? 12 : 30, dec: S.p === 'gas' ? 2 : 0, titleFn: S.per === 'm' ? i => ymTxt(ps[i].key) : undefined});
+  }
   if (sspm) {
     const ps = periods(S.per, S.from < '1999' ? '1999' : S.from, lastOf(sspm[S.p]));
     const t = trimLead(ps.map(x => x.label), dsStyle([{label: S.c, data: perDay(sspm[S.p], ps, S.p), backgroundColor: colorFor('grp', S.c) === OTHER_COLOR ? '#ce0f69' : colorFor('grp', S.c)}]));
@@ -1129,7 +1189,7 @@ function viewChecks() {
   setControls('');
   const st = D.status || {};
   if (!SG) loadSeGeo().then(() => { if (S.v === 'checks') render(); });
-  const chks = (D.checks || []).concat(SE ? SE.checks : [], RS ? RS.checks : [], SG && SG.checks ? SG.checks : []);
+  const chks = (D.checks || []).concat(SE ? SE.checks : [], RS ? RS.checks : [], SG && SG.checks ? SG.checks : [], MR ? MR.checks : [], EQ ? EQ.checks : []);
   const cnt = k => chks.filter(c => c.status === k).length;
   setView(`<div class="kpis">${kpi('Checks passed', fmt(cnt('ok')), `of ${fmt(chks.length)}`)}${kpi('Explained differences', fmt(cnt('soft')), 'shown with the numbers')}${kpi('Source errors corrected', fmt(cnt('fixed')), 'see below')}${kpi('Data fetched', esc(D.fetched), 'twice a week')}</div>
     <div class="tbl-sec">Sources</div>
@@ -1137,6 +1197,8 @@ function viewChecks() {
     ${SOURCES.map(([n, c, k, u]) => `<tr><td><a class="row-link" href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></td><td class="l wrap">${esc(c)}</td><td class="l">${k ? `<span class="badge ${st[k] === 'ok' ? 'ok' : 'stale'}">${st[k] === 'ok' ? 'updated' : 'previous data kept'}</span>` : ''}</td></tr>`).join('')}
     <tr><td><a class="row-link" href="https://datos.energia.gob.ar/" target="_blank" rel="noopener">Secretaría de Energía, datos.energia.gob.ar</a></td><td class="l wrap">Production per well by month (Capítulo IV) and fracturing data per well (Adjunto IV). The portal has not answered since mid-2026; SE's own files are then taken from the copies archived by the Internet Archive's Wayback Machine${SE && SE.source && SE.source.via === 'wayback' ? ` (archived ${esc([...new Set(Object.values(SE.source.capIV).map(c => c.archived).filter(Boolean))].sort().pop() || '?')} for the latest year)` : ''}</td>
       <td class="l">${SE ? `<span class="badge ok">fetched ${esc(SE.fetched)}</span><br><small>${ymTxt(SE.first)}–${ymTxt(SE.last)}${SE.source && SE.source.via === 'wayback' ? ' · via Wayback Machine' : ''}</small>` : '<span class="badge missing">not fetched</span>'}</td></tr>
+    ${MR ? `<tr><td><a class="row-link" href="https://github.com/${esc(MR.source.repo)}/tree/${esc(MR.source.ref)}/data/portal_snapshot" target="_blank" rel="noopener">SE's files via a public mirror (${esc(MR.source.repo)})</a></td><td class="l wrap">Since late October 2026 SE's portal does not answer cloud servers such as GitHub's. An independent project copies five of SE's files unchanged from an ordinary connection every week and records SE's URL, date and sha256 for each. We use them only when the checksum matches: SE's monthly series by basin and for shale and tight, first production month per well, the national well register (map) and the fracturing data. CC BY 4.0, Secretaría de Energía.</td>
+      <td class="l"><span class="badge ok">fetched ${esc(MR.fetched)}</span><br><small>mirror copied SE ${esc(MR.source.mirrorFetched)} · to ${ymTxt(MR.last)}</small></td></tr>` : ''}
     <tr><td><a class="row-link" href="https://datos.gob.ar/dataset/energia-reservas-petroleo-gas" target="_blank" rel="noopener">SE, reserves of oil and gas</a></td><td class="l wrap">Proved, probable and possible reserves and contingent resources per concession and field, every 31 December from 2004 (conventional/unconventional from 2017), to the end of the fields' economic life</td>
       <td class="l">${RS ? `<span class="badge ok">fetched ${esc(RS.fetched)}</span><br><small>${esc(RS.years[0])}–${esc(RS.last)}${RS.source && RS.source.via === 'wayback' ? ' · via Wayback Machine' : ''}</small>` : '<span class="badge missing">not fetched</span>'}</td></tr>
     <tr><td><a class="row-link" href="https://datos.gob.ar/dataset/energia-produccion-hidrocarburos---concesiones-explotacion" target="_blank" rel="noopener">SE, map layers</a></td><td class="l wrap">Production concessions (with holders and shares), fields (yacimientos) and exploration permits for the whole country</td>
@@ -1184,12 +1246,14 @@ function viewChecks() {
 
 // ── KART ─────────────────────────────────────────────────────────────────────
 const EXTENT = [-76, -56, -52, -21];
+const MG_COLOR = {all: '#1a2332', active: '#4993b4', unconv: '#ce0f69', recent: '#00b373'};
 const FIT = {nqn: [-71.3, -41.2, -67.7, -36.0], ar: [-74, -55.5, -53, -21.5]};
 function viewMap() {
   const ar = S.ext === 'ar';
   setControls(pills('ext', [['nqn', 'Neuquén (province)'], ['ar', 'Argentina (SE)']], 'View') +
     pills('ml', [['type', ar ? 'Basin' : 'Contract type'], ['op', 'Operator']], 'Areas by') +
     (ar ? pills('ms', [['cx', 'Concessions + exploration'], ['cfx', '+ fields'], ['c', 'Concessions only']], 'SE layers') : '') +
+    (ar && MR && MR.grid ? pills('mg', [['', 'None'], ['all', 'All'], ['active', 'Active'], ['unconv', 'Shale / tight'], ['recent', 'Started since ' + MR.grid.recentFrom]], 'SE wells (density)') : '') +
     pills('mw', [['', 'No wells'], ['vm', 'Vaca Muerta'], ['recent', 'Last 3 years'], ['all', 'All active']], ar ? 'Neuquén wells' : 'Wells') +
     pills('mo', [['pw', 'Pipelines + windows'], ['p', 'Pipelines'], ['w', 'Fluid windows'], ['s', '3D seismic'], ['', 'None']], 'Overlay'));
   const opLeg = src => [...new Set(src)].slice(0, 8).map(g => `<span class="legend-item"><span class="legend-dot" style="background:${colorFor('grp', g)}"></span>${esc(g)}</span>`).join('');
@@ -1203,13 +1267,14 @@ function viewMap() {
       ${ar && S.ms.includes('f') ? `<span class="legend-item"><span class="legend-dot" style="background:#1a2332;opacity:0.35"></span>Field (yacimiento)</span>` : ''}
       ${S.mo.includes('p') ? `<span class="legend-item"><span class="legend-dot" style="background:${FLUID_COLOR.gas}"></span>Gas pipeline</span><span class="legend-item"><span class="legend-dot" style="background:${FLUID_COLOR.oil}"></span>Oil pipeline</span>` : ''}
       ${S.mo.includes('w') ? Object.entries(WIN_COLOR).map(([k, c]) => `<span class="legend-item"><span class="legend-dot" style="background:${c};opacity:0.5"></span>${k}</span>`).join('') : ''}
-      ${S.mw ? `<span class="legend-item"><span class="legend-dot" style="background:#1a2332;border-radius:50%"></span>Well (pink = Vaca Muerta)</span>` : ''}</div></div>
-    <div class="info-box">${ar ? `Production concessions, exploration permits and fields for the whole country from SE's map layers${SG && SG.source && SG.source.via === 'wayback' ? ' (archived copies in the Wayback Machine while SE\'s portal is down)' : ''}, outlines simplified to about 200 m; hover for operator, reserves and production, click a concession for its factsheet. Pipelines, fluid windows, 3D seismic and wells are the Province of Neuquén's layers and cover Neuquén only.`
+      ${S.mw ? `<span class="legend-item"><span class="legend-dot" style="background:#1a2332;border-radius:50%"></span>Well (pink = Vaca Muerta)</span>` : ''}
+      ${ar && MR && MR.grid && S.mg ? `<span class="legend-item"><span class="legend-dot" style="background:${MG_COLOR[S.mg]}"></span>SE wells per ${Math.round(MR.grid.step * 111)} km square (darker = more)</span>` : ''}</div></div>
+    <div class="info-box">${ar ? `Production concessions, exploration permits and fields for the whole country from SE's map layers${SG && SG.source && SG.source.via === 'wayback' ? ' (archived copies in the Wayback Machine while SE\'s portal is down)' : ''}, outlines simplified to about 200 m; hover for operator, reserves and production, click a concession for its factsheet. Pipelines, fluid windows, 3D seismic and wells are the Province of Neuquén's layers and cover Neuquén only.${MR && MR.grid ? ` The well density squares are SE's national well register (Capítulo IV, ${fmt(MR.grid.cells.reduce((t, c) => t + c[2], 0))} wells excl. disposal and water-source wells; via mirror).` : ''}`
       : 'Concession areas, wells, pipelines, fluid windows and 3D seismic from the Province of Neuquén\'s hydrocarbons GeoServer; switch the view to <b>Argentina (SE)</b> for SE\'s concessions, permits and fields in all provinces.'} Province boundaries from IGN (georef); coastline Natural Earth.</div>`);
   Promise.all([loadGeo(), loadCoast(), S.mw ? loadWells() : null, ar ? loadSeGeo() : null]).then(() => {
     if (S.v !== 'map') return;
     if (ar && S.ml === 'op') { const l = document.getElementById('mapLeg'); if (l) l.insertAdjacentHTML('afterbegin', opLeg(SG.conc.map(g => g.grp).filter(Boolean).sort((x, y) => (COLOR_ORDER.grp || []).indexOf(x) - (COLOR_ORDER.grp || []).indexOf(y)).filter(g => colorFor('grp', g) !== OTHER_COLOR))); }
-    drawMap(document.getElementById('mainMap'), {fit: FIT[S.ext] || FIT.nqn, areas: !ar, se: ar ? S.ms : '', wells: S.mw, pipes: S.mo.includes('p'), windows: S.mo.includes('w'), seismic: S.mo.includes('s'), provLabels: true});
+    drawMap(document.getElementById('mainMap'), {fit: FIT[S.ext] || FIT.nqn, areas: !ar, se: ar ? S.ms : '', grid: ar ? S.mg : '', wells: S.mw, pipes: S.mo.includes('p'), windows: S.mo.includes('w'), seismic: S.mo.includes('s'), provLabels: true});
   });
 }
 function drawMap(box, o) {
@@ -1232,11 +1297,19 @@ function drawMap(box, o) {
       const k = geoKey(g), b = seBundle(k) || {}, hi = o.seOnly === g.key, dim = o.seOnly && !hi;
       const col = hi ? '#ce0f69' : S.ml === 'op' ? (g.grp ? colorFor('grp', g.grp) : '#c9ced6') : (BASIN_COLOR[b.basin] || '#6b7a8f');
       const rc = b.rc, sa = b.sa;
-      parts.push(`<path class="lic" d="${path(g.rings)}" fill="${col}" fill-opacity="${dim ? 0.08 : hi ? 0.4 : 0.32}" stroke="${col}" stroke-opacity="${dim ? 0.4 : 1}" data-sea="${esc(k)}" style="cursor:pointer"
+      parts.push(`<path class="lic" d="${path(g.rings)}" fill="${col}" fill-opacity="${dim ? 0.08 : hi ? 0.4 : o.grid ? 0.12 : 0.32}" stroke="${col}" stroke-opacity="${dim ? 0.4 : o.grid ? 0.5 : 1}" data-sea="${esc(k)}" style="cursor:pointer"
         data-tip="${esc(`<b>${esc(g.name)}</b><br>${esc(g.prov)}${b.basin ? ' · ' + esc(b.basin) : ''}<br>${esc(g.op || '')} · ${fmt(g.km2)} km²${rc ? `<br>P1 ${fmt(resO(rc.p1o), 1)} ${resUnit('oil')} oil · ${fmt(rc.p1g / 1000, 1)} bn m³ gas` : ''}${sa ? `<br>Producing ${fmt(l12Day(sa, 'oil'))} ${S.u === 'm3' ? 'm³' : 'bbl'}/day oil (${ymTxt(SE.last)})` : ''}`)}"/>`);
     });
     if (o.se.includes('f')) (SG.fields || []).forEach(g => parts.push(`<path d="${path(g.rings)}" fill="#1a2332" fill-opacity="0.12" stroke="#1a2332" stroke-width="0.6" vector-effect="non-scaling-stroke"
       data-tip="${esc(`<b>${esc(g.name)}</b> field${g.code ? ' (' + esc(g.code) + ')' : ''}<br>${esc(g.op || '')}`)}"/>`));
+  }
+  if (o.grid && MR && MR.grid) {
+    const g = MR.grid, st = g.step, ci = {wells: 2, active: 3, unconv: 4, recent: 5}[o.grid === 'all' ? 'wells' : o.grid];
+    const mx = Math.max(...g.cells.map(c => c[ci])), col = MG_COLOR[o.grid];
+    g.cells.forEach(c => { if (!c[ci]) return;
+      const lon = c[0] * st - 180, lat = c[1] * st - 90, [x1, y1] = Pj(lon, lat + st), [x2, y2] = Pj(lon + st, lat);
+      parts.push(`<rect x="${x1.toFixed(2)}" y="${y1.toFixed(2)}" width="${(x2 - x1).toFixed(2)}" height="${(y2 - y1).toFixed(2)}" fill="${col}" fill-opacity="${(0.15 + 0.75 * Math.log(1 + c[ci]) / Math.log(1 + mx)).toFixed(2)}"
+        data-tip="${esc(`<b>${fmt(c[2])} wells</b> in this ${Math.round(st * 111)} km square · ${esc(c[6])}<br>${fmt(c[3])} active · ${fmt(c[4])} shale/tight · ${fmt(c[5])} started since ${g.recentFrom}<br><small>SE well register (Capítulo IV)</small>`)}"/>`); });
   }
   if (o.areas || o.only) A.forEach(a => {
     if (o.only && !o.only.includes(a.key)) return;
@@ -1423,11 +1496,16 @@ async function init() {
   if (SE) prepSe();
   RS = await loadJson('data/argentina_reserves.json').catch(() => null);
   if (RS) prepRes();
+  MR = await loadJson('data/argentina_se_mirror.json').catch(() => null);
+  EQ = await loadJson('data/argentina_equity.json').catch(() => null);
+  // Frakkingdata: speilets kopi når den er nyere enn den fra Wayback Machine
+  if (MR && MR.frac && SE && (!SE.frac || (MR.fracLast || '') > (SE.frac.rows[0] || [])[9])) { SE.frac = MR.frac; SE.fracVia = 'mirror'; }
   buildMonths();
   prepNational();
   const grpKm = {}; A.forEach(a => { if (a.grp) grpKm[a.grp] = (grpKm[a.grp] || 0) + (a.vm || 0) * 10 + (a.legal || a.gis || 0) / 100; });
   COLOR_ORDER = {grp: Object.entries(grpKm).sort((a, b) => b[1] - a[1]).map(x => x[0]),
     co: NAT.co.map(c => [c.name, c.oil.reduce((s, v) => s + (v || 0), 0)]).sort((a, b) => b[1] - a[1]).map(x => x[0])};
+  if (EQ) COLOR_ORDER.eq = EQ.order.slice(0, 8);
   document.getElementById('sourceNote').innerHTML = `Sources: <a href="https://datos.gob.ar/" target="_blank" rel="noopener">Secretaría de Energía via datos.gob.ar</a> · <a href="https://hidrocarburos.energianeuquen.gob.ar/" target="_blank" rel="noopener">Province of Neuquén, Ministerio de Energía y Recursos Naturales</a> · <a href="https://www.eia.gov/international/data/country/ARG" target="_blank" rel="noopener">U.S. EIA</a> · <a href="https://www.jodidata.org/" target="_blank" rel="noopener">JODI</a>. Oil to ${ymTxt(NAT.oilLast)}, gas to ${ymTxt(NAT.gasLast)}; fetched ${esc(D.fetched)}.`;
   render();
 }

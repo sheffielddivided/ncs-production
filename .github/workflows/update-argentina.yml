@@ -70,12 +70,29 @@ jobs:
         timeout-minutes: 20
         run: python fetch_argentina_reserves.py --cache .argentina-se-cache
 
+      # SEs portal stenger ute GitHubs servere siden slutten av oktober 2026.
+      # SEs egne filer (serie per basseng/ressurstype, første produksjon,
+      # brønnregister, frakking) hentes da fra et offentlig speil som kopierer
+      # dem uendret; sha256 sjekkes mot speilets manifest.
+      - name: Hent SEs filer fra speilet (Buggy69/argentina-oil-gas)
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python fetch_argentina_mirror.py --cache .argentina-se-cache
+
+      # Equity-produksjon per selskap: konsesjonenes produksjon × andelene
+      # (bare filene over, ingen nedlasting)
+      - name: Beregn equity-produksjon per selskap
+        continue-on-error: true
+        run: python build_argentina_equity.py
+
       - name: Commit hvis dataene er endret
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/argentina.json data/argentina_wells.json data/argentina_geo.json
-          git add data/argentina_se.json data/argentina_se_wells.json data/argentina_se_catalog.json data/argentina_reserves.json data/argentina_se_geo.json 2>/dev/null || true
+          git add data/argentina_se.json data/argentina_se_wells.json data/argentina_se_catalog.json data/argentina_reserves.json data/argentina_se_geo.json data/argentina_se_mirror.json data/argentina_equity.json 2>/dev/null || true
           if git diff --staged --quiet; then
             echo "Ingen endringer - hopper over commit."
             exit 0
