@@ -1,0 +1,88 @@
+{
+ "date": "2026-12-15",
+ "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
+ "sources": [
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Tanker draught readings",
+   "key": "tanker_obs",
+   "summary": "updated",
+   "times_utc": [
+    "15:29"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina",
+   "key": "argentina",
+   "summary": "updated",
+   "times_utc": [
+    "09:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_equity",
+   "key": "argentina_equity",
+   "summary": "added",
+   "times_utc": [
+    "11:10",
+    "12:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_reserves",
+   "key": "argentina_reserves",
+   "summary": "added",
+   "times_utc": [
+    "09:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_se",
+   "key": "argentina_se",
+   "summary": "updated",
+   "times_utc": [
+    "12:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_se_geo",
+   "key": "argentina_se_geo",
+   "summary": "added",
+   "times_utc": [
+    "09:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_se_mirror",
+   "key": "argentina_se_mirror",
+   "summary": "added",
+   "times_utc": [
+    "11:10",
+    "11:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_se_wells",
+   "key": "argentina_se_wells",
+   "summary": "updated",
+   "times_utc": [
+    "12:06"
+   ],
+   "facts": []
+  }
+ ]
+}
