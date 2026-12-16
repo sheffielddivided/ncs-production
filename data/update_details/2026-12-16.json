@@ -40,6 +40,22 @@
   },
   {
    "section": "News",
+   "source": "Company news",
+   "key": "company_news",
+   "summary": "5 new items",
+   "times_utc": [
+    "00:47"
+   ],
+   "facts": [
+    "2026-12-15 [Equinor Energy AS] Equinor ASA: Tilbakekjøp av egne aksjer - fjerde transje for 2026 <https://newsweb.oslobors.no/message/688969>",
+    "2026-12-15 [Equinor Energy AS] Equinor ASA: Share buy-back - fourth tranche for 2026 <https://newsweb.oslobors.no/message/688968>",
+    "2026-12-15 [Equinor Energy AS] Equinor ASA: Buy-back of shares to share programme for employees <https://newsweb.oslobors.no/message/688967>",
+    "2026-12-15 [Equinor Energy AS] Equinor ASA: Kjøp av aksjer til aksjeprogram for ansatte <https://newsweb.oslobors.no/message/688966>",
+    "2026-12-15 [Vår Energi ASA] Vår Energi ASA’s share saving plan allocates shares <https://news.cision.com/var-energi-asa/r/var-energi-asa-s-share-saving-plan-allocates-shares,c4437263>"
+   ]
+  },
+  {
+   "section": "News",
    "source": "Sodir press releases",
    "key": "sodir_press",
    "summary": "1 new release",
@@ -132,6 +148,16 @@
    "summary": "updated",
    "times_utc": [
     "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK companies",
+   "key": "ukcs_companies",
+   "summary": "updated",
+   "times_utc": [
+    "00:37"
    ],
    "facts": []
   },
