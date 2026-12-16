@@ -4,15 +4,85 @@
  "sources": [
   {
    "section": "NCS · Sodir",
-   "source": "Exploration wells",
-   "key": "exploration_wells",
-   "summary": "1 new well: 34/10-C-37 A; 1 well changed",
+   "source": "Business arrangement areas (register)",
+   "key": "baa",
+   "summary": "updated",
    "times_utc": [
-    "00:31"
+    "15:33"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Companies",
+   "key": "companies",
+   "summary": "updated",
+   "times_utc": [
+    "15:33"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "2 new wells: 25/2-H-2 Y3H, 34/10-K-2 DY1H",
+   "times_utc": [
+    "15:33"
    ],
    "facts": [
+    "New: 25/2-H-2 Y3H (purpose: PRODUCTION, operator: Aker BP ASA, rig: DEEPSEA NORDKAPP, entry: 2026-12-10)",
+    "New: 34/10-K-2 DY1H (field: GULLFAKS SØR, purpose: PRODUCTION, operator: Equinor Energy AS, rig: ASKELADDEN, entry: 2026-12-12)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "1 new well: 34/10-C-37 A; 2 wells changed",
+   "times_utc": [
+    "00:31",
+    "15:33"
+   ],
+   "facts": [
+    "24/12-8 S: lon updated",
     "6507/2-8: lat, lon updated",
     "New: 34/10-C-37 A (purpose: WILDCAT, operator: Equinor Energy AS, rig: GULLFAKS C, planned: 2026-12-19, licence: 050)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "15:33"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "1 licence changed",
+   "times_utc": [
+    "15:33"
+   ],
+   "facts": [
+    "1249: phase INITIAL → INITIAL EXTENDED"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 new event",
+   "times_utc": [
+    "00:31",
+    "15:33"
+   ],
+   "facts": [
+    "New unplanned event at Kollsnes (Active): 2026-12-16 10:06 – 2026-12-17 06:00, 15.0 of 156.0 mcm/d unavailable"
    ]
   },
   {
@@ -34,7 +104,8 @@
    "key": "rig_now",
    "summary": "updated",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
    ],
    "facts": []
   },
@@ -82,7 +153,8 @@
    "key": "eu_lng",
    "summary": "updated",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
    ],
    "facts": []
   },
@@ -92,7 +164,8 @@
    "key": "eu_gas_flows",
    "summary": "updated",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
    ],
    "facts": []
   },
@@ -102,7 +175,8 @@
    "key": "eu_storage",
    "summary": "updated",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
    ],
    "facts": []
   },
@@ -110,12 +184,13 @@
    "section": "Markets and macro",
    "source": "Exchange rates",
    "key": "fx",
-   "summary": "through 2026-12-15",
+   "summary": "through 2026-12-16",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
    ],
    "facts": [
-    "NOK per unit on 2026-12-15: USD 10.1044, EUR 10.8450, GBP 12.9593, SEK 0.9558, DKK 1.4507, CHF 11.6350, CAD 7.0013"
+    "NOK per unit on 2026-12-16: USD 10.1238, EUR 10.8365, GBP 12.9183, SEK 0.9532, DKK 1.4495, CHF 11.6197, CAD 7.0089"
    ]
   },
   {
@@ -124,7 +199,18 @@
    "key": "rates",
    "summary": "updated",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "15:33"
    ],
    "facts": []
   },
@@ -134,7 +220,8 @@
    "key": "refining",
    "summary": "updated",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
    ],
    "facts": []
   },
@@ -142,13 +229,15 @@
    "section": "Markets and macro",
    "source": "TTF",
    "key": "ttf_daily",
-   "summary": "through 2026-12-14",
+   "summary": "through 2026-12-15",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
    ],
    "facts": [
     "2026-12-14: 71.48 EUR/MWh",
-    "Change from 2026-12-13 (74.17) to 2026-12-14: -2.69 EUR/MWh"
+    "2026-12-15: 70.78 EUR/MWh",
+    "Change from 2026-12-13 (74.17) to 2026-12-15: -3.39 EUR/MWh"
    ]
   },
   {
@@ -157,7 +246,8 @@
    "key": "us_supply",
    "summary": "updated",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
    ],
    "facts": []
   },
@@ -227,7 +317,8 @@
    "key": "tanker_tracks",
    "summary": "updated",
    "times_utc": [
-    "00:31"
+    "00:31",
+    "15:33"
    ],
    "facts": []
   }
