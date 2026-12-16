@@ -19,7 +19,7 @@
   "https://news.cision.com/var-energi-asa/ListItems?format=rss": {
    "company": "Vår Energi ASA",
    "title": "Cision News",
-   "n": 32
+   "n": 33
   },
   "https://kommunikasjon.ntb.no/rss/releases/latest?publisherId=16387318": {
    "company": "Petoro AS",
@@ -74,11 +74,70 @@
  },
  "items": [
   {
+   "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
+   "t": "Equinor ASA: Tilbakekjøp av egne aksjer - fjerde transje for 2026",
+   "u": "https://newsweb.oslobors.no/message/688969",
+   "d": "2026-12-15",
+   "s": "Acquisition or disposal of an issuer's own shares",
+   "a": [
+    {
+     "n": "Detaljert oversikt over transaksjoner.pdf",
+     "u": "https://api3.oslo.oslobors.no/v1/newsreader/attachment?messageId=688969&attachmentId=338359"
+    }
+   ]
+  },
+  {
+   "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
+   "t": "Equinor ASA: Share buy-back - fourth tranche for 2026",
+   "u": "https://newsweb.oslobors.no/message/688968",
+   "d": "2026-12-15",
+   "s": "Acquisition or disposal of an issuer's own shares",
+   "a": [
+    {
+     "n": "Detailed overview of transactions.pdf",
+     "u": "https://api3.oslo.oslobors.no/v1/newsreader/attachment?messageId=688968&attachmentId=338360"
+    }
+   ]
+  },
+  {
+   "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
+   "t": "Equinor ASA: Buy-back of shares to share programme for employees",
+   "u": "https://newsweb.oslobors.no/message/688967",
+   "d": "2026-12-15",
+   "s": "Acquisition or disposal of an issuer's own shares",
+   "a": [
+    {
+     "n": "Equinor Employee share saving programme - 10 December 2026.pdf",
+     "u": "https://api3.oslo.oslobors.no/v1/newsreader/attachment?messageId=688967&attachmentId=338358"
+    }
+   ]
+  },
+  {
+   "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
+   "t": "Equinor ASA: Kjøp av aksjer til aksjeprogram for ansatte",
+   "u": "https://newsweb.oslobors.no/message/688966",
+   "d": "2026-12-15",
+   "s": "Acquisition or disposal of an issuer's own shares",
+   "a": [
+    {
+     "n": "Equinors aksjeprogram for ansatte - 10 desember 2026.pdf",
+     "u": "https://api3.oslo.oslobors.no/v1/newsreader/attachment?messageId=688966&attachmentId=338357"
+    }
+   ]
+  },
+  {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
    "t": "- dno.no",
    "u": "https://news.google.com/rss/articles/CBMickFVX3lxTE1YYlJXLXhEbTFWMlBRcUxaYURkMGhxQ0NnMUxNNVZ2ZHpsRlJoa1pRYWo3V3BreEFua3dGcEQ2WlZwRkRqQnZ5eEEzd1FPYWZmY1o3YjgzVXhVWGYxSjVwNTE5TWxSZzd3dTR1Ym1XeTNIQQ?oc=5",
-   "d": "2026-12-11",
+   "d": "2026-12-15",
    "s": "dno.no"
+  },
+  {
+   "f": "https://news.cision.com/var-energi-asa/ListItems?format=rss",
+   "t": "Vår Energi ASA’s share saving plan allocates shares",
+   "u": "https://news.cision.com/var-energi-asa/r/var-energi-asa-s-share-saving-plan-allocates-shares,c4437263",
+   "d": "2026-12-15",
+   "s": "Sandnes, Norway, 15 December 2026: A total of 162 990 shares were purchased on behalf of employees in Vår Energi ASA (OSE: VAR) participating in the company’s employee share saving programme. The average purchase price was NOK 42.3578 per share. The transactions are based on savings made in …"
   },
   {
    "f": "https://newsweb.oslobors.no/search?category=&issuer=8376",
@@ -2452,32 +2511,6 @@
    "s": "Sandnes, Norway, 25 June 2026: Vår Energi ASA (OSE: VAR, “Vår Energi”) has taken final investment decision (FID) on the Gjøa Subsea Projects in the North Sea. Together with its partners, the Company has today submitted the Plan for Development and Operations (PDO) for the Ofelia and Gjøa Nord …"
   },
   {
-   "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
-   "t": "Equinor ASA: Share buy-back - second tranche for 2026",
-   "u": "https://newsweb.oslobors.no/message/676790",
-   "d": "2026-06-23",
-   "s": "Acquisition or disposal of an issuer's own shares",
-   "a": [
-    {
-     "n": "Detailed overview of transactions.pdf",
-     "u": "https://api3.oslo.oslobors.no/v1/newsreader/attachment?messageId=676790&attachmentId=328691"
-    }
-   ]
-  },
-  {
-   "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
-   "t": "Equinor ASA: Tilbakekjøp av egne aksjer - andre transje for 2026",
-   "u": "https://newsweb.oslobors.no/message/676789",
-   "d": "2026-06-23",
-   "s": "Acquisition or disposal of an issuer's own shares",
-   "a": [
-    {
-     "n": "Detaljert oversikt over transaksjoner.pdf",
-     "u": "https://api3.oslo.oslobors.no/v1/newsreader/attachment?messageId=676789&attachmentId=328690"
-    }
-   ]
-  },
-  {
    "f": "https://newsweb.oslobors.no/search?category=&issuer=1015&fromDate=&toDate=&market=&messageTitle=",
    "t": "Carmen Appraisal Sets Stage for Act II",
    "u": "https://newsweb.oslobors.no/message/676701",
@@ -2511,32 +2544,6 @@
    "u": "https://newsweb.oslobors.no/message/676465",
    "d": "2026-06-18",
    "s": "Non-regulatory press releases"
-  },
-  {
-   "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
-   "t": "Equinor ASA: Buy-back of shares to share programmes for employees",
-   "u": "https://newsweb.oslobors.no/message/676455",
-   "d": "2026-06-18",
-   "s": "Acquisition or disposal of an issuer's own shares",
-   "a": [
-    {
-     "n": "Equinor Employee share saving programme - 18 June 2026.pdf",
-     "u": "https://api3.oslo.oslobors.no/v1/newsreader/attachment?messageId=676455&attachmentId=328410"
-    }
-   ]
-  },
-  {
-   "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
-   "t": "Equinor ASA: Kjøp av aksjer til aksjeprogram for ansatte",
-   "u": "https://newsweb.oslobors.no/message/676454",
-   "d": "2026-06-18",
-   "s": "Acquisition or disposal of an issuer's own shares",
-   "a": [
-    {
-     "n": "Equinors aksjeprogram for ansatte - 18 juni 2026.pdf",
-     "u": "https://api3.oslo.oslobors.no/v1/newsreader/attachment?messageId=676454&attachmentId=328409"
-    }
-   ]
   },
   {
    "f": "https://newsweb.oslobors.no/search?category=&issuer=1015&fromDate=&toDate=&market=&messageTitle=",
