@@ -1,0 +1,169 @@
+{
+ "date": "2026-12-16",
+ "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
+ "sources": [
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "1 new well: 34/10-C-37 A; 1 well changed",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": [
+    "6507/2-8: lat, lon updated",
+    "New: 34/10-C-37 A (purpose: WILDCAT, operator: Equinor Energy AS, rig: GULLFAKS C, planned: 2026-12-19, licence: 050)"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "1 planned well, 1 rig move",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": [
+    "Planned well 34/10-C-37 A (Equinor Energy AS), rig GULLFAKS C, planned start 2026-12-19",
+    "Rig NOBLE INTEGRATOR moved to 56.25°N 3.27°E (sea)"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "News",
+   "source": "Sodir press releases",
+   "key": "sodir_press",
+   "summary": "1 new release",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": [
+    "2026-12-15 Drilling permit for wellbore 34/10-C-37 A – The Norwegian Offshore Directorate has granted Equinor Energy AS drilling permit for wellbore 34/10-C-37 A in production licence 050. <https://www.sodir.no/en/whats-new/news/drilling-permits/2026/drilling-permit-for-wellbore-3410-c-37-a/>"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-15",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-15: USD 10.1044, EUR 10.8450, GBP 12.9593, SEK 0.9558, DKK 1.4507, CHF 11.6350, CAD 7.0013"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-14",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": [
+    "2026-12-14: 71.48 EUR/MWh",
+    "Change from 2026-12-13 (74.17) to 2026-12-14: -2.69 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "lng_revisions",
+   "key": "lng_revisions",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "lng_trade",
+   "key": "lng_trade",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "00:31"
+   ],
+   "facts": []
+  }
+ ]
+}
