@@ -3,6 +3,63 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Companies",
+   "key": "companies",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "1 well changed",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": [
+    "25/9-5 S: td – → 2290.0"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 revised event",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": [
+    "Revised unplanned event at Kollsnes (Active): 2026-12-16 10:06 – 2026-12-19 06:00, 15.0 of 156.0 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "2 new calls",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": [
+    "BALDER: 1 new tanker call",
+    "SNØHVIT: 1 new tanker call"
+   ]
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
@@ -14,12 +71,152 @@
    "facts": []
   },
   {
+   "section": "Markets and macro",
+   "source": "Brent (EIA)",
+   "key": "brent_eia",
+   "summary": "through 2026-12-15",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": [
+    "2026-12-09: 95.70 USD/bbl",
+    "2026-12-10: 90.83 USD/bbl",
+    "2026-12-11: 84.37 USD/bbl",
+    "2026-12-14: 84.28 USD/bbl",
+    "2026-12-15: 83.33 USD/bbl",
+    "Change from 2026-12-08 (101.36) to 2026-12-15: -18.03 USD/bbl"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Consumer prices",
+   "key": "cpi",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-16",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": [
+    "2026-12-16: 70.46 EUR/MWh",
+    "Change from 2026-12-15 (70.78) to 2026-12-16: -0.32 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Edited in the app",
+   "source": "Company drilling plans",
+   "key": "exploration_planned_manual",
+   "summary": "updated",
+   "times_utc": [
+    "10:17"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Edited in the app",
+   "source": "Well names",
+   "key": "exploration_name_overrides",
+   "summary": "updated",
+   "times_utc": [
+    "10:15"
+   ],
+   "facts": []
+  },
+  {
    "section": "Other",
    "source": "daily_summary",
    "key": "daily_summary",
    "summary": "updated",
    "times_utc": [
     "06:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "11:06"
    ],
    "facts": []
   }
