@@ -319,6 +319,7 @@
     /* To grafkort side om side fra 900 px (EU storage: gasslagre og LNG). */
     .pw-charts .chart-container{height:240px;}
     @media (min-width:900px){.pw-charts .om-csub{min-height:2.6em;}}
+    .pw-sec{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);margin:2px 0 6px;font-weight:600;}
     .dual-charts{display:grid;grid-template-columns:1fr;gap:12px;}
     /* Macro → LNG: sankey (egen SVG) og utfoldbare tabeller. */
     .lng-sankey{position:relative;width:100%;margin-top:6px;}
@@ -660,7 +661,7 @@
     .gx-pipe{cursor:pointer;}
     @media (max-width: 899px){ .gx-split{grid-template-columns:minmax(0,1fr);} .gx-split .gx-r{position:static;} }
     /* Macro → Power: nøkkeltall øverst, magasin og pris side om side. */
-    .pw-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:4px 0 14px;}
+    .pw-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:4px 0 14px;}
     .pw-kpi{background:#f4f6f9;border-radius:10px;padding:9px 11px;min-width:0;}
     .pw-kpi > span{display:block;font-size:0.62rem;text-transform:uppercase;letter-spacing:0.04em;color:var(--muted);}
     .pw-kpi strong{display:block;font-size:1.2rem;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;color:#1a2332;}
@@ -3469,6 +3470,7 @@ const SOURCES = {
   havtil:   ['Norwegian Ocean Industry Authority (Havtil)', 'https://www.havtil.no', ''],
   gassco:   ['Gassco, Urgent Market Messages', 'https://umm.gassco.no', ''],
   nve:      ['NVE, reservoir statistics', 'https://www.nve.no/energi/analyser-og-statistikk/magasinstatistikk/', 'NLOD 2.0'],
+  senorge:  ['NVE seNorge, GridTimeSeries (snow, runoff, precipitation)', 'https://www.senorge.no', 'NLOD 2.0'],
   entsoe:   ['ENTSO-E Transparency Platform', 'https://transparency.entsoe.eu/', ''],
   ais:      ['Norwegian Coastal Administration (Kystverket), AIS', 'https://www.kystverket.no', 'NLOD 2.0'],
   ssb:      ['Statistics Norway (SSB)', 'https://www.ssb.no', 'CC BY 4.0'],
@@ -3501,7 +3503,7 @@ function pageSources() {
     if (v === 'gas' || v === 'oilgas') add('ssb', 'imf', 'eia', 'nb');
     if (v === 'gas' && priceData && priceData.ttfd) add('eex');
     if (v === 'storage') add('gie', 'gie_lng', 'entsog');
-    if (v === 'power') add('nve', 'entsoe', ...(prF.pe === 'ore' ? ['nb'] : []));
+    if (v === 'power') add('nve', 'entsoe', 'senorge', ...(prF.pe === 'ore' ? ['nb'] : []));
     if (v === 'us' || v === 'refining' || v === 'oilmarket') add('eia');
     if (v === 'forex') add('nb');
     if (v === 'interest') add('nb_ir', 'fred', 'ecb', 'boe', 'riksbank', 'ssb', 'eurostat', 'ons', 'ustreas');
@@ -8203,6 +8205,7 @@ function drawPrices() {
   if (lngCharts.length) { lngCharts.forEach(c => c.destroy()); lngCharts = []; }
   if (powerPriceChart) { powerPriceChart.destroy(); powerPriceChart = null; }
   if (powerFlowChart) { powerFlowChart.destroy(); powerFlowChart = null; }
+  pwHydroCharts.forEach(c => c.destroy()); pwHydroCharts = [];
   if (priceSubView === 'gas') drawPriceGas();
   else if (priceSubView === 'oilgas') drawPriceOilGas();
   else if (priceSubView === 'oilmarket') drawPriceOilMarket();
@@ -9254,7 +9257,46 @@ const POWER_AREAS = [{key: 'NO', label: 'Norway'}, {key: 'NO1', label: 'NO1 East
 const POWER_COLORS = {NO: '#1a2332', NO1: '#8e6bbf', NO2: '#2a6fa8', NO3: '#00b373', NO4: '#e3a73a', NO5: '#ce0f69', 'DE-LU': '#7a8594'};
 const POWER_PERIODS = [['1y', '1 year', 52], ['3y', '3 years', 156], ['5y', '5 years', 260], ['all', 'Since 2015', 1e9]];
 const POWER_HIST = 20;
-let powerData, powerLoading = null, powerPriceChart = null, powerFlowChart = null, pwFxWeek = null;
+let powerData, powerLoading = null, powerPriceChart = null, powerFlowChart = null, pwFxWeek = null, pwHydroCharts = [];
+// Hydrologi (NVE seNorge via nve-løsningen, power.json → hydrology): hele uker
+// fra 20 år tilbake, per område, og normalene 1991–2020 ferdig regnet i
+// fetch_nve.py (snitt, min, maks for uke 1–52). Snø er verdien siste dag i
+// uka; avrenning og nedbør vises som sum fra uke 1. Norge = arealvektet snitt.
+const PW_HYDRO = [
+  {v: 'sno', n: 'sno', title: 'Snow', unit: 'mm', cum: false, color: '#2a6fa8', band: 'rgba(42,111,168,0.16)', cur: 'rgba(0,48,87,0.95)',
+   sub: 'Snow water equivalent, mm, end of week'},
+  {v: 'avrenning', n: 'avrenning_cum', title: 'Runoff', unit: 'mm', cum: true, color: '#00b373', band: 'rgba(0,179,115,0.15)', cur: 'rgba(0,110,70,0.95)',
+   sub: 'Accumulated since week 1, mm'},
+  {v: 'nedbor', n: 'nedbor_cum', title: 'Precipitation', unit: 'mm', cum: true, color: '#8e6bbf', band: 'rgba(142,107,191,0.15)', cur: 'rgba(90,55,140,0.95)',
+   sub: 'Accumulated since week 1, mm'}];
+// Ukeverdier for ett område og år, uke 1–52: summert fra uke 1 for avrenning og nedbør.
+function pwHydroYear(key, v, y, cum) {
+  const H = powerData.hydrology, a = H.areas[key][v], out = Array(52).fill(null);
+  let t = 0, ok = true;
+  H.weeks.forEach(([yy, w], i) => {
+    if (yy !== y || w > 52) return;
+    const x = a[i];
+    if (x == null) ok = false;
+    if (cum) { t += x || 0; out[w - 1] = ok ? +t.toFixed(1) : null; } else out[w - 1] = x;
+  });
+  return out;
+}
+// Nøkkeltall: siste hele uke, med snø, avrenning og nedbør hittil i år og temperatur mot normalen.
+function pwHydroStats(key) {
+  const H = powerData.hydrology;
+  if (!H || !H.areas[key]) return null;
+  const W = H.weeks, [y, w] = W[W.length - 1], wi = Math.min(w, 52) - 1, N = H.normal[key], A = H.areas[key];
+  const yr = (v, yy) => pwHydroYear(key, v, yy, true);
+  const sno = A.sno[W.length - 1], snoN = N.sno.mean[wi];
+  const prev = W.length > 1 ? A.sno[W.length - 2] : null;
+  const run = yr('avrenning', y)[wi], runN = N.avrenning_cum.mean[wi], runLy = yr('avrenning', y - 1)[wi];
+  const pre = yr('nedbor', y)[wi], preN = N.nedbor_cum.mean[wi], preLy = yr('nedbor', y - 1)[wi];
+  const tmp = A.temperatur[W.length - 1], tmpN = N.temperatur.mean[wi];
+  const pct = (a, b) => a == null || !b ? null : a / b * 100;
+  return {key, y, w, sno, snoN, snoPct: snoN >= 10 ? pct(sno, snoN) : null, snoDw: sno != null && prev != null ? sno - prev : null,
+    snoLy: pwHydroYear(key, 'sno', y - 1, false)[wi],
+    run, runN, runPct: pct(run, runN), runLy, pre, preN, prePct: pct(pre, preN), preLy, tmp, tmpN, tmpD: tmp != null && tmpN != null ? tmp - tmpN : null};
+}
 // Utenlandsforbindelsene i flows.net (netto eksport, MW, + = ut av Norge).
 // Flyt mellom de norske prisområdene er ikke med.
 const POWER_CONNS = [
@@ -9386,6 +9428,16 @@ function drawPricePower() {
   if (!fk) kpis.push(kpi('Exchange', '—', `${esc(area.label)} has no direct connections abroad`));
   else kpis.push(
     kpi(`Net export ${fy} so far`, `${pwSigned(fYtd, 1)} <small style="display:inline">TWh</small>`, `same weeks ${fy - 1}: ${pwSigned(fLy, 1)} TWh`));
+  const HS = powerData.hydrology ? pwHydroStats(key) : null;
+  const pc = v => v == null ? '—' : `${Math.round(v)} %`;
+  const f0 = v => v == null ? '—' : Math.round(v).toLocaleString('en');
+  if (HS) kpis.push(
+    kpi(`Snow, week ${HS.w}`, `${f0(HS.sno)} <small style="display:inline">mm</small>`,
+      HS.snoPct != null ? `<span class="${pwCls(HS.snoPct - 100)}">${pc(HS.snoPct)}</span> of normal (${f0(HS.snoN)} mm)` : `normal ${f0(HS.snoN)} mm`),
+    kpi(`Runoff ${HS.y} so far`, `<span class="${pwCls(HS.runPct == null ? null : HS.runPct - 100)}">${pc(HS.runPct)}</span>`,
+      `of normal · ${f0(HS.run)} vs ${f0(HS.runN)} mm`),
+    kpi(`Precipitation ${HS.y} so far`, `<span class="${pwCls(HS.prePct == null ? null : HS.prePct - 100)}">${pc(HS.prePct)}</span>`,
+      `of normal · ${f0(HS.pre)} vs ${f0(HS.preN)} mm`));
   const kpiHtml = kpis.join('');
   const areaPills = `<div class="pill-group">${POWER_AREAS.map(a =>
     `<button class="pill-btn${key === a.key ? ' active' : ''}" onclick="priceSet('pw','${a.key}')">${a.label}</button>`).join('')}</div>`;
@@ -9406,7 +9458,12 @@ function drawPricePower() {
         <div class="om-csub">Net export by connection, MW, weekly average · + export, − import</div>
         ${fk ? `<div class="chart-container"><canvas id="pwFlowChart"></canvas></div><div class="legend-row" id="pwFlowLegend"></div>`
              : `<div class="pf-map-note">${esc(area.label)} has no direct connections abroad; its exchange goes through the other Norwegian price areas.</div>`}</div>
-    </div>`;
+    </div>${HS ? `<div class="pw-sec">Hydrology · ${esc(area.label)} · NVE seNorge, week ${HS.w} ${HS.y}</div>
+    <div class="om-charts pw-charts">${PW_HYDRO.map((h, i) => `
+      <div class="om-chart"><h4>${h.title} · ${esc(area.label)}</h4>
+        <div class="om-csub">${h.sub} · ${HS.y} against ${HS.y - 1}, normal and range ${powerData.hydrology.period.join('–')}</div>
+        <div class="chart-container"><canvas id="pwHydro${i}"></canvas></div><div class="legend-row" id="pwHydroLegend${i}"></div></div>`).join('')}
+    </div>` : ''}`;
 
   // ── Magasinet: inneværende år, fjoråret, median og min–maks, uke 1–52 ──
   const R = powerData.reservoir.areas[key];
@@ -9492,6 +9549,43 @@ function drawPricePower() {
       `<div class="legend-item"><div class="legend-dot" style="${d.type === 'line' ? `background:repeating-linear-gradient(90deg,${d.borderColor} 0 4px,transparent 4px 6px);height:2px;border-radius:0` : `background:${d.backgroundColor}`}"></div>${esc(d.label)}</div>`).join('');
   }
 
+  // ── Hydrologi: snø, og avrenning og nedbør summert fra uke 1, som magasingrafen ──
+  const r2 = a => a.map(v => (v == null ? null : +(+v).toFixed(2)));
+  const hyPpt = [];
+  if (HS) {
+    const H = powerData.hydrology, nspan = H.period.join('–');
+    PW_HYDRO.forEach((h, i) => {
+      const N = H.normal[key][h.n], cur = pwHydroYear(key, h.v, HS.y, h.cum), prv = pwHydroYear(key, h.v, HS.y - 1, h.cum);
+      const sets = [
+        {label: '_max', data: N.max, borderColor: 'transparent', backgroundColor: h.band, pointRadius: 0, fill: false, tension: 0.3, order: 3},
+        {label: `Range ${nspan}`, data: N.min, borderColor: 'transparent', backgroundColor: h.band, pointRadius: 0, fill: '-1', tension: 0.3, order: 3},
+        {label: `Normal (mean ${nspan})`, data: N.mean, borderColor: rgba(h.color, 0.75), borderDash: [4, 3], borderWidth: 1.2, pointRadius: 0, tension: 0.3, order: 2},
+        {label: String(HS.y - 1), data: prv, borderColor: rgba(h.color, 0.55), borderWidth: 1.5, pointRadius: 0, tension: 0.3, order: 2},
+        {label: String(HS.y), data: cur, borderColor: h.cur, backgroundColor: h.cur, borderWidth: 2.5, pointRadius: 0, tension: 0.3, order: 1}];
+      pwHydroCharts.push(new Chart(document.getElementById('pwHydro' + i).getContext('2d'), {
+        type: 'line', data: {labels: weeks.map(w => 'W' + w), datasets: sets},
+        options: {responsive: true, maintainAspectRatio: false, animation: false, interaction: {mode: 'index', intersect: false},
+          plugins: {legend: {display: false}, tooltip: {filter: c => !c.dataset.label.startsWith('_') && c.parsed.y != null, callbacks: {
+            title: items => `Week ${items[0].dataIndex + 1}`,
+            label: c => ` ${c.dataset.label.startsWith('Range') ? `Min ${nspan}` : c.dataset.label}: ${Math.round(c.parsed.y).toLocaleString('en')} mm`,
+            afterBody: items => { const j = items[0] && items[0].dataIndex; return N.max[j] != null ? ` Max ${nspan}: ${Math.round(N.max[j]).toLocaleString('en')} mm` : ''; }}}},
+          scales: {x: {ticks: {maxTicksLimit: 9, maxRotation: 0, autoSkipPadding: 8, font: {size: 9}}, grid: {display: false}},
+            y: {min: 0, ticks: {font: {size: 9}, callback: v => v.toLocaleString('en')}, grid: {color: 'rgba(0,0,0,0.05)'},
+                title: {display: true, text: 'mm', color: '#4a5568', font: {size: 10}}}}},
+      }));
+      const hdot = d => d.fill ? `background:${h.band}` : d.borderDash ? `background:repeating-linear-gradient(90deg,${d.borderColor} 0 4px,transparent 4px 7px);height:2px;border-radius:0` : `background:${d.borderColor};height:3px;border-radius:0`;
+      document.getElementById('pwHydroLegend' + i).innerHTML = sets.filter(d => !d.label.startsWith('_')).reverse()
+        .map(d => `<div class="legend-item"><div class="legend-dot" style="${hdot(d)}"></div>${esc(d.label)}</div>`).join('');
+      hyPpt.push({id: 'power-hydro-' + h.v, spec: {kind: 'cat', dir: 'col', labels: weeks.map(w => 'W' + w), yTitle: 'mm', yMin: 0, yFormat: '#,##0', catLabelSkip: 4,
+        series: [{name: `Range ${nspan}`, type: 'band', lo: r2(N.min), hi: r2(N.max), color: pptHex(h.color), opacity: 28, values: r2(N.max)},
+                 {name: `Normal (mean ${nspan})`, type: 'line', dash: true, color: pptHex(rgba(h.color, 0.75)), values: r2(N.mean)},
+                 {name: String(HS.y - 1), type: 'line', color: pptHex(rgba(h.color, 0.55)), values: r2(prv)},
+                 {name: String(HS.y), type: 'line', color: pptHex(h.cur), values: r2(cur)}]},
+        meta: {title: `${h.title} · ${area.label}`, subtitle: `${h.sub} · ${HS.y} against ${HS.y - 1}, normal and range ${nspan}`,
+               source: 'Source: NVE seNorge (GridTimeSeries), area average over the price area (via nve)'}});
+    });
+  }
+
   // ── Tabell: nøkkeltall per område ──
   const rows = POWER_AREAS.map(a => {
     const t = pwStats(a.key);
@@ -9524,20 +9618,38 @@ function drawPricePower() {
           <td>${pwSigned(last4.reduce((t, k) => t + (FW.total[k] ? FW.total[k][0] : 0), 0) / last4.length, 0)}</td>
           <td>${pwSigned(fYtd, 2)}</td><td>${pwSigned(fLy, 2)}</td><td>${pwSigned(pwTwh(FW.total, k => Math.floor(k / 100) === fy - 1), 2)}</td></tr></tfoot>` : ''}
       </table></div>`;
+    })() : ''}${HS ? (() => {
+      const hrow = a => {
+        const t = pwHydroStats(a.key);
+        if (!t) return '';
+        const d = (x, n) => x == null || n == null ? '—' : pwSigned(x - n, 0);
+        return `<tr${a.key === key ? ' style="font-weight:600;background:rgba(0,48,87,0.06)"' : ''}>
+          <td><a href="#" class="row-link" onclick="priceSet('pw','${a.key}');return false;">${esc(a.label)}</a></td>
+          <td>${f0(t.sno)}</td><td>${f0(t.snoN)}</td><td>${pc(t.snoPct)}</td><td>${pwSigned(t.snoDw, 0)}</td><td>${f0(t.snoLy)}</td>
+          <td>${f0(t.run)}</td><td>${pc(t.runPct)}</td><td>${f0(t.runLy)}</td>
+          <td>${f0(t.pre)}</td><td>${pc(t.prePct)}</td><td>${f0(t.preLy)}</td>
+          <td>${t.tmp == null ? '—' : t.tmp.toFixed(1)}</td><td>${pwSigned(t.tmpD, 1)}</td></tr>`;
+      };
+      return `<div class="pf-scroll" style="margin-top:14px"><table class="res-table">
+        <caption>Hydrology per price area · NVE seNorge, week ${HS.w} ${HS.y} (latest complete week) · normal = mean ${powerData.hydrology.period.join('–')}</caption>
+        <thead><tr><th>Area</th><th>Snow, mm</th><th>Normal, mm</th><th>% of normal</th><th>Δ week, mm</th><th>Same week ${HS.y - 1}</th>
+          <th>Runoff ${HS.y}, mm</th><th>% of normal</th><th>Same weeks ${HS.y - 1}</th>
+          <th>Precip. ${HS.y}, mm</th><th>% of normal</th><th>Same weeks ${HS.y - 1}</th><th>Temp. week ${HS.w}, °C</th><th>vs normal, °C</th></tr></thead>
+        <tbody>${POWER_AREAS.map(hrow).join('')}</tbody></table></div>`;
     })() : ''}`);
 
-  setChartTitle(`Power · ${area.label}`, `Hydro reservoir level and day-ahead prices · reservoir ${wk(S.y, S.w)}, price week ${S.pw} ${S.py}`);
+  setChartTitle(`Power · ${area.label}`, `Hydro reservoir level, day-ahead prices and hydrology · reservoir ${wk(S.y, S.w)}, price week ${S.pw} ${S.py}`);
   const next = powerData.reservoir.next;
   setInfo(`<strong>Reservoir:</strong> NVE reservoir statistics, weekly filling of the hydropower reservoirs as a share of capacity, for Norway and per price area (NO1–NO5)${next ? `; next update from NVE ${fmtShort(next)}` : ''}. Normal is the median for the same week in ${span}, and the band the lowest and highest &nbsp;|&nbsp; ` +
     `<strong>Prices:</strong> ENTSO-E Transparency Platform, day-ahead prices, weekly average in €/MWh${pwOre() ? `, converted to øre/kWh with Norges Bank's EURNOK (weekly average of the daily rates; latest known rate for weeks without one), excluding VAT and grid tariffs` : ''}. Norway is the simple average of NO1–NO5; the latest week may be incomplete &nbsp;|&nbsp; ` +
     `<strong>Exchange:</strong> ENTSO-E physical flows across the border (A11), weekly average in MW; net export is flow out of Norway minus flow in, per connection. TWh = MW × hours in the week. Flows between the Norwegian price areas are not included, so NO5, which has no cable abroad, shows none &nbsp;|&nbsp; ` +
+    (HS ? `<strong>Hydrology:</strong> NVE seNorge (GridTimeSeries) on the 1 km grid, averaged over the land cells of each price area; Norway is the area-weighted average of NO1–NO5. Snow is the snow water equivalent at the end of the week; runoff (NVE's water balance model, which uses corrected precipitation, so runoff can exceed the precipitation shown) and precipitation are summed from week 1. Normal is the ${powerData.hydrology.period.join('–')} mean for the same week, the band the lowest and highest; only complete weeks are shown${powerData.hydrology.updated ? `; updated ${fmtShort(powerData.hydrology.updated)}` : ''} &nbsp;|&nbsp; ` : '') +
     `<strong>Via:</strong> <a href="https://github.com/sheffielddivided/nve" target="_blank" rel="noopener">the nve solution ↗</a>, updated daily`);
   lastLabels = weeks.map(w => 'W' + w); lastXTitle = 'Week';
   lastDatasets = [{label: `${S.y}, %`, data: curD.map(v => v ?? '')}, {label: `${S.y - 1}, %`, data: prevD.map(v => v ?? '')},
     {label: `Normal (median ${span}), %`, data: medD.map(v => v == null ? '' : +v.toFixed(2))},
     {label: `Min ${span}, %`, data: minD.map(v => v ?? '')}, {label: `Max ${span}, %`, data: maxD.map(v => v ?? '')}];
   // PPT: min–maks som bånd (som gasslagrene), ikke som to linjer.
-  const r2 = a => a.map(v => (v == null ? null : +(+v).toFixed(2)));
   pptSpec = {kind: 'cat', dir: 'col', labels: weeks.map(w => 'W' + w), yTitle: '% of capacity', yMin: 0, yMax: 100, yFormat: '0"%"', catLabelSkip: 4,
     subtitle: `Reservoir level, % of capacity · ${S.y} against ${S.y - 1}, normal and the ${span} range`,
     series: [{name: `Range ${span}`, type: 'band', lo: r2(minD), hi: r2(maxD), color: pptHex('#2a6fa8'), opacity: 28, values: r2(maxD)},
@@ -9548,7 +9660,8 @@ function drawPricePower() {
     meta: {title: 'Day-ahead power prices', subtitle: `Weekly average, ${U}`, source: 'Source: ENTSO-E Transparency Platform (via nve)'}}]
     .concat(powerFlowChart ? [{id: 'power-flow', spec: pptSpecFromChart(powerFlowChart),
       meta: {title: `Exchange with other countries · ${area.label}`, subtitle: 'Net export by connection, MW, weekly average (+ export, − import)',
-             source: 'Source: ENTSO-E Transparency Platform, physical flows (via nve)'}}] : []);
+             source: 'Source: ENTSO-E Transparency Platform, physical flows (via nve)'}}] : [])
+    .concat(hyPpt);
 }
 
 function drawPriceStorage() {

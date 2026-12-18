@@ -1,5 +1,5 @@
 """
-Henter magasinfylling og strømpriser fra nve-løsningen (sheffielddivided/nve)
+Henter magasinfylling, strømpriser, utveksling og hydrologi fra nve-løsningen (sheffielddivided/nve)
 og lagrer dem kompakt i data/power.json til Macro → NO power.
 
 nve-repoet er og forblir kilden: det henter magasinstatistikken fra NVEs
@@ -17,6 +17,14 @@ selv.
                         (siste uke kan være ufullstendig: timer < 168)
       flows.net         netto eksport per utenlandsforbindelse, «NO2>DE-LU»:
                         [år, ISO-uke, MW (ut minus inn, ukesnitt), timer]
+      hydrology         NVE seNorge per strømområde (docs/hydrologi.json):
+        .weeks          [år, ISO-uke] for hver hele uke fra FIRST_YEAR
+        .areas          NO (arealvektet snitt av NO1–NO5) og NO1–NO5:
+                        {sno, avrenning, nedbor, temperatur}, én verdi per uke
+        .normal         samme områder, uke 1–52, snitt/min/maks 1991–2020:
+                        sno (snømengde), avrenning_cum og nedbor_cum (sum fra
+                        uke 1), temperatur (bare snitt)
+        .km2, .period   areal per område og normalperioden
 
 Kjøres daglig av .github/workflows/update-sodir-data.yml, men kan også kjøres
 lokalt, mot GitHub eller mot en lokal kopi av nve-repoet:
@@ -26,7 +34,8 @@ lokalt, mot GitHub eller mot en lokal kopi av nve-repoet:
     python fetch_nve.py --local ../nve
 
 Formatet sjekkes: manglende nøkler, for få rader eller uventede verdier gir en
-tydelig feil og exit 1 uten at noe skrives. Fila skrives bare når innholdet
+tydelig feil og exit 1 uten at noe skrives. Unntaket er hydrologien: feiler
+den, beholdes forrige versjon fra power.json og resten skrives. Fila skrives bare når innholdet
 faktisk er endret.
 """
 
@@ -38,7 +47,8 @@ import time
 
 NVE_REPO = 'sheffielddivided/nve'
 NVE_RAW = f'https://raw.githubusercontent.com/{NVE_REPO}/main/'
-FILES = {'reservoir': 'docs/data.json', 'prices': 'docs/prices.json', 'flows': 'docs/flows.json'}
+FILES = {'reservoir': 'docs/data.json', 'prices': 'docs/prices.json', 'flows': 'docs/flows.json',
+         'hydrology': 'docs/hydrologi.json'}
 OUT = os.path.join('data', 'power.json')
 
 # Magasinfyllingen tas med for inneværende år og de 20 foregående. Appen
@@ -47,6 +57,10 @@ FIRST_YEAR = time.gmtime().tm_year - 20
 AREAS = {('NO', 0): 'NO', ('EL', 1): 'NO1', ('EL', 2): 'NO2', ('EL', 3): 'NO3', ('EL', 4): 'NO4', ('EL', 5): 'NO5'}
 PRICE_AREAS = ['NO1', 'NO2', 'NO3', 'NO4', 'NO5']
 PRICE_REF = 'DE-LU'
+# Hydrologi: variablene appen bruker, med antall desimaler, og normalperioden.
+HYDRO_VARS = {'sno': 1, 'avrenning': 1, 'nedbor': 1, 'temperatur': 2}
+HYDRO_CUM = ('avrenning', 'nedbor')
+HYDRO_NORMAL = (1991, 2020)
 
 
 def load(key, local):
@@ -136,6 +150,86 @@ def build_flows(d):
     return {'net': out, 'unit': 'MW', 'source': d.get('kilde')}
 
 
+# Hydrologien fra nve-løsningen: ukeverdier per strømområde fra 1957. Hit tas
+# bare hele uker (dager = 7) fra FIRST_YEAR med, pluss normalene som appen
+# sammenligner med, ferdig regnet. Norge = arealvektet snitt av NO1–NO5.
+def build_hydrology(d):
+    if not isinstance(d, dict) or not d.get('uker') or not d.get('serier'):
+        raise ValueError('hydrologi: ukjent format')
+    weeks = [tuple(int(x) for x in u.split('-')) for u in d['uker']]
+    n = len(weeks)
+    if n < 3000 or weeks[0][0] > HYDRO_NORMAL[0]:
+        raise ValueError(f'hydrologi: for kort serie ({n} uker fra {weeks[0]})')
+    km2 = {k: (d.get('omrader') or {}).get(k, {}).get('km2') for k in PRICE_AREAS}
+    if not all(isinstance(v, (int, float)) and v > 1000 for v in km2.values()):
+        raise ValueError('hydrologi: mangler areal per område')
+    src = {}
+    for k in PRICE_AREAS:
+        ser = d['serier'].get(k) or {}
+        days = (d.get('dager') or {}).get(k) or [7] * n
+        src[k] = {}
+        for v in HYDRO_VARS:
+            a = ser.get(v)
+            if not isinstance(a, list) or len(a) != n or len(days) != n:
+                raise ValueError(f'hydrologi: feil lengde for {k}/{v}')
+            src[k][v] = [x if days[i] >= 7 else None for i, x in enumerate(a)]
+    tot = sum(km2.values())
+    src['NO'] = {v: [None if any(src[k][v][i] is None for k in PRICE_AREAS)
+                     else sum(src[k][v][i] * km2[k] for k in PRICE_AREAS) / tot for i in range(n)]
+                 for v in HYDRO_VARS}
+    # Kontroll: verdiene skal ligge innenfor det fysisk rimelige.
+    lim = {'sno': (0, 3000), 'avrenning': (0, 400), 'nedbor': (0, 500), 'temperatur': (-40, 30)}
+    for k, vs in src.items():
+        for v, a in vs.items():
+            lo, hi = lim[v]
+            bad = [x for x in a if x is not None and not lo <= x <= hi]
+            if bad:
+                raise ValueError(f'hydrologi: {k}/{v} utenfor {lo}–{hi}: {bad[:3]}')
+    # Normaler for uke 1–52: per år først (summene fra uke 1), så snitt/min/maks.
+    def normal(a, cum):
+        per = {}
+        acc = {}
+        for (y, w), x in zip(weeks, a):
+            if not HYDRO_NORMAL[0] <= y <= HYDRO_NORMAL[1] or w > 52:
+                continue
+            if cum:
+                if x is None or (w > 1 and acc.get(y) is None):
+                    acc[y] = None
+                    continue
+                acc[y] = (acc.get(y) or 0) + x if w > 1 else x
+                x = acc[y]
+            if x is not None:
+                per.setdefault(w, []).append(x)
+        out = {'mean': [], 'min': [], 'max': []}
+        for w in range(1, 53):
+            xs = per.get(w) or []
+            if len(xs) < 25:
+                raise ValueError(f'hydrologi: for få normalår for uke {w} ({len(xs)})')
+            out['mean'].append(sum(xs) / len(xs))
+            out['min'].append(min(xs))
+            out['max'].append(max(xs))
+        return out
+    first = next(i for i, (y, _) in enumerate(weeks) if y >= FIRST_YEAR)
+    keep = [i for i in range(first, n) if any(src['NO'][v][i] is not None for v in HYDRO_VARS)]
+    if not keep or weeks[keep[-1]][0] < time.gmtime().tm_year - 1:
+        raise ValueError('hydrologi: ingen ferske uker')
+    r = lambda x, dg: None if x is None else round(x, dg)
+    areas, norm = {}, {}
+    for k, vs in src.items():
+        areas[k] = {v: [r(vs[v][i], dg) for i in keep] for v, dg in HYDRO_VARS.items()}
+        nk = norm[k] = {}
+        for v, dg in HYDRO_VARS.items():
+            cum = v in HYDRO_CUM
+            m = normal(vs[v], cum)
+            name = v + '_cum' if cum else v
+            nk[name] = {s: [round(x, dg) for x in m[s]] for s in (('mean',) if v == 'temperatur' else ('mean', 'min', 'max'))}
+            if cum:
+                nk[v] = {'mean': [round(x, dg) for x in normal(vs[v], False)['mean']]}
+    return {'weeks': [list(weeks[i]) for i in keep], 'areas': areas, 'normal': norm,
+            'km2': dict(km2, NO=tot), 'period': list(HYDRO_NORMAL),
+            'updated': d.get('oppdatert'), 'source': d.get('kilde')}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--local', help='les fra en lokal kopi av nve-repoet')
@@ -150,6 +244,20 @@ def main():
     except Exception as exc:  # noqa: BLE001
         print(f'FEIL: {exc}', file=sys.stderr)
         return 1
+    # Hydrologien er ikke nødvendig for resten: feiler den, beholdes den
+    # forrige fra power.json, og resten skrives som vanlig.
+    try:
+        payload['hydrology'] = build_hydrology(load('hydrology', args.local))
+    except Exception as exc:  # noqa: BLE001
+        print(f'ADVARSEL: hydrologi: {exc}', file=sys.stderr)
+        try:
+            with open(OUT, encoding='utf-8') as fh:
+                old = json.load(fh).get('hydrology')
+            if old:
+                payload['hydrology'] = old
+                print('  beholder forrige hydrologi', file=sys.stderr)
+        except Exception:  # noqa: BLE001
+            pass
     text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n'
     if os.path.exists(OUT):
         with open(OUT, encoding='utf-8') as fh:
