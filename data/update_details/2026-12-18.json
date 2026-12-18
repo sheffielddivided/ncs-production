@@ -3,12 +3,239 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Business arrangement areas (register)",
+   "key": "baa",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Companies",
+   "key": "companies",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "1 new well: 16/2-D-20 Y2",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": [
+    "New: 16/2-D-20 Y2 (field: JOHAN SVERDRUP, purpose: PRODUCTION, operator: Equinor Energy AS, rig: JOHAN SVERDRUP DP, entry: 2026-12-17)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Facilities",
+   "key": "facilities",
+   "summary": "6 new facilities: 25/11-MA, 25/11-MB, 25/11-MC, 25/11-MD and 2 more",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": [
+    "New: 25/11-MA (kind: SINGLE WELL TEMPLATE, phase: INSTALLATION, operator: Vår Energi ASA)",
+    "New: 25/11-MB (kind: SINGLE WELL TEMPLATE, phase: INSTALLATION, operator: Vår Energi ASA)",
+    "New: 25/11-MC (kind: SINGLE WELL TEMPLATE, phase: INSTALLATION, operator: Vår Energi ASA)",
+    "New: 25/11-MD (kind: SINGLE WELL TEMPLATE, phase: INSTALLATION, operator: Vår Energi ASA)",
+    "New: 25/11-ME (kind: SINGLE WELL TEMPLATE, phase: INSTALLATION, operator: Vår Energi ASA)",
+    "New: 25/11-MF (kind: SINGLE WELL TEMPLATE, phase: INSTALLATION, operator: Vår Energi ASA)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence register",
+   "key": "licence_all",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "2 licences changed",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": [
+    "1249: validTo 1899676800000 → 1931212800000",
+    "1295: phase INITIAL → INITIAL EXTENDED"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "2 new events, 5 revised events",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": [
+    "Revised planned event at Visund (Active): 2026-11-16 06:00 – 2027-01-27 06:00, 13.2 of 13.2 mcm/d unavailable",
+    "Revised unplanned event at Kollsnes (Inactive): 2026-12-16 10:06 – 2026-12-18 06:00, 15.0 of 156.0 mcm/d unavailable",
+    "New unplanned event at Kollsnes (Active): 2026-12-18 06:00 – 2026-12-19 06:00, -13.5 of 142.5 mcm/d unavailable",
+    "New unplanned event at Dvalin (Active): 2026-12-18 09:10 – 2026-12-19 05:59, 5.0 of 9.0 mcm/d unavailable",
+    "Revised planned event at Visund (Active): 2027-01-27 06:00 – 2027-01-29 06:00, 9.4 of 12.4 mcm/d unavailable",
+    "Revised planned event at Kollsnes (Active): 2028-06-02 06:00 – 2028-06-10 06:00, 16.0 of 156.0 mcm/d unavailable",
+    "Revised planned event at Kollsnes (Dismissed): 2028-06-08 06:00 – 2028-06-10 06:00, 16.0 of 156.0 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "1 new call",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": [
+    "JOHAN CASTBERG: 1 new tanker call"
+   ]
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "05:37"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-17",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-17: USD 10.0457, EUR 10.7600, GBP 12.8327, SEK 0.9492, DKK 1.4393, CHF 11.5674, CAD 6.9576"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-17",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": [
+    "2026-12-17: 67.14 EUR/MWh",
+    "Change from 2026-12-16 (70.46) to 2026-12-17: -3.32 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "05:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "10:39"
    ],
    "facts": []
   }
