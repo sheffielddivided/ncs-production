@@ -120,7 +120,8 @@
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
-    "05:37"
+    "05:37",
+    "14:14"
    ],
    "facts": []
   },
@@ -216,6 +217,46 @@
    "summary": "updated",
    "times_utc": [
     "10:39"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina",
+   "key": "argentina",
+   "summary": "updated",
+   "times_utc": [
+    "13:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_se_catalog",
+   "key": "argentina_se_catalog",
+   "summary": "updated",
+   "times_utc": [
+    "13:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_se_mirror",
+   "key": "argentina_se_mirror",
+   "summary": "updated",
+   "times_utc": [
+    "13:28"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "argentina_wells",
+   "key": "argentina_wells",
+   "summary": "updated",
+   "times_utc": [
+    "13:28"
    ],
    "facts": []
   },
