@@ -3,12 +3,249 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Exploration wells",
+   "key": "exploration_wells",
+   "summary": "9 wells changed",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": [
+    "34/10-A-48 E: formationAtTd updated",
+    "25/1-14: hcAge updated",
+    "25/1-14 A: ageAtTd, hcAge updated",
+    "25/1-14 B: ageAtTd, hcAge updated",
+    "25/1-14 C: ageAtTd, hcAge updated",
+    "25/1-14 D: ageAtTd updated",
+    "25/1-14 E: ageAtTd updated",
+    "25/1-14 F: td 6763.0 → 6755.0",
+    "25/1-14 G: ageAtTd, hcAge updated"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence areas",
+   "key": "licence_areas",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence history",
+   "key": "licence_history",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence outlines",
+   "key": "licence_outlines",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence register",
+   "key": "licence_all",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "3 licences changed",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": [
+    "090 JS: validTo 1798675200000 → 1845936000000",
+    "1184 S: validTo 1894838400000 → 1802736000000",
+    "1295: validTo 1963353600000 → 1994889600000"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "5 revised events",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": [
+    "Revised unplanned event at Kollsnes (Inactive): 2026-12-18 06:00 – 2026-12-19 06:00, -13.5 of 142.5 mcm/d unavailable",
+    "Revised unplanned event at Dvalin (Inactive): 2026-12-18 09:10 – 2026-12-19 05:59, 5.0 of 9.0 mcm/d unavailable",
+    "Revised planned event at Kvitebjørn (Dismissed): 2027-11-01 06:00 – 2027-11-03 06:00, 6.0 of 6.0 mcm/d unavailable",
+    "Revised planned event at Kvitebjørn (Dismissed): 2028-06-14 06:00 – 2028-06-16 06:00, 5.4 of 5.4 mcm/d unavailable",
+    "Revised planned event at Kvitebjørn (Active): 2027-11-01 06:00 – 2027-11-03 06:00, 6.0 of 6.0 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "1 rig move",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": [
+    "Rig DEEPSEA STAVANGER moved to MUNIN (field)"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-18",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-18: USD 9.9963, EUR 10.7000, GBP 12.7917, SEK 0.9483, DKK 1.4313, CHF 11.5140, CAD 6.9242"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-18",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": [
+    "2026-12-18: 68.69 EUR/MWh",
+    "Change from 2026-12-17 (67.14) to 2026-12-18: 1.55 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK licences",
+   "key": "ukcs_licences",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
+   ],
+   "facts": []
+  },
+  {
    "section": "Other",
    "source": "daily_summary",
    "key": "daily_summary",
    "summary": "updated",
    "times_utc": [
     "05:29"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "10:12"
    ],
    "facts": []
   }
