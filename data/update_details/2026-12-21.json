@@ -4,11 +4,158 @@
  "sources": [
   {
    "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 revised event",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": [
+    "Revised unplanned event at Troll (Active): 2026-12-20 06:00 – 2026-12-24 06:00, 12.2 of 138.2 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Havtil cases",
+   "key": "havtil",
+   "summary": "3 new cases (2 consent, 1 inspection)",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": [
+    "2026-12-21 inspection: Odfjell Drilling – styring av risiko knyttet til arbeid med blyholdig overflatebehandling (Odfjell Drilling; ). Havindustritilsynet (Havtil) har ført tilsyn med Odfjell Drilling og deres styring av risiko knyttet til arbeid med blyholdig overflatebehandling.",
+    "2026-12-21 consent: Equinor – samtykke til leiteboring i Nordsjøen (Equinor; ). Havindustritilsynet (Havtil) har gitt Equinor samtykke til leiteboring i blokk 31/4 i Nordsjøen.",
+    "2026-12-21 consent: Equinor - samtykke til bruk av eksportkompressor (Equinor; ). Havindustritilsynet (Havtil) har gitt Equinor samtykke til bruk av eksportkompressor på Gina Krog-feltet."
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "3 Havtil cases, 2 rig moves",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": [
+    "Rig TRANSOCEAN ENDURANCE moved to 59.60°N 5.76°E",
+    "Havtil inspection: Odfjell Drilling – styring av risiko knyttet til arbeid med blyholdig overflatebehandling",
+    "Havtil consent: Equinor – samtykke til leiteboring i Nordsjøen",
+    "Havtil consent: Equinor - samtykke til bruk av eksportkompressor",
+    "Rig COSLInnovator moved to 25/9-5 S (well)"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "1 new call",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": [
+    "ALVHEIM: 1 new tanker call"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "10:53"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-20",
+   "times_utc": [
+    "12:02"
+   ],
+   "facts": [
+    "2026-12-20: 70.62 EUR/MWh",
+    "Change from 2026-12-19 (70.49) to 2026-12-20: 0.12 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "12:02"
    ],
    "facts": []
   },
@@ -19,6 +166,16 @@
    "summary": "updated",
    "times_utc": [
     "05:56"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "12:02"
    ],
    "facts": []
   }
