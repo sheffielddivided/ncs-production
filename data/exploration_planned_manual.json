@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-17",
+  "updated": "2026-12-22",
   "note": "Planlagte letebrønner lagt inn for hånd fra selskapenes egne planer (Exploration → Wells → Company plans). Vises i brønnlisten til Sodir har brønnen. when: år, halvår, kvartal, måned eller dato, slik selskapet oppgir det.",
   "wells": [
     {
@@ -71,6 +71,16 @@
       "source": "https://www.equinor.com/no/nyheter/20261125-bytter-eierandeler-ncs",
       "note": "Equinor press release",
       "added": "2026-11-25"
+    },
+    {
+      "id": "mxygw7oz",
+      "name": "Knoll",
+      "operator": "Equinor Energy AS",
+      "licence": "1269",
+      "purpose": "WILDCAT",
+      "when": "2027",
+      "source": "https://www.japex.co.jp/en/news/detail/20261221_01/",
+      "added": "2026-12-22"
     }
   ]
 }
