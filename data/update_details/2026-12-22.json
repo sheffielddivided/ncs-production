@@ -177,7 +177,8 @@
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
-    "02:44"
+    "02:44",
+    "10:30"
    ],
    "facts": []
   },
@@ -252,6 +253,17 @@
    "summary": "updated",
    "times_utc": [
     "08:13"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Edited in the app",
+   "source": "Company drilling plans",
+   "key": "exploration_planned_manual",
+   "summary": "updated",
+   "times_utc": [
+    "08:54",
+    "08:56"
    ],
    "facts": []
   },
