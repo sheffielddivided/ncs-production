@@ -92,12 +92,23 @@
    ]
   },
   {
+   "section": "NCS · Sodir",
+   "source": "Prospect names",
+   "key": "exploration_prospects",
+   "summary": "updated",
+   "times_utc": [
+    "20:05"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Gassco events",
    "key": "gassco_events",
    "summary": "1 revised event",
    "times_utc": [
-    "11:36"
+    "11:36",
+    "20:05"
    ],
    "facts": [
     "Revised unplanned event at Troll (Active): 2026-12-20 06:00 – 2026-12-25 06:00, 12.2 of 138.2 mcm/d unavailable"
@@ -143,7 +154,8 @@
    "key": "rig_now",
    "summary": "updated",
    "times_utc": [
-    "11:36"
+    "11:36",
+    "20:05"
    ],
    "facts": []
   },
@@ -168,6 +180,35 @@
    ],
    "facts": [
     "2026-12-23 [Harbour Energy Norge AS] Sale of Andaman licences in Indonesia <https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/sale-of-andaman-licences-in-indonesia/>"
+   ]
+  },
+  {
+   "section": "News",
+   "source": "Sodir press releases",
+   "key": "sodir_press",
+   "summary": "1 new release",
+   "times_utc": [
+    "20:05"
+   ],
+   "facts": [
+    "2026-12-23 Dry well northeast of the Breidablikk field in the North Sea (25/9-5 S) – Equinor and its partners have drilled a dry wildcat well on the \"MG Grane\" prospect. <https://www.sodir.no/en/whats-new/news/exploration-drilling-results/2026/dry-well-northeast-of-the-breidablikk-field-in-the-north-sea-259-5-s/>"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Brent (EIA)",
+   "key": "brent_eia",
+   "summary": "through 2026-12-22",
+   "times_utc": [
+    "20:05"
+   ],
+   "facts": [
+    "2026-12-16: 85.39 USD/bbl",
+    "2026-12-17: 92.59 USD/bbl",
+    "2026-12-18: 90.39 USD/bbl",
+    "2026-12-21: 92.01 USD/bbl",
+    "2026-12-22: 93.05 USD/bbl",
+    "Change from 2026-12-15 (83.33) to 2026-12-22: 9.72 USD/bbl"
    ]
   },
   {
@@ -204,12 +245,13 @@
    "section": "Markets and macro",
    "source": "Exchange rates",
    "key": "fx",
-   "summary": "through 2026-12-22",
+   "summary": "through 2026-12-23",
    "times_utc": [
-    "11:36"
+    "11:36",
+    "20:05"
    ],
    "facts": [
-    "NOK per unit on 2026-12-22: USD 9.9242, EUR 10.6090, GBP 12.6888, SEK 0.9426, DKK 1.4191, CHF 11.4729, CAD 6.9137"
+    "NOK per unit on 2026-12-23: USD 9.9504, EUR 10.6250, GBP 12.6987, SEK 0.9467, DKK 1.4213, CHF 11.4877, CAD 6.9191"
    ]
   },
   {
@@ -218,7 +260,8 @@
    "key": "rates",
    "summary": "updated",
    "times_utc": [
-    "11:36"
+    "11:36",
+    "20:05"
    ],
    "facts": []
   },
@@ -228,7 +271,8 @@
    "key": "power",
    "summary": "updated",
    "times_utc": [
-    "11:36"
+    "11:36",
+    "20:05"
    ],
    "facts": []
   },
@@ -266,6 +310,16 @@
    "facts": []
   },
   {
+   "section": "Other shelves",
+   "source": "Denmark (ENS)",
+   "key": "dcs",
+   "summary": "production through 2026-11",
+   "times_utc": [
+    "20:05"
+   ],
+   "facts": []
+  },
+  {
    "section": "Other",
    "source": "daily_summary",
    "key": "daily_summary",
@@ -281,7 +335,8 @@
    "key": "tanker_tracks",
    "summary": "updated",
    "times_utc": [
-    "11:36"
+    "11:36",
+    "20:05"
    ],
    "facts": []
   }
