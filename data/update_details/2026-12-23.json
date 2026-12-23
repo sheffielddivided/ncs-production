@@ -3,6 +3,151 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Licence areas",
+   "key": "licence_areas",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence history",
+   "key": "licence_history",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence outlines",
+   "key": "licence_outlines",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence register",
+   "key": "licence_all",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence transfers",
+   "key": "licence_transfers",
+   "summary": "10 new transfers",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "2026-11-30 PL 827 S: 29 % from DNO Norge AS to Equinor Energy AS (transfer)",
+    "2026-11-30 PL 827 SB: 29 % from DNO Norge AS to Equinor Energy AS (transfer)",
+    "2026-12-22 PL 093: 3.6 % from Petoro AS to M Vest Energy AS (transfer)",
+    "2026-12-22 PL 158: 3.6 % from Petoro AS to M Vest Energy AS (transfer)",
+    "2026-12-22 PL 176: 3.6 % from Petoro AS to M Vest Energy AS (transfer)",
+    "2026-12-22 PL 093 B: 3.6 % from Petoro AS to M Vest Energy AS (transfer)",
+    "2026-12-22 PL 093 C: 3.6 % from Petoro AS to M Vest Energy AS (transfer)",
+    "2026-12-22 PL 093 D: 3.6 % from Petoro AS to M Vest Energy AS (transfer)",
+    "2026-12-22 PL 1223: 3.6 % from Petoro AS to M Vest Energy AS (transfer)",
+    "2026-12-22 PL 1266: 3.6 % from Petoro AS to M Vest Energy AS (transfer)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "7 licences changed",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "1148 B: validTo 1881100800000 → 1912636800000",
+    "1183 S: validTo 1897516800000 → 1802736000000",
+    "1199: validTo 1931299200000 → 1994457600000",
+    "1223: validTo 1815609600000 → 1847232000000",
+    "827 S: phase – → PRODUCTION; validTo 1770249600000 → 2401401600000",
+    "827 SB: phase – → PRODUCTION; validTo 1770249600000 → 2401401600000",
+    "984: phase INITIAL EXTENDED → PRODUCTION; validTo 1867017600000 → 2655936000000"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 revised event",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "Revised unplanned event at Troll (Active): 2026-12-20 06:00 – 2026-12-25 06:00, 12.2 of 138.2 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Havtil cases",
+   "key": "havtil",
+   "summary": "6 new cases (6 inspection)",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "2026-12-23 inspection: Oceaneering – oppfølging av sakkyndig virksomhet (Oceaneering; ) – 1 improvement points. Havindustritilsynet (Havtil) har ført tilsyn med Oceaneering og deres oppfølging av sakkyndig virksomhet.",
+    "2026-12-23 inspection: Noble – Noble Interceptor - styring av vedlikehold (Noble; ) – 1 nonconformities. Havindustritilsynet (Havtil) har ført tilsyn med Noble Drilling og deres styring av vedlikehold på Noble Interceptor.",
+    "2026-12-23 inspection: Gassco – Kollsnes – storulykketilsyn (Gassco; ) – 2 nonconformities; 3 improvement points. Havindustritilsynet (Havtil) har ført tilsyn med Gassco AS og Equinor som teknisk tjenesteyter (TSP) ved Kollsnes landanlegg.",
+    "2026-12-23 inspection: Aker BP – Yggdrasil - styring, drift og kontrollrom fra land (Aker BP; ). Havindustritilsynet (Havtil) har ført tilsyn med Aker BP og deres planer for styring og drift av Yggdrasilområdet fra kontrollrom på land.",
+    "2026-12-22 inspection: Seadrill – risiko ved arbeid med blyholdig overflatebehandling (Seadrill; ). Havindustritilsynet (Havtil) har ført tilsyn med Seadrill Europe Management (Seadrill) sin styring av eksponeringsrisiko ved arbeid med blyholdig overflatebehandling.",
+    "2026-12-22 inspection: Saipem – risiko ved arbeid med blyholdig overflatebehandling (Saipem; ). Havindustritilsynet (Havtil) har ført tilsyn med Saipem Norge AS (Saipem) sin styring av eksponeringsrisiko ved arbeid med blyholdig overflatebehandling."
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "6 Havtil cases",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "Havtil inspection: Oceaneering – oppfølging av sakkyndig virksomhet",
+    "Havtil inspection: Noble – Noble Interceptor - styring av vedlikehold, 1 nonconformities",
+    "Havtil inspection: Gassco – Kollsnes – storulykketilsyn, 2 nonconformities",
+    "Havtil inspection: Aker BP – Yggdrasil - styring, drift og kontrollrom fra land",
+    "Havtil inspection: Seadrill – risiko ved arbeid med blyholdig overflatebehandling",
+    "Havtil inspection: Saipem – risiko ved arbeid med blyholdig overflatebehandling"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
@@ -13,12 +158,117 @@
    "facts": []
   },
   {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-22",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-22: USD 9.9242, EUR 10.6090, GBP 12.6888, SEK 0.9426, DKK 1.4191, CHF 11.4729, CAD 6.9137"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-22",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "2026-12-22: 67.42 EUR/MWh",
+    "Change from 2026-12-21 (69.69) to 2026-12-22: -2.27 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
    "section": "Other",
    "source": "daily_summary",
    "key": "daily_summary",
    "summary": "updated",
    "times_utc": [
     "06:18"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
    ],
    "facts": []
   }
