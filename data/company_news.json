@@ -54,9 +54,7 @@
   "https://www.orlen.pl/en/about-the-company/media/press-releases-categories/upstream": {
    "company": "ORLEN Upstream Norway AS",
    "title": "Upstream",
-   "n": 19,
-   "error": "Could not reach the site (ConnectionError).",
-   "since": "2026-12-23"
+   "n": 19
   },
   "https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/": {
    "company": "Harbour Energy Norge AS",
@@ -83,6 +81,13 @@
    "s": "Harbour Energy announces that it has entered into a Sale and Purchase Agreement to sell its interests in the Andaman Sea licences."
   },
   {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "- DNO ASA",
+   "u": "https://news.google.com/rss/articles/CBMickFVX3lxTE1YYlJXLXhEbTFWMlBRcUxaYURkMGhxQ0NnMUxNNVZ2ZHpsRlJoa1pRYWo3V3BreEFua3dGcEQ2WlZwRkRqQnZ5eEEzd1FPYWZmY1o3YjgzVXhVWGYxSjVwNTE5TWxSZzd3dTR1Ym1XeTNIQQ?oc=5",
+   "d": "2026-12-23",
+   "s": "DNO ASA"
+  },
+  {
    "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
    "t": "Equinor ASA: Tilbakekjøp av egne aksjer - fjerde transje for 2026",
    "u": "https://newsweb.oslobors.no/message/689570",
@@ -107,13 +112,6 @@
      "u": "https://api3.oslo.oslobors.no/v1/newsreader/attachment?messageId=689569&attachmentId=338785"
     }
    ]
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "- DNO ASA",
-   "u": "https://news.google.com/rss/articles/CBMickFVX3lxTE1YYlJXLXhEbTFWMlBRcUxaYURkMGhxQ0NnMUxNNVZ2ZHpsRlJoa1pRYWo3V3BreEFua3dGcEQ2WlZwRkRqQnZ5eEEzd1FPYWZmY1o3YjgzVXhVWGYxSjVwNTE5TWxSZzd3dTR1Ym1XeTNIQQ?oc=5",
-   "d": "2026-12-22",
-   "s": "DNO ASA"
   },
   {
    "f": "https://www.shell.no/nyheter-og-media/nyhetsoversikt-artikler-og-nyhetsarkiv.html",
@@ -5630,10 +5628,10 @@
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "”” etternavn + fornavn” - dno.no",
+   "t": "”” etternavn + fornavn” - DNO ASA",
    "u": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1jRU1lZGNsMzlTakJVQzcyVEFLZHBzaGZXWnY1Zmo1cGdldHFmT3drV3VuVWFhRlRPTGltcXpBM0Voa3ZyM0taWnJKZVZob1ZGV09YMEhJcnVCdFZpZU5ONzRwY1dVR252OWZSdmtQZEQ?oc=5",
    "d": "2022-09-19",
-   "s": "”” etternavn + fornavn” dno.no"
+   "s": "”” etternavn + fornavn” DNO ASA"
   },
   {
    "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
