@@ -54,12 +54,14 @@
   "https://www.orlen.pl/en/about-the-company/media/press-releases-categories/upstream": {
    "company": "ORLEN Upstream Norway AS",
    "title": "Upstream",
-   "n": 19
+   "n": 19,
+   "error": "Could not reach the site (ConnectionError).",
+   "since": "2026-12-23"
   },
   "https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/": {
    "company": "Harbour Energy Norge AS",
    "title": "Announcements and latest news - Harbour Energy",
-   "n": 98
+   "n": 99
   },
   "https://www.shell.no/nyheter-og-media/nyhetsoversikt-artikler-og-nyhetsarkiv.html": {
    "company": "A/S Norske Shell",
@@ -73,6 +75,13 @@
   }
  },
  "items": [
+  {
+   "f": "https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/",
+   "t": "Sale of Andaman licences in Indonesia",
+   "u": "https://www.harbourenergy.com/news-and-media/announcements-and-latest-news/sale-of-andaman-licences-in-indonesia/",
+   "d": "2026-12-23",
+   "s": "Harbour Energy announces that it has entered into a Sale and Purchase Agreement to sell its interests in the Andaman Sea licences."
+  },
   {
    "f": "https://newsweb.oslobors.no/search?category=&issuer=1309",
    "t": "Equinor ASA: Tilbakekjøp av egne aksjer - fjerde transje for 2026",
@@ -100,18 +109,18 @@
    ]
   },
   {
+   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
+   "t": "- DNO ASA",
+   "u": "https://news.google.com/rss/articles/CBMickFVX3lxTE1YYlJXLXhEbTFWMlBRcUxaYURkMGhxQ0NnMUxNNVZ2ZHpsRlJoa1pRYWo3V3BreEFua3dGcEQ2WlZwRkRqQnZ5eEEzd1FPYWZmY1o3YjgzVXhVWGYxSjVwNTE5TWxSZzd3dTR1Ym1XeTNIQQ?oc=5",
+   "d": "2026-12-22",
+   "s": "DNO ASA"
+  },
+  {
    "f": "https://www.shell.no/nyheter-og-media/nyhetsoversikt-artikler-og-nyhetsarkiv.html",
    "t": "Ny toppsjef i Norske Shell",
    "u": "https://www.shell.no/nyheter-og-media/nyhetsoversikt-artikler-og-nyhetsarkiv/2026/ny-toppsjef-i-norske-shell.html",
    "d": "2026-12-21",
    "s": "Claire Richardson-Dissel blir ny administrerende direktør i A/S Norske Shell fra januar 2027. Hun etterfølger Marianne Olsnes, som går til en ny global rolle i Shell."
-  },
-  {
-   "f": "https://news.google.com/rss/search?q=site:dno.no&hl=no&gl=NO&ceid=NO:no",
-   "t": "- DNO ASA",
-   "u": "https://news.google.com/rss/articles/CBMickFVX3lxTE1YYlJXLXhEbTFWMlBRcUxaYURkMGhxQ0NnMUxNNVZ2ZHpsRlJoa1pRYWo3V3BreEFua3dGcEQ2WlZwRkRqQnZ5eEEzd1FPYWZmY1o3YjgzVXhVWGYxSjVwNTE5TWxSZzd3dTR1Ym1XeTNIQQ?oc=5",
-   "d": "2026-12-21",
-   "s": "DNO ASA"
   },
   {
    "f": "https://news.cision.com/okea/ListItems?format=rss",
