@@ -3,6 +3,146 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Company reserves",
+   "key": "reserves",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "2 new wells: 25/11-G-26 BY3, 34/10-K-2 DY2H; 5 wells changed",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": [
+    "25/8-L-4 AH: completion – → 2026-12-17",
+    "25/11-J-5 AY2H: completion – → 2026-10-07",
+    "25/11-G-26 BY2: completion – → 2026-12-11",
+    "New: 25/11-G-26 BY3 (field: GRANE, purpose: PRODUCTION, operator: Equinor Energy AS, rig: GRANE, entry: 2026-12-20)",
+    "25/2-H-2 Y1H: completion – → 2026-12-01",
+    "New: 34/10-K-2 DY2H (field: GULLFAKS SØR, purpose: PRODUCTION, operator: Equinor Energy AS, rig: ASKELADDEN, entry: 2026-12-22)",
+    "16/1-D-6 C: completion – → 2026-12-10"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence history",
+   "key": "licence_history",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence register",
+   "key": "licence_all",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence transfers",
+   "key": "licence_transfers",
+   "summary": "1 new transfer",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": [
+    "2026-03-14 PL 1259: 70 % from ConocoPhillips Skandinavia AS to Petrolia NOCO AS (withdrawal from the joint venture)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "1 licence changed",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": [
+    "1259: operator ConocoPhillips Skandinavia AS → Petrolia NOCO AS"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licensee shares over time",
+   "key": "licensees",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 new event",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": [
+    "New unplanned event at Troll (Active): 2026-12-25 06:00 – 2026-12-26 06:00, 8.2 of 138.1 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "1 rig move",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": [
+    "Rig DEEPSEA STAVANGER moved to Coast Center Base (port)"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "3 new calls",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": [
+    "BALDER: 1 new tanker call",
+    "JOHAN CASTBERG: 1 new tanker call",
+    "NJORD: 1 new tanker call"
+   ]
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
@@ -13,12 +153,105 @@
    "facts": []
   },
   {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-23",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": [
+    "2026-12-23: 69.16 EUR/MWh",
+    "Change from 2026-12-22 (67.42) to 2026-12-23: 1.74 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
+   ],
+   "facts": []
+  },
+  {
    "section": "Other",
    "source": "daily_summary",
    "key": "daily_summary",
    "summary": "updated",
    "times_utc": [
     "06:27"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "11:34"
    ],
    "facts": []
   }
