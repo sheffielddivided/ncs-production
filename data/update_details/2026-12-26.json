@@ -3,6 +3,59 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "6 wells changed",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": [
+    "6507/7-A-22 A: completion – → 2026-12-17",
+    "6406/2-L-4 Y1H: completion – → 2026-12-09",
+    "7220/5-EB-1 Y2H: completion – → 2026-11-14",
+    "35/9-B-1 BH: completion – → 2026-12-21",
+    "34/10-K-2 DY1H: completion – → 2026-12-22",
+    "30/11-W-2 BH: completion – → 2026-12-15"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "1 new event, 2 revised events",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": [
+    "Revised unplanned event at Troll (Inactive): 2026-12-25 06:00 – 2026-12-26 06:00, 8.2 of 138.1 mcm/d unavailable",
+    "Revised unplanned event at Njord (Active): 2026-12-25 06:00 – 2026-12-27 05:59, 8.8 of 8.8 mcm/d unavailable",
+    "New unplanned event at Troll (Active): 2026-12-26 09:10 – 2026-12-27 05:59, 17.0 of 138.1 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "1 rig move",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": [
+    "Rig TRANSOCEAN NORGE moved to IRPA (field)"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
@@ -13,12 +66,115 @@
    "facts": []
   },
   {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-25",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": [
+    "2026-12-25: 64.40 EUR/MWh",
+    "Change from 2026-12-24 (66.31) to 2026-12-25: -1.90 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK licences",
+   "key": "ukcs_licences",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
+   ],
+   "facts": []
+  },
+  {
    "section": "Other",
    "source": "daily_summary",
    "key": "daily_summary",
    "summary": "updated",
    "times_utc": [
     "06:18"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "11:05"
    ],
    "facts": []
   }
