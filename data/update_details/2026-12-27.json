@@ -4,11 +4,137 @@
  "sources": [
   {
    "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Gassco events",
+   "key": "gassco_events",
+   "summary": "2 revised events",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": [
+    "Revised unplanned event at Njord (Active): 2026-12-25 06:00 – 2026-12-28 05:59, 8.8 of 8.8 mcm/d unavailable",
+    "Revised unplanned event at Troll (Inactive): 2026-12-26 09:10 – 2026-12-27 05:59, 17.0 of 138.1 mcm/d unavailable"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "06:01"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-26",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": [
+    "2026-12-26: 63.50 EUR/MWh",
+    "Change from 2026-12-25 (64.40) to 2026-12-26: -0.90 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "11:17"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "06:06"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "11:17"
    ],
    "facts": []
   }
