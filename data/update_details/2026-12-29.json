@@ -3,12 +3,170 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Development wells",
+   "key": "rig_wells",
+   "summary": "2 new wells: 16/1-D-17 B, 25/2-H-2 Y4H",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": [
+    "New: 25/2-H-2 Y4H (purpose: PRODUCTION, operator: Aker BP ASA, rig: DEEPSEA NORDKAPP, entry: 2026-12-27)",
+    "New: 16/1-D-17 B (field: IVAR AASEN, purpose: PRODUCTION, operator: Aker BP ASA, rig: NOBLE INVINCIBLE, entry: 2026-12-24)"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "07:25"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-28",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-28: USD 9.9549, EUR 10.6288, GBP 12.7233, SEK 0.9462, DKK 1.4220, CHF 11.5068, CAD 6.9374"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-28",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": [
+    "2026-12-28: 64.22 EUR/MWh",
+    "Change from 2026-12-27 (62.74) to 2026-12-28: 1.48 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "07:27"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "lng_revisions",
+   "key": "lng_revisions",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "lng_trade",
+   "key": "lng_trade",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "12:38"
    ],
    "facts": []
   }
