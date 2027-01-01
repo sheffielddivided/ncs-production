@@ -1,0 +1,300 @@
+{
+ "date": "2027-01-01",
+ "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
+ "sources": [
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence history",
+   "key": "licence_history",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence transfers",
+   "key": "licence_transfers",
+   "summary": "18 new transfers",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": [
+    "2026-12-30 PL 229: 20 % from Vår Energi ASA to ORLEN Upstream Norway AS (transfer)",
+    "2026-12-30 PL 229 B: 20 % from Vår Energi ASA to ORLEN Upstream Norway AS (transfer)",
+    "2026-12-30 PL 229 H: 20 % from Vår Energi ASA to ORLEN Upstream Norway AS (transfer)",
+    "2026-12-30 PL 1168: 15 % from Vår Energi ASA to ORLEN Upstream Norway AS (transfer)",
+    "2026-12-30 PL 229 I: 20 % from Vår Energi ASA to ORLEN Upstream Norway AS (transfer)",
+    "2026-12-30 PL 229 J: 20 % from Vår Energi ASA to ORLEN Upstream Norway AS (transfer)",
+    "2026-12-31 PL 229: 8 % from Equinor Energy AS to Japex Norge AS (transfer)",
+    "2026-12-31 PL 229 B: 8 % from Equinor Energy AS to Japex Norge AS (transfer)",
+    "2026-12-31 PL 248 I: 5 % from Wellesley Petroleum AS to Equinor Energy AS (transfer)",
+    "2026-12-31 PL 925: 5 % from Wellesley Petroleum AS to Equinor Energy AS (transfer)",
+    "2026-12-31 PL 090 JS: 5 % from Wellesley Petroleum AS to Equinor Energy AS (transfer)",
+    "2026-12-31 PL 1014: 20 % from Equinor Energy AS to Japex Norge AS (transfer)",
+    "2026-12-31 PL 1014 B: 20 % from Equinor Energy AS to Japex Norge AS (transfer)",
+    "2026-12-31 PL 229 H: 8 % from Equinor Energy AS to Japex Norge AS (transfer)",
+    "2026-12-31 PL 1226: 10 % from Equinor Energy AS to Japex Norge AS (transfer)",
+    "2026-12-31 PL 229 I: 8 % from Equinor Energy AS to Japex Norge AS (transfer)",
+    "2026-12-31 PL 229 J: 8 % from Equinor Energy AS to Japex Norge AS (transfer)",
+    "2026-12-31 PL 1226 B: 10 % from Equinor Energy AS to Japex Norge AS (transfer)"
+   ]
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licences",
+   "key": "licences",
+   "summary": "1 licence changed",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": [
+    "050 DS: phase PRODUCTION → –"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "3 contracts",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": [
+    "contract: contract|new|WEST MIRA|Undisclosed|option|2027-01-01|2026-05-26|2027-01-01",
+    "contract: contract|new|WEST MIRA|Undisclosed|option|2027-01-01|2026-03-14|2027-01-01",
+    "contract: contract|new|WEST MIRA|Undisclosed|firm|2027-01-01|2026-04-19|2027-01-01"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig contracts",
+   "key": "rig_contracts",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": [
+    "Contract changed: DEEPSEA ABERDEEN for Equinor (firm), 2026-01-01 – 2029-03-11",
+    "New contract: DEEPSEA ABERDEEN for Equinor (option), 2029-03-12 – 2030-12-31",
+    "Contract changed: DEEPSEA ATLANTIC for Adura (firm), 2026-01-01 – 2027-07-29",
+    "Contract changed: DEEPSEA ATLANTIC for Adura (option), 2027-07-30 – 2029-12-31",
+    "Contract changed: DEEPSEA BERGEN for OMV (firm), 2026-01-01 – 2031-02-05",
+    "Contract changed: DEEPSEA NORDKAPP for Aker BP (firm), 2026-01-01 – 2028-12-31",
+    "Contract changed: DEEPSEA NORDKAPP for Aker BP (option), 2029-01-01 – 2029-12-31",
+    "Contract changed: DEEPSEA STAVANGER for Aker BP (firm), 2026-01-01 – 2029-12-31",
+    "Contract changed: DEEPSEA YANTAI for Various (firm), 2026-01-01 – 2027-08-07",
+    "Contract changed: WEST HERCULES for Undisclosed (firm), 2027-03-01 – 2028-03-30",
+    "Contract changed: WEST HERCULES for Undisclosed (option), 2028-03-31 – 2028-12-31",
+    "New contract: WEST MIRA for Undisclosed (firm), 2027-01-01 – 2026-04-19",
+    "New contract: WEST MIRA for Undisclosed (option), 2027-01-01 – 2026-03-14",
+    "New contract: WEST MIRA for Undisclosed (option), 2027-01-01 – 2026-05-26"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig facts",
+   "key": "rig_facts",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "1 new call",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": [
+    "ALVHEIM: 1 new tanker call"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Brent (EIA)",
+   "key": "brent_eia",
+   "summary": "through 2026-12-29",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": [
+    "2026-12-23: 90.23 USD/bbl",
+    "2026-12-24: 90.11 USD/bbl",
+    "2026-12-29: 88.09 USD/bbl",
+    "Change from 2026-12-22 (93.05) to 2026-12-29: -4.96 USD/bbl"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Exchange rates",
+   "key": "fx",
+   "summary": "through 2026-12-31",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": [
+    "NOK per unit on 2026-12-31: USD 10.0076, EUR 10.5930, GBP 12.7167, SEK 0.9435, DKK 1.4170, CHF 11.5029, CAD 6.9335"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Gas prices",
+   "key": "gas_prices",
+   "summary": "through 2026-12",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": [
+    "2026-12: Norwegian export n/a NOK/Sm3, Europe (IMF) n/a USD/MMBtu, Henry Hub n/a USD/MMBtu"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2026-12-31",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": [
+    "2026-12-31: 62.98 EUR/MWh",
+    "Change from 2026-12-30 (64.02) to 2026-12-31: -1.04 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK (NSTA)",
+   "key": "ukcs",
+   "summary": "production through 2026-10",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other shelves",
+   "source": "UK licences",
+   "key": "ukcs_licences",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "07:19"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "12:54"
+   ],
+   "facts": []
+  }
+ ]
+}
