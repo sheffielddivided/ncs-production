@@ -43,6 +43,12 @@
    "title": "Odfjell website (fleet timeline) 2027-01-01",
    "date": "2027-01-01",
    "url": "https://www.odfjelldrilling.com/our-fleet/"
+  },
+  "odfjell-2027-01-02": {
+   "contractor": "Odfjell",
+   "title": "Odfjell website (fleet timeline) 2027-01-02",
+   "date": "2027-01-02",
+   "url": "https://www.odfjelldrilling.com/our-fleet/"
   }
  },
  "rigs": {
@@ -141,42 +147,42 @@
   "DEEPSEA ABERDEEN": {
    "contractor": "Odfjell",
    "built": "2014",
-   "source": "odfjell-2027-01-01"
+   "source": "odfjell-2027-01-02"
   },
   "DEEPSEA NORDKAPP": {
    "contractor": "Odfjell",
    "built": "2019",
-   "source": "odfjell-2027-01-01"
+   "source": "odfjell-2027-01-02"
   },
   "DEEPSEA ATLANTIC": {
    "contractor": "Odfjell",
    "built": "2009",
-   "source": "odfjell-2027-01-01"
+   "source": "odfjell-2027-01-02"
   },
   "DEEPSEA STAVANGER": {
    "contractor": "Odfjell",
    "built": "2010",
-   "source": "odfjell-2027-01-01"
+   "source": "odfjell-2027-01-02"
   },
   "DEEPSEA YANTAI": {
    "contractor": "Odfjell",
    "built": "2019",
-   "source": "odfjell-2027-01-01"
+   "source": "odfjell-2027-01-02"
   },
   "DEEPSEA BERGEN": {
    "contractor": "Odfjell",
    "built": "2020",
-   "source": "odfjell-2027-01-01"
+   "source": "odfjell-2027-01-02"
   },
   "WEST HERCULES": {
    "contractor": "Odfjell",
    "built": "2019",
-   "source": "odfjell-2027-01-01"
+   "source": "odfjell-2027-01-02"
   },
   "WEST MIRA": {
    "contractor": "Odfjell",
    "built": "2019",
-   "source": "odfjell-2027-01-01"
+   "source": "odfjell-2027-01-02"
   },
   "SCARABEO 8": {
    "contractor": "Saipem",
@@ -367,7 +373,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com. Began before the timeline does, so the start is unknown.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": [
     "Equinor Energy AS"
    ]
@@ -386,7 +392,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": [
     "Equinor Energy AS"
    ]
@@ -406,7 +412,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com. Began before the timeline does, so the start is unknown.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": []
   },
   {
@@ -423,7 +429,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": []
   },
   {
@@ -441,7 +447,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com. Began before the timeline does, so the start is unknown.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": [
     "OMV Norge AS"
    ]
@@ -461,7 +467,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com. Began before the timeline does, so the start is unknown.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": [
     "Aker BP ASA"
    ]
@@ -480,7 +486,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": [
     "Aker BP ASA"
    ]
@@ -500,7 +506,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com. Began before the timeline does, so the start is unknown.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": [
     "Aker BP ASA"
    ]
@@ -520,7 +526,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com. Began before the timeline does, so the start is unknown.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": []
   },
   {
@@ -1321,7 +1327,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com. The website names only the current client.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": []
   },
   {
@@ -1338,7 +1344,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": []
   },
   {
@@ -1429,6 +1435,24 @@
    "companies": []
   },
   {
+   "startOpen": true,
+   "rig": "WEST MIRA",
+   "client": "Undisclosed",
+   "location": "Namibia",
+   "kind": "firm",
+   "start": "2027-01-01",
+   "end": "2026-04-19",
+   "startText": "",
+   "endText": "",
+   "precision": "chart",
+   "dayrate": null,
+   "dayrateText": "",
+   "note": "Read from the timeline on odfjelldrilling.com. Began before the timeline does, so the start is unknown. The website names only the current client.",
+   "contractor": "Odfjell",
+   "source": "odfjell-2027-01-02",
+   "companies": []
+  },
+  {
    "rig": "WEST MIRA",
    "client": "Undisclosed",
    "location": "Namibia",
@@ -1442,7 +1466,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": []
   },
   {
@@ -1459,7 +1483,7 @@
    "dayrateText": "",
    "note": "Read from the timeline on odfjelldrilling.com.",
    "contractor": "Odfjell",
-   "source": "odfjell-2027-01-01",
+   "source": "odfjell-2027-01-02",
    "companies": []
   }
  ]
