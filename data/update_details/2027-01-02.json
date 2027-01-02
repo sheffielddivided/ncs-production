@@ -3,12 +3,247 @@
  "note": "Changes to the NCS Insight data on this day (UTC), per source. t is the short summary shown on the updates page; facts are the details.",
  "sources": [
   {
+   "section": "NCS · Sodir",
+   "source": "Company reserves",
+   "key": "reserves",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence areas",
+   "key": "licence_areas",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence history",
+   "key": "licence_history",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence outlines",
+   "key": "licence_outlines",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence ownership",
+   "key": "licence_licensees",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licence register",
+   "key": "licence_all",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "NCS · Sodir",
+   "source": "Licensee shares over time",
+   "key": "licensees",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "News events",
+   "key": "changes",
+   "summary": "2 rig moves, 1 contract",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "Rig NOBLE INTEGRATOR moved to 7/4-3 (well)",
+    "contract: contract|new|WEST MIRA|Undisclosed|firm|2027-01-01|2026-04-19|2027-01-02",
+    "Rig TRANSOCEAN NORGE moved to 66.20°N 12.69°E (sea)"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig contracts",
+   "key": "rig_contracts",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "Contract changed: DEEPSEA ABERDEEN for Equinor (firm), 2026-01-01 – 2029-03-11",
+    "Contract changed: DEEPSEA ABERDEEN for Equinor (option), 2029-03-12 – 2030-12-31",
+    "Contract changed: DEEPSEA ATLANTIC for Adura (firm), 2026-01-01 – 2027-07-29",
+    "Contract changed: DEEPSEA ATLANTIC for Adura (option), 2027-07-30 – 2029-12-31",
+    "Contract changed: DEEPSEA BERGEN for OMV (firm), 2026-01-01 – 2031-02-05",
+    "Contract changed: DEEPSEA NORDKAPP for Aker BP (firm), 2026-01-01 – 2028-12-31",
+    "Contract changed: DEEPSEA NORDKAPP for Aker BP (option), 2029-01-01 – 2029-12-31",
+    "Contract changed: DEEPSEA STAVANGER for Aker BP (firm), 2026-01-01 – 2029-12-31",
+    "Contract changed: DEEPSEA YANTAI for Various (firm), 2026-01-01 – 2027-08-07",
+    "Contract changed: WEST HERCULES for Undisclosed (firm), 2027-03-01 – 2028-03-30",
+    "Contract changed: WEST HERCULES for Undisclosed (option), 2028-03-31 – 2028-12-31",
+    "Contract changed: WEST MIRA for Undisclosed (firm), 2027-01-01 – 2026-04-19",
+    "Contract changed: WEST MIRA for Undisclosed (firm), 2027-01-01 – 2026-04-19",
+    "Contract changed: WEST MIRA for Undisclosed (option), 2027-01-01 – 2026-03-14",
+    "Contract changed: WEST MIRA for Undisclosed (option), 2027-01-01 – 2026-05-26"
+   ]
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Rig positions",
+   "key": "rig_now",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Activity · rigs, shipping, safety, gas transport",
+   "source": "Shuttle tanker calls",
+   "key": "shipping",
+   "summary": "1 new call",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "NORNE: 1 new tanker call"
+   ]
+  },
+  {
    "section": "Activity · rigs, shipping, safety, gas transport",
    "source": "Tanker draught readings",
    "key": "tanker_obs",
    "summary": "updated",
    "times_utc": [
     "06:47"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU LNG",
+   "key": "eu_lng",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas flows",
+   "key": "eu_gas_flows",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "EU gas storage",
+   "key": "eu_storage",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Interest rates and inflation",
+   "key": "rates",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Power prices and reservoirs",
+   "key": "power",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "Refining",
+   "key": "refining",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Markets and macro",
+   "source": "TTF",
+   "key": "ttf_daily",
+   "summary": "through 2027-01-01",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": [
+    "2027-01-01: 64.98 EUR/MWh",
+    "Change from 2026-12-31 (62.98) to 2027-01-01: 1.99 EUR/MWh"
+   ]
+  },
+  {
+   "section": "Markets and macro",
+   "source": "US supply",
+   "key": "us_supply",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "daily_summary",
+   "key": "daily_summary",
+   "summary": "updated",
+   "times_utc": [
+    "06:50"
+   ],
+   "facts": []
+  },
+  {
+   "section": "Other",
+   "source": "tanker_tracks",
+   "key": "tanker_tracks",
+   "summary": "updated",
+   "times_utc": [
+    "11:36"
    ],
    "facts": []
   }
